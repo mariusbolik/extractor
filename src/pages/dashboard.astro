@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SecurityCheckAnimation from '../components/SecurityCheckAnimation.astro';
+import { Icon } from 'astro-icon/components';
 import { env } from 'cloudflare:workers';
 import { BILLING_ENABLED } from 'astro:env/server';
 import { HANKO_AUTH_DOMAIN } from 'astro:env/client';
@@ -8,26 +9,28 @@ import { validateHankoSession } from '../features/billing/hanko';
 import { getDashboardData } from '../features/billing/d1';
 import { autoTopUpPeriod } from '../features/billing/auto-top-up';
 import { getCreditSnapshot } from '../features/billing/credits-client';
-import { creditsForAmount, PURCHASE_PRESETS_CENTS } from '../features/billing/constants';
+import { creditsForAmount, MAX_ACTIVE_API_KEYS, PURCHASE_PRESETS_CENTS } from '../features/billing/constants';
 import { ensureWelcomeCredits } from '../features/billing/welcome-credits';
 
 export const prerender = false;
 const session = await validateHankoSession(Astro.request);
 if (!session) return Astro.redirect('/login/', 303);
-await ensureWelcomeCredits(env.DB, env, session.userId);
+const nativeDevelopment = import.meta.env.DEV;
+if (!nativeDevelopment) await ensureWelcomeCredits(env.DB, env, session.userId);
 const [credits, dashboard] = await Promise.all([
-  getCreditSnapshot(env, session.userId),
+  nativeDevelopment ? Promise.resolve(null) : getCreditSnapshot(env, session.userId),
   getDashboardData(env.DB, session.userId, autoTopUpPeriod()),
 ]);
 const { apiKeys, ledger, autoTopUp, autoTopUpSpentCents } = dashboard;
 const formatDate = (timestamp: number | null | undefined) => timestamp ? new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(timestamp) : '—';
-const title = 'Dashboard — extractor.sh';
-const description = 'Manage extractor.sh prepaid credits, usage, purchases, and API keys.';
+const title = 'Dashboard — Webstractor';
+const description = 'Manage webstractor.com prepaid credits, usage, purchases, and API keys.';
 const autoTopUpEnabled = autoTopUp?.enabled === 1;
 const autoTopUpStatus = autoTopUp?.status ?? 'disabled';
 const defaultTriggerCredits = autoTopUp?.trigger_credits ?? 4_000;
 const defaultAutoTopUpAmount = autoTopUp?.amount_cents ?? 2_000;
 const defaultMonthlyLimit = autoTopUp?.monthly_limit_cents ?? 5_000;
+const activeApiKeyCount = apiKeys.length;
 const autoTopUpStatusLabel: Record<string, string> = {
   active: 'Active',
   authorizing: 'Authorization pending',
@@ -44,118 +47,200 @@ const autoTopUpStatusLabel: Record<string, string> = {
 ---
 
 <BaseLayout {title} {description} path="/dashboard/" robots="noindex, nofollow, noarchive" agentReadable={false}>
-  <section class="mb-10 flex flex-wrap items-end justify-between gap-6">
-    <div>
-      <p class="mb-3 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Private account</p>
-      <h1 class="font-heading text-[clamp(2.5rem,7vw,5rem)] font-normal leading-none tracking-[-0.05em]">Dashboard</h1>
-    </div>
-    <button class="border-[2px_5px_5px_2px] border-black bg-white px-5 py-3 font-extrabold hover:translate-x-[3px] hover:translate-y-[3px] hover:border-[2px]" data-logout data-domain={HANKO_AUTH_DOMAIN}>Sign out</button>
-  </section>
-
-  {!BILLING_ENABLED && <p class="mb-8 border-2 border-black bg-white p-4 font-bold" role="status">Checkout is paused while billing finishes configuration. Existing credits and API keys remain visible.</p>}
-
-  <div class="grid gap-7 lg:grid-cols-2">
-    <section class="border-2 border-black bg-white p-7 shadow-[6px_6px_0_#000]" aria-labelledby="balance-heading">
-      <p class="font-mono text-xs font-extrabold uppercase tracking-[0.14em]">Account balance</p>
-      <h2 class="mt-3 font-heading text-3xl" id="balance-heading">Available credits</h2>
-      <p class="mt-7 break-all font-mono text-[clamp(2.4rem,7vw,4.5rem)] font-bold leading-none">{credits.balance.toLocaleString('en-US')}</p>
-      <p class="mt-4 text-sm text-black/70">One credit covers one successful uncached request. Credits never expire.</p>
-      <div class="mt-5 border-t-2 border-black pt-5">
-        <strong class="font-mono text-2xl">{credits.usage30Days.toLocaleString('en-US')}</strong>
-        <span class="ml-2">successful operations in the last 30 days</span>
+  <div class="mx-auto max-w-[1080px]" data-dashboard-page>
+    <header class="mb-7 flex flex-col items-start justify-between gap-5 border-b border-[var(--line)] pb-7 sm:flex-row sm:items-center">
+      <div class="max-w-[680px]">
+        <p class="dashboard-kicker mb-2">Private account</p>
+        <h1 class="font-heading text-[clamp(2.6rem,5vw,3.8rem)] font-normal leading-none tracking-[-0.018em]">Dashboard</h1>
+        <p class="mt-3 text-[0.95rem] leading-relaxed text-[var(--ink-muted)]">Manage credits, funding, and API access.</p>
       </div>
+      <button class="dashboard-button dashboard-button--secondary shrink-0" data-logout data-domain={HANKO_AUTH_DOMAIN}>
+        <Icon class="size-4" name="heroicons:arrow-right-start-on-rectangle" aria-hidden="true" />
+        Sign out
+      </button>
+    </header>
+
+    {nativeDevelopment && <p class="dashboard-notice" role="status"><Icon class="size-5 shrink-0" name="heroicons:cloud" aria-hidden="true" /><span><strong>Remote D1 connected.</strong> The production credit store is intentionally unavailable in native Astro development.</span></p>}
+    {!nativeDevelopment && !BILLING_ENABLED && <p class="dashboard-notice" role="status"><Icon class="size-5 shrink-0" name="heroicons:information-circle" aria-hidden="true" /><span><strong>Checkout is paused.</strong> Existing credits and API keys remain available.</span></p>}
+
+    <div class="mt-7 grid gap-7 lg:grid-cols-[1.08fr_.92fr]">
+      <section class="dashboard-card dashboard-card--balance" aria-labelledby="balance-heading">
+        <div class="dashboard-section-heading">
+          <div><p class="dashboard-kicker">Account balance</p><h2 id="balance-heading">Available credits</h2></div>
+        </div>
+        <p class:list={['dashboard-balance', { 'dashboard-balance--label': !credits }]}>{credits ? credits.balance.toLocaleString('en-US') : 'Production only'}</p>
+        <p class="dashboard-muted">{credits ? 'One credit covers one successful uncached request. Credits never expire.' : 'The authoritative balance is available in the deployed dashboard.'}</p>
+        <div class="dashboard-stat-row">
+          <span class="dashboard-stat-icon"><Icon class="size-4" name="heroicons:chart-bar-square" aria-hidden="true" /></span>
+          <strong>{credits ? credits.usage30Days.toLocaleString('en-US') : '—'}</strong>
+          <span>successful operations in the last 30 days</span>
+        </div>
+      </section>
+
+      <section class="dashboard-card scroll-mt-6" id="add-credits" aria-labelledby="topup-heading">
+        <div class="dashboard-section-heading">
+          <div><p class="dashboard-kicker">Pay as you go</p><h2 id="topup-heading">Add credits</h2></div>
+        </div>
+        <p class="dashboard-muted mt-4">Credits never expire. Secure checkout and tax handling are provided by Dodo Payments.</p>
+        <form class="mt-6" data-checkout-form>
+          <label class="dashboard-label" for="amount">Amount in USD</label>
+          <span class="dashboard-input-group mt-2"><span class="dashboard-affix">$</span><input id="amount" name="amount" type="number" min="10" max="4900" step="0.01" value="20.00" required /></span>
+          <div class="dashboard-segments mt-3" aria-label="Suggested amounts">
+            {PURCHASE_PRESETS_CENTS.map((amount) => <button type="button" data-amount={amount}>${(amount / 100).toFixed(2)}</button>)}
+          </div>
+          <p class="mt-3 font-mono text-[0.72rem] text-[var(--ink-muted)]" data-credit-preview>{creditsForAmount(2000).toLocaleString('en-US')} credits</p>
+          <button class="dashboard-button dashboard-button--primary mt-5 w-full" type="submit" disabled={!BILLING_ENABLED || nativeDevelopment} data-checkout-button>
+            <span data-checkout-label>Buy credits</span>
+            <Icon class="size-4" name="heroicons:arrow-right" aria-hidden="true" />
+            <SecurityCheckAnimation class="hidden size-7" data-checkout-loader />
+          </button>
+        </form>
+        <p class="dashboard-message mt-4 hidden" role="alert" data-dashboard-error></p>
+      </section>
+    </div>
+
+    <section class="dashboard-card mt-7 scroll-mt-6" id="automatic-funding" aria-labelledby="automatic-funding-heading">
+      <div class="flex flex-wrap items-start justify-between gap-5">
+        <div class="max-w-[760px]">
+          <div class="dashboard-section-heading">
+            <div><p class="dashboard-kicker">Optional · off by default</p><h2 id="automatic-funding-heading">Auto top-up</h2></div>
+          </div>
+          <p class="dashboard-muted mt-4">Keep a production integration funded without a scheduled monthly purchase. A charge starts only when a successful paid request reaches your threshold.</p>
+        </div>
+        <strong class="dashboard-status" data-state={autoTopUpStatus} data-auto-top-up-status><span aria-hidden="true"></span>{autoTopUpStatusLabel[autoTopUpStatus] ?? autoTopUpStatus}</strong>
+      </div>
+
+      <form class="mt-7 grid gap-5 lg:grid-cols-3" data-auto-top-up-form>
+        <label class="dashboard-label">Trigger at or below<span class="dashboard-input-group mt-2"><input name="triggerCredits" type="number" min="0" step="1" value={defaultTriggerCredits} required /><span class="dashboard-affix dashboard-affix--end">credits</span></span></label>
+        <label class="dashboard-label">Add each time<span class="dashboard-input-group mt-2"><span class="dashboard-affix">$</span><input name="amount" type="number" min="10" max="4900" step="0.01" value={(defaultAutoTopUpAmount / 100).toFixed(2)} required /></span></label>
+        <label class="dashboard-label">Spend cap / UTC month<span class="dashboard-input-group mt-2"><span class="dashboard-affix">$</span><input name="monthlyLimit" type="number" min="10" max="4900" step="0.01" value={(defaultMonthlyLimit / 100).toFixed(2)} required /></span></label>
+        <div class="flex flex-wrap items-center gap-3 lg:col-span-3">
+          <button class="dashboard-button dashboard-button--primary" type="submit" disabled={!BILLING_ENABLED || nativeDevelopment} data-auto-top-up-button>
+            <span data-auto-top-up-label>{autoTopUpEnabled ? 'Save auto top-up' : 'Enable auto top-up'}</span>
+            <Icon class="size-4" name="heroicons:arrow-right" aria-hidden="true" />
+            <SecurityCheckAnimation class="hidden size-7" data-auto-top-up-loader />
+          </button>
+          {autoTopUpEnabled && <button class="dashboard-button dashboard-button--secondary" type="button" data-disable-auto-top-up>Disable</button>}
+          <p class="font-mono text-[0.7rem] leading-relaxed text-[var(--ink-faint)]" data-auto-top-up-spend>${(autoTopUpSpentCents / 100).toFixed(2)} of ${(defaultMonthlyLimit / 100).toFixed(2)} used this UTC month, before tax.</p>
+        </div>
+      </form>
     </section>
 
-    <section class="scroll-mt-6 border-2 border-black bg-white p-7 shadow-[6px_6px_0_#000]" id="add-credits" aria-labelledby="topup-heading">
-      <p class="font-mono text-xs font-extrabold uppercase tracking-[0.14em]">Pay as you go</p>
-      <h2 class="mt-3 font-heading text-3xl" id="topup-heading">Add credits</h2>
-      <p class="mt-3 leading-relaxed">Credits never expire. Dodo Payments handles payment and tax on its secure hosted checkout, then returns you to the dashboard.</p>
-      <form class="mt-6" data-checkout-form>
-        <label class="mb-2 block font-bold" for="amount">Amount in USD</label>
-        <input class="min-h-[48px] w-full border-2 border-black px-4 font-mono" id="amount" name="amount" type="number" min="10" max="4900" step="0.01" value="20.00" required />
-        <div class="mt-3 flex flex-wrap gap-2">
-          {PURCHASE_PRESETS_CENTS.map((amount) => <button class="border-2 border-black px-3 py-2 text-sm font-bold" type="button" data-amount={amount}>${(amount / 100).toFixed(2)}</button>)}
+    <section class="dashboard-card mt-7" aria-labelledby="keys-heading">
+      <div class="flex flex-wrap items-start justify-between gap-5">
+        <div class="dashboard-section-heading">
+          <div><p class="dashboard-kicker">Developer access</p><h2 id="keys-heading">API keys</h2><p class="dashboard-muted mt-2">Up to three active keys. The full secret is shown only once.</p></div>
         </div>
-        <p class="mt-3 font-mono text-sm" data-credit-preview>{creditsForAmount(2000).toLocaleString('en-US')} credits</p>
-        <button class="mt-5 inline-flex min-h-[52px] w-full items-center justify-center border-[2px_5px_5px_2px] border-black bg-white px-7 py-3 font-extrabold disabled:cursor-not-allowed disabled:opacity-50" type="submit" disabled={!BILLING_ENABLED} data-checkout-button>
-          <span data-checkout-label>Buy credits</span>
-          <SecurityCheckAnimation class="hidden size-8" data-checkout-loader />
-        </button>
-      </form>
-      <p class="mt-4 hidden border-2 border-black p-3 font-bold" role="alert" data-dashboard-error></p>
+        <div class="dashboard-key-actions">
+          <span class="dashboard-key-count" aria-live="polite"><strong data-key-count>{activeApiKeyCount}</strong> / {MAX_ACTIVE_API_KEYS} active</span>
+          <span
+            class="dashboard-create-key-control"
+            data-create-key-control
+            data-max-keys={MAX_ACTIVE_API_KEYS}
+            data-at-limit={String(activeApiKeyCount >= MAX_ACTIVE_API_KEYS)}
+            tabindex={activeApiKeyCount >= MAX_ACTIVE_API_KEYS ? 0 : undefined}
+          >
+            <button
+              class="dashboard-button dashboard-button--primary"
+              data-create-key
+              disabled={activeApiKeyCount >= MAX_ACTIVE_API_KEYS}
+              aria-describedby="create-key-limit-help"
+            ><Icon class="size-4" name="heroicons:plus" aria-hidden="true" />Create key</button>
+            <span class="dashboard-key-tooltip" id="create-key-limit-help" role="tooltip">Three active keys is the account limit. Revoke one to create another.</span>
+          </span>
+        </div>
+      </div>
+      <div class="dashboard-message mt-6 hidden" data-new-key aria-live="polite"></div>
+      <ul class="mt-6 grid gap-2" data-key-list>
+        {apiKeys.length === 0 && <li class="dashboard-empty" data-empty><Icon class="size-5" name="heroicons:key" aria-hidden="true" /><span>No active API keys yet.</span></li>}
+        {apiKeys.map((key: any) => (
+          <li class="dashboard-list-row" data-key-id={key.id}>
+            <div class="min-w-0 flex-1"><strong class="font-semibold">{key.name}</strong><p class="mt-1 overflow-x-auto font-mono text-[0.72rem] text-[var(--ink-muted)]">{key.key_hint}</p><p class="mt-1 text-xs text-[var(--ink-faint)]">Created {formatDate(key.created_at)}</p></div>
+            <button class="dashboard-button dashboard-button--danger" data-revoke-key={key.id}>Revoke</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="dashboard-card mt-7" aria-labelledby="activity-heading">
+      <div class="dashboard-section-heading">
+        <div><p class="dashboard-kicker">Account history</p><h2 id="activity-heading">Billing activity</h2><p class="dashboard-muted mt-2">Purchases, grants, refunds, and disputes. Extracted URLs are never recorded.</p></div>
+      </div>
+      <div class="dashboard-table mt-6 overflow-x-auto">
+        <table class="w-full min-w-[560px] border-collapse text-left"><thead><tr><th>Event</th><th>Date</th><th class="text-right">Credits</th><th class="text-right">Amount</th></tr></thead>
+          <tbody>{ledger.length === 0 ? <tr><td colspan="4"><span class="inline-flex items-center gap-2 text-[var(--ink-faint)]"><Icon class="size-4" name="heroicons:inbox" aria-hidden="true" />No billing activity yet.</span></td></tr> : ledger.map((entry: any) => <tr><td class="font-semibold">{entry.description}</td><td>{formatDate(entry.occurred_at)}</td><td class="text-right font-mono">{entry.credits > 0 ? '+' : ''}{entry.credits.toLocaleString('en-US')}</td><td class="text-right font-mono">{entry.amount_cents == null ? '—' : `$${(entry.amount_cents / 100).toFixed(2)}`}</td></tr>)}</tbody>
+        </table>
+      </div>
     </section>
   </div>
 
-  <section class="mt-8 scroll-mt-6 border-2 border-black bg-white p-7 shadow-[6px_6px_0_#000]" id="automatic-funding" aria-labelledby="automatic-funding-heading">
-    <div class="flex flex-wrap items-start justify-between gap-4">
-      <div class="max-w-3xl">
-        <p class="font-mono text-xs font-extrabold uppercase tracking-[0.14em]">Optional · off by default</p>
-        <h2 class="mt-3 font-heading text-3xl" id="automatic-funding-heading">Auto top-up</h2>
-        <p class="mt-3 leading-relaxed">Keep a production integration funded without monthly scheduled purchases. A charge starts only after a successful paid request leaves the prepaid balance at or below your threshold.</p>
-      </div>
-      <strong class="border-2 border-black px-3 py-2 font-mono text-xs uppercase tracking-[0.08em]" data-auto-top-up-status>{autoTopUpStatusLabel[autoTopUpStatus] ?? autoTopUpStatus}</strong>
-    </div>
-
-    <form class="mt-7 grid gap-5 lg:grid-cols-3" data-auto-top-up-form>
-      <label class="block font-bold">
-        Trigger at or below
-        <span class="mt-2 flex min-h-[48px] items-center border-2 border-black focus-within:outline-3 focus-within:outline-offset-3">
-          <input class="min-w-0 flex-1 px-4 font-mono outline-none" name="triggerCredits" type="number" min="0" step="1" value={defaultTriggerCredits} required />
-          <span class="border-l-2 border-black px-3 py-3 font-mono text-xs uppercase">credits</span>
-        </span>
-      </label>
-      <label class="block font-bold">
-        Add each time
-        <span class="mt-2 flex min-h-[48px] items-center border-2 border-black focus-within:outline-3 focus-within:outline-offset-3">
-          <span class="border-r-2 border-black px-3 py-3 font-mono">$</span>
-          <input class="min-w-0 flex-1 px-4 font-mono outline-none" name="amount" type="number" min="10" max="4900" step="0.01" value={(defaultAutoTopUpAmount / 100).toFixed(2)} required />
-        </span>
-      </label>
-      <label class="block font-bold">
-        Spend cap / UTC month
-        <span class="mt-2 flex min-h-[48px] items-center border-2 border-black focus-within:outline-3 focus-within:outline-offset-3">
-          <span class="border-r-2 border-black px-3 py-3 font-mono">$</span>
-          <input class="min-w-0 flex-1 px-4 font-mono outline-none" name="monthlyLimit" type="number" min="10" max="4900" step="0.01" value={(defaultMonthlyLimit / 100).toFixed(2)} required />
-        </span>
-      </label>
-
-      <div class="flex flex-wrap items-center gap-3 lg:col-span-3">
-        <button class="inline-flex min-h-[52px] flex-1 items-center justify-center border-[2px_5px_5px_2px] border-black bg-white px-7 py-3 font-extrabold disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none" type="submit" disabled={!BILLING_ENABLED} data-auto-top-up-button>
-          <span data-auto-top-up-label>{autoTopUpEnabled ? 'Save auto top-up' : 'Enable auto top-up'}</span>
-          <SecurityCheckAnimation class="hidden size-8" data-auto-top-up-loader />
-        </button>
-        {autoTopUpEnabled && <button class="min-h-[48px] border-2 border-black px-5 py-3 font-bold" type="button" data-disable-auto-top-up>Disable</button>}
-        <p class="font-mono text-sm" data-auto-top-up-spend>${(autoTopUpSpentCents / 100).toFixed(2)} of ${(defaultMonthlyLimit / 100).toFixed(2)} used for auto top-ups this UTC month, before tax.</p>
-      </div>
-    </form>
-  </section>
-
-  <section class="mt-8 border-2 border-black bg-white p-7 shadow-[6px_6px_0_#000]" aria-labelledby="keys-heading">
-    <div class="flex flex-wrap items-start justify-between gap-4">
-      <div><h2 class="font-heading text-3xl" id="keys-heading">API keys</h2><p class="mt-2 text-sm">Up to two active keys. The full secret is shown only once.</p></div>
-      <button class="border-[2px_5px_5px_2px] border-black bg-white px-5 py-3 font-extrabold disabled:opacity-50" data-create-key disabled={apiKeys.length >= 2}>Create key</button>
-    </div>
-    <div class="mt-6 hidden border-2 border-black bg-white p-4" data-new-key aria-live="polite"></div>
-    <ul class="mt-6 divide-y-2 divide-black border-y-2 border-black" data-key-list>
-      {apiKeys.length === 0 && <li class="py-5" data-empty>No active API keys.</li>}
-      {apiKeys.map((key: any) => (
-        <li class="flex flex-wrap items-center justify-between gap-4 py-5" data-key-id={key.id}>
-          <div><strong>{key.name}</strong><p class="mt-1 font-mono text-sm">{key.key_hint}</p><p class="mt-1 text-xs text-black/60">Created {formatDate(key.created_at)}</p></div>
-          <button class="border-2 border-black px-4 py-2 font-bold" data-revoke-key={key.id}>Revoke</button>
-        </li>
-      ))}
-    </ul>
-  </section>
-
-  <section class="mt-8 border-2 border-black bg-white p-7 shadow-[6px_6px_0_#000]" aria-labelledby="activity-heading">
-    <h2 class="font-heading text-3xl" id="activity-heading">Billing activity</h2>
-    <p class="mt-2 text-sm">Purchases, grants, refunds, and disputes. Extracted URLs are never recorded.</p>
-    <div class="mt-6 overflow-x-auto">
-      <table class="w-full min-w-[560px] border-collapse text-left"><thead><tr class="border-b-2 border-black"><th class="p-3">Event</th><th class="p-3">Date</th><th class="p-3 text-right">Credits</th><th class="p-3 text-right">Amount</th></tr></thead>
-        <tbody>{ledger.length === 0 ? <tr><td class="p-3" colspan="4">No billing activity yet.</td></tr> : ledger.map((entry: any) => <tr class="border-b border-black"><td class="p-3 font-bold">{entry.description}</td><td class="p-3">{formatDate(entry.occurred_at)}</td><td class="p-3 text-right font-mono">{entry.credits > 0 ? '+' : ''}{entry.credits.toLocaleString('en-US')}</td><td class="p-3 text-right font-mono">{entry.amount_cents == null ? '—' : `$${(entry.amount_cents / 100).toFixed(2)}`}</td></tr>)}</tbody>
-      </table>
-    </div>
-  </section>
+  <style is:global>
+    .dashboard-card { border: 1px solid var(--line); border-radius: 18px; background: var(--surface); padding: clamp(24px, 4vw, 38px); box-shadow: var(--shadow-sm); }
+    .dashboard-card--balance { position: relative; overflow: hidden; }
+    .dashboard-card--balance::after { position: absolute; right: -32px; bottom: -34px; width: 150px; height: 86px; background: repeating-linear-gradient(135deg, var(--accent) 0 2px, transparent 2px 8px); opacity: .08; content: ''; transform: rotate(-4deg); }
+    .dashboard-section-heading { display: flex; min-width: 0; align-items: flex-start; gap: 14px; }
+    .dashboard-kicker { margin: 0 0 5px; color: var(--accent); font-family: var(--font-mono); font-size: .62rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+    .dashboard-section-heading h2 { margin: 0; font-family: var(--font-heading); font-size: clamp(1.85rem, 3vw, 2.4rem); font-weight: 400; line-height: 1; letter-spacing: -.012em; }
+    .dashboard-muted { color: var(--ink-muted); font-size: .92rem; line-height: 1.65; }
+    .dashboard-balance { position: relative; z-index: 1; margin: clamp(34px, 7vw, 66px) 0 14px; font-family: var(--font-heading); font-size: clamp(4.3rem, 10vw, 7.2rem); font-weight: 400; line-height: .78; letter-spacing: -.055em; }
+    .dashboard-balance--label { font-size: clamp(2.4rem, 6vw, 4.2rem); line-height: .9; letter-spacing: -.025em; }
+    .dashboard-stat-row { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 28px; border-top: 1px solid var(--line); padding-top: 20px; color: var(--ink-muted); font-size: .8rem; }
+    .dashboard-stat-row strong { color: var(--ink); font-family: var(--font-mono); font-size: 1rem; font-weight: 600; }
+    .dashboard-stat-icon { display: inline-flex; color: var(--accent); }
+    .dashboard-notice { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 28px; border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line)); border-radius: 14px; background: var(--accent-soft); padding: 14px 16px; color: var(--ink-muted); font-size: .85rem; line-height: 1.55; }
+    .dashboard-notice > svg { margin-top: 1px; color: var(--accent); }
+    .dashboard-notice strong { color: var(--ink); font-weight: 600; }
+    .dashboard-label { display: block; color: var(--ink); font-size: .82rem; font-weight: 600; }
+    .dashboard-input-group { display: flex; min-height: 48px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); transition: border-color 160ms ease, box-shadow 160ms ease; }
+    .dashboard-input-group:focus-within { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .dashboard-input-group input { min-width: 0; flex: 1; border: 0; background: transparent; padding: 10px 13px; color: var(--ink); font-family: var(--font-mono); font-size: .82rem; outline: 0; }
+    .dashboard-affix { display: inline-flex; align-items: center; border-right: 1px solid var(--line); padding: 0 13px; color: var(--ink-faint); font-family: var(--font-mono); font-size: .7rem; text-transform: uppercase; }
+    .dashboard-affix--end { border-right: 0; border-left: 1px solid var(--line); }
+    .dashboard-segments { display: inline-flex; max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-muted); padding: 2px; }
+    .dashboard-segments button { min-height: 30px; border: 0; border-radius: 999px; background: transparent; padding: 4px 11px; color: var(--ink-muted); font-size: .72rem; font-weight: 500; }
+    .dashboard-segments button:hover { background: var(--surface); color: var(--ink); }
+    .dashboard-button { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px; padding: 9px 17px; font-size: .82rem; font-weight: 600; line-height: 1; transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease, transform 180ms var(--ease-out); }
+    .dashboard-button:not(:disabled):hover { transform: translateY(-1px); }
+    .dashboard-button--primary { border-color: #17140f; background: #17140f; color: #f6f3ee; }
+    .dashboard-button--primary:not(:disabled):hover { background: #2a251e; }
+    .dashboard-button--secondary { background: var(--surface); color: var(--ink-muted); }
+    .dashboard-button--secondary:not(:disabled):hover { border-color: color-mix(in srgb, var(--ink) 24%, transparent); background: var(--surface-muted); color: var(--ink); }
+    .dashboard-button--danger { min-height: 36px; background: transparent; padding: 7px 13px; color: var(--ink-muted); }
+    .dashboard-button--danger:not(:disabled):hover { border-color: color-mix(in srgb, #b63c2f 35%, var(--line)); background: rgb(182 60 47 / 8%); color: #b63c2f; }
+    .dashboard-button:disabled { cursor: not-allowed; opacity: .42; }
+    .dashboard-button[data-busy] > svg:not([data-checkout-loader]):not([data-auto-top-up-loader]) { display: none; }
+    .dashboard-status { display: inline-flex; min-height: 32px; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-muted); padding: 5px 11px; color: var(--ink-muted); font-family: var(--font-mono); font-size: .61rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+    .dashboard-status span { width: 6px; height: 6px; border-radius: 999px; background: var(--ink-faint); }
+    .dashboard-status[data-state='active'] span { background: var(--success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 14%, transparent); }
+    .dashboard-message { border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line)); border-radius: 12px; background: var(--accent-soft); padding: 14px; color: var(--ink); font-size: .82rem; line-height: 1.55; }
+    .dashboard-key-reveal { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: 9px; margin-top: 12px; }
+    .dashboard-key-reveal code { display: block; overflow-x: auto; border: 1px solid var(--line); border-radius: 9px; background: var(--code-surface); padding: 12px; color: var(--code-ink); font-size: .74rem; }
+    .dashboard-key-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+    .dashboard-key-count { color: var(--ink-faint); font-family: var(--font-mono); font-size: .66rem; letter-spacing: .04em; white-space: nowrap; }
+    .dashboard-key-count strong { color: var(--accent); font-weight: 700; }
+    .dashboard-create-key-control { position: relative; display: inline-flex; border-radius: 999px; }
+    .dashboard-key-tooltip { position: absolute; right: 0; bottom: calc(100% + 9px); z-index: 20; width: min(250px, calc(100vw - 48px)); visibility: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 10px 12px; color: var(--ink); font-size: .72rem; font-weight: 500; line-height: 1.45; opacity: 0; box-shadow: var(--shadow-sm); pointer-events: none; transform: translateY(4px); transition: opacity 150ms ease, transform 150ms ease, visibility 150ms ease; }
+    .dashboard-key-tooltip::after { position: absolute; right: 24px; top: 100%; width: 8px; height: 8px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface); content: ''; transform: translateY(-4px) rotate(45deg); }
+    .dashboard-create-key-control[data-at-limit='true']:is(:hover, :focus-within) .dashboard-key-tooltip { visibility: visible; opacity: 1; transform: translateY(0); }
+    .dashboard-empty { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 88px; border: 1px dashed var(--line); border-radius: 13px; background: var(--paper); color: var(--ink-faint); font-size: .84rem; }
+    .dashboard-list-row { display: flex; align-items: center; gap: 14px; border: 1px solid var(--line-soft); border-radius: 13px; background: var(--paper); padding: 14px; }
+    .dashboard-table { border: 1px solid var(--line); border-radius: 13px; background: var(--paper); }
+    .dashboard-table :is(th, td) { border-bottom: 1px solid var(--line-soft); padding: 13px 15px; }
+    .dashboard-table th { background: var(--surface-muted); color: var(--ink-faint); font-family: var(--font-mono); font-size: .61rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; }
+    .dashboard-table tr:first-child th:first-child { border-top-left-radius: 12px; }
+    .dashboard-table tr:first-child th:last-child { border-top-right-radius: 12px; }
+    .dashboard-table tbody tr:last-child td { border-bottom: 0; }
+    .dashboard-table td { color: var(--ink-muted); font-size: .82rem; }
+    html[data-theme='dark'] .dashboard-button--primary { border-color: #f6f3ee; background: #f6f3ee; color: #17140f; }
+    html[data-theme='dark'] .dashboard-button--primary:not(:disabled):hover { background: #e8e2d9; }
+    @media (max-width: 640px) {
+      .dashboard-card { border-radius: 15px; padding: 22px; }
+      .dashboard-list-row { align-items: flex-start; }
+      .dashboard-list-row .dashboard-button { margin-left: auto; }
+      .dashboard-key-reveal { grid-template-columns: 1fr; }
+      .dashboard-key-actions { width: 100%; justify-content: space-between; }
+    }
+  </style>
 
   <script>
     const errorBox = document.querySelector<HTMLElement>('[data-dashboard-error]');
@@ -286,15 +371,69 @@ const autoTopUpStatusLabel: Record<string, string> = {
       document.querySelector<HTMLElement>('#add-credits')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       amountInput?.focus({ preventScroll: true });
     }
-    document.querySelector<HTMLElement>('[data-create-key]')?.addEventListener('click', async () => {
+    const keyList = document.querySelector<HTMLElement>('[data-key-list]');
+    const keyCount = document.querySelector<HTMLElement>('[data-key-count]');
+    const createKeyControl = document.querySelector<HTMLElement>('[data-create-key-control]');
+    const createKeyButton = document.querySelector<HTMLButtonElement>('[data-create-key]');
+    const maxActiveKeys = Number(createKeyControl?.dataset.maxKeys ?? 3);
+    const updateKeyControls = () => {
+      const activeKeys = keyList?.querySelectorAll('[data-key-id]').length ?? 0;
+      if (keyCount) keyCount.textContent = String(activeKeys);
+      const atLimit = activeKeys >= maxActiveKeys;
+      if (createKeyButton) createKeyButton.disabled = atLimit;
+      if (createKeyControl) {
+        createKeyControl.dataset.atLimit = String(atLimit);
+        if (atLimit) createKeyControl.tabIndex = 0;
+        else createKeyControl.removeAttribute('tabindex');
+      }
+    };
+    const addKeyRow = (key: { id: string; name: string; keyHint: string }) => {
+      if (!keyList) return;
+      keyList.querySelector('[data-empty]')?.remove();
+      const row = document.createElement('li');
+      row.className = 'dashboard-list-row';
+      row.dataset.keyId = key.id;
+      const details = document.createElement('div');
+      details.className = 'min-w-0 flex-1';
+      const name = document.createElement('strong');
+      name.className = 'font-semibold';
+      name.textContent = key.name;
+      const hint = document.createElement('p');
+      hint.className = 'mt-1 overflow-x-auto font-mono text-[0.72rem] text-[var(--ink-muted)]';
+      hint.textContent = key.keyHint;
+      const created = document.createElement('p');
+      created.className = 'mt-1 text-xs text-[var(--ink-faint)]';
+      created.textContent = 'Created just now';
+      details.appendChild(name);
+      details.appendChild(hint);
+      details.appendChild(created);
+      const revoke = document.createElement('button');
+      revoke.className = 'dashboard-button dashboard-button--danger';
+      revoke.dataset.revokeKey = key.id;
+      revoke.textContent = 'Revoke';
+      row.appendChild(details);
+      row.appendChild(revoke);
+      keyList.insertBefore(row, keyList.firstChild);
+      bindRevokeButton(revoke);
+      updateKeyControls();
+    };
+    const bindRevokeButton = (button: HTMLElement) => button.addEventListener('click', async () => {
+      if (!window.confirm('Revoke this API key? Requests using it will stop immediately.')) return;
+      const response = await fetch('/api/account/keys', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: button.dataset.revokeKey }) });
+      if (response.ok) {
+        button.closest('[data-key-id]')?.remove();
+        updateKeyControls();
+      } else showError('API key could not be revoked.');
+    });
+    createKeyButton?.addEventListener('click', async () => {
       const name = window.prompt('Name this API key:', 'Default key');
       if (!name) return;
       const response = await fetch('/api/account/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
-      const result = await response.json() as { apiKey?: string; error?: string };
+      const result = await response.json() as { id?: string; apiKey?: string; keyHint?: string; name?: string; error?: string };
       const output = document.querySelector<HTMLElement>('[data-new-key]');
       if (response.ok && output) {
         const apiKey = result.apiKey ?? '';
-        output.innerHTML = '<strong>Copy this key now. It will not be shown again.</strong><div class="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-stretch gap-2"><code class="block overflow-x-auto rounded-[3px] border-2 border-black p-3"></code><button class="border-[2px_4px_4px_2px] border-black bg-white px-4 py-2 font-bold hover:translate-x-0.5 hover:translate-y-0.5 hover:border-2" type="button" data-copy-api-key>Copy</button></div>';
+        output.innerHTML = '<strong>Copy this key now. It will not be shown again.</strong><div class="dashboard-key-reveal"><code></code><button class="dashboard-button dashboard-button--secondary" type="button" data-copy-api-key>Copy</button></div>';
         output.querySelector('code')!.textContent = apiKey;
         output.querySelector<HTMLButtonElement>('[data-copy-api-key]')?.addEventListener('click', async (event) => {
           const button = event.currentTarget as HTMLButtonElement;
@@ -307,13 +446,10 @@ const autoTopUpStatusLabel: Record<string, string> = {
           }
         });
         output.classList.remove('hidden');
+        if (result.id && result.keyHint) addKeyRow({ id: result.id, name: result.name ?? name, keyHint: result.keyHint });
       } else showError(result.error ?? 'API key could not be created.');
     });
-    document.querySelectorAll<HTMLElement>('[data-revoke-key]').forEach((button) => button.addEventListener('click', async () => {
-      if (!window.confirm('Revoke this API key? Requests using it will stop immediately.')) return;
-      const response = await fetch('/api/account/keys', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: button.dataset.revokeKey }) });
-      if (response.ok) button.closest('[data-key-id]')?.remove();
-      else showError('API key could not be revoked.');
-    }));
+    document.querySelectorAll<HTMLElement>('[data-revoke-key]').forEach(bindRevokeButton);
+    updateKeyControls();
   </script>
 </BaseLayout>

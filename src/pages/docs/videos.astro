@@ -2,7 +2,7 @@
 import DocsLayout from '../../layouts/DocsLayout.astro';
 
 export const prerender = true;
-const title = 'Video search API — extractor.sh';
+const title = 'Video search API — Webstractor';
 const description = 'Find relevant or newest public videos and receive playable source-page links plus available creator, duration, date, description, and thumbnail metadata.';
 ---
 
@@ -11,7 +11,7 @@ const description = 'Find relevant or newest public videos and receive playable 
   <h1>Find public videos.</h1>
   <p>Use one provider-neutral GET endpoint to discover public video pages. Results can be ordered by relevance or newest first and are returned as readable Markdown or schema-v1 JSON.</p>
 
-  <pre><code>curl --get 'https://extractor.sh/api/videos' \
+  <pre><code>curl --get 'https://webstractor.com/api/videos' \
   --data-urlencode 'q=Cloudflare Workers tutorial' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'platform=youtube' \
@@ -53,7 +53,6 @@ const description = 'Find relevant or newest public videos and receive playable 
     "title": "Cloudflare Workers tutorial",
     "author": "Example Creator",
     "publishedAt": "2026-06-23T00:00:00.000Z",
-    "content": "A practical introduction.",
     "media": [{ "type": "image", "url": "https://video.example/example.jpg", "alt": "Cloudflare Workers tutorial" }],
     "attributes": { "durationSeconds": 323, "viewCount": 1234 }
   }]

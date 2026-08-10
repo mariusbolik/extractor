@@ -127,4 +127,4 @@ Disallow: /privacy/
 Disallow: /terms/
 Content-Signal: ai-train=no, search=yes, ai-input=yes
 
-Sitemap: https://extractor.sh/sitemap.xml
+Sitemap: https://webstractor.com/sitemap.xml

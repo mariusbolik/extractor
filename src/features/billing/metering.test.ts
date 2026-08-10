@@ -32,7 +32,7 @@ describe('account request metering', () => {
       ACCOUNT_CREDITS: {} as DurableObjectNamespace,
       ANONYMOUS_QUOTA: {} as DurableObjectNamespace,
     };
-    const request = new Request('https://extractor.sh/api/search?q=test', {
+    const request = new Request('https://webstractor.com/api/search?q=test', {
       headers: { Authorization: 'Bearer service-secret' },
     });
 
@@ -51,7 +51,7 @@ describe('account request metering', () => {
       { ok: true, meterKind: 'paid', ...snapshot },
       { ok: true, meterKind: 'paid', ...snapshot },
     ]);
-    const request = new Request('https://extractor.sh/api/extract?url=https://example.com/', {
+    const request = new Request('https://webstractor.com/api/extract?url=https://example.com/', {
       headers: { Authorization: `Bearer ${generateApiKey()}` },
     });
 
@@ -71,7 +71,7 @@ describe('account request metering', () => {
       { ok: true, meterKind: 'paid', ...snapshot },
       { ok: true, meterKind: 'paid', ...snapshot },
     ]);
-    const request = new Request('https://extractor.sh/api/extract?url=https://example.com/', {
+    const request = new Request('https://webstractor.com/api/extract?url=https://example.com/', {
       headers: { Authorization: `Bearer ${generateApiKey()}` },
     });
 
@@ -87,7 +87,7 @@ describe('account request metering', () => {
       cycle: null,
     };
     const { env } = accountEnvironment([{ ok: true, meterKind: 'paid', ...snapshot }]);
-    const request = new Request('https://extractor.sh/api/extract?url=https://example.com/', {
+    const request = new Request('https://webstractor.com/api/extract?url=https://example.com/', {
       headers: { Cookie: 'hanko=session_test' },
     });
 
@@ -98,7 +98,7 @@ describe('account request metering', () => {
 
   it('does not let a Hanko session override an invalid Bearer key', async () => {
     const { env } = accountEnvironment([]);
-    const request = new Request('https://extractor.sh/api/extract?url=https://example.com/', {
+    const request = new Request('https://webstractor.com/api/extract?url=https://example.com/', {
       headers: { Authorization: 'Bearer invalid', Cookie: 'hanko=session_test' },
     });
 
@@ -121,7 +121,7 @@ describe('anonymous request metering', () => {
     };
 
     await expect(reserveRequestMeter(
-      new Request('https://extractor.sh/api/search?q=test', { headers: { 'cf-connecting-ip': '203.0.113.4' } }),
+      new Request('https://webstractor.com/api/search?q=test', { headers: { 'cf-connecting-ip': '203.0.113.4' } }),
       env,
       'quota-secret',
       null,

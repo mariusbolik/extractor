@@ -1,4 +1,5 @@
 export { extractUrl } from './extract';
+export { extractPdfBytes, isPdfBytes, MAX_PDF_BYTES, MAX_PDF_PAGES } from './pdf';
 export { normalizeSearchQuery, normalizeSearchSite, searchWeb } from './search';
 export { searchImages } from './images';
 export { normalizeVideoCreator, searchVideos } from './videos';
@@ -12,7 +13,7 @@ export { normalizeChoice, normalizeCoordinate, normalizeCountryCode, normalizeLa
 export { ExtractionError, sourceResponseError, toExtractionError } from './errors';
 export { assertNoAccessInterstitial, isAccessInterstitialHtml } from './access-interstitial';
 export { extractionTtl } from './cache';
-export { toPublicExtractionResult } from './types';
+export { toPublicExtractionResult, toPublicJsonExtractionResult } from './types';
 export type {
   ExtractedItem,
   ExtractedMedia,
@@ -24,6 +25,8 @@ export type {
   ExtractionSource,
   OutputFormat,
   PublicExtractionResult,
+  PublicJsonExtractedItem,
+  PublicJsonExtractionResult,
   SearchDependencies,
   ImageSearchDependencies,
   ImageOrientation,
@@ -43,5 +46,12 @@ export type {
   PlaceSearchDependencies,
   PlaceType,
 } from './types';
-export { ExtractionEntitySchema, ExtractionResponseSchema, extractionJsonSchema } from './schema';
+export {
+  ExtractionEntitySchema,
+  ExtractionResponseSchema,
+  PublicJsonExtractionEntitySchema,
+  PublicJsonExtractionResponseSchema,
+  contentFreeExtractionJsonSchema,
+  extractionJsonSchema,
+} from './schema';
 export { validateTargetUrl } from './url';

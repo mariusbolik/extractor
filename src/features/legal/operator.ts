@@ -18,7 +18,7 @@ export const legalOperator = {
   vatId: 'DE350377015',
   phoneDisplay: '+49 2602 91962300',
   phoneHref: '+49260291962300',
-  email: 'support@extractor.sh',
+  email: 'support@webstractor.com',
 } as const;
 
 export const LEGAL_LAST_UPDATED = 'August 4, 2026';

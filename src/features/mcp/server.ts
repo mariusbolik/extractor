@@ -2,10 +2,13 @@ import { env } from 'cloudflare:workers';
 import { McpServer, type McpRequestContext } from '@modelcontextprotocol/server';
 import { createMcpHandler } from 'agents/mcp/server';
 import { z } from 'zod';
-import { ExtractionResponseSchema } from '@extractor/core';
+import { PublicJsonExtractionResponseSchema } from '@webstractor/core';
 import { DODOPAYMENTS_ENVIRONMENT, getSecret } from 'astro:env/server';
 import {
   apiCacheKey,
+  canonicalResultResponse,
+  publicResultRepresentation,
+  readCanonicalResult,
   runPublicExtraction,
   runPublicImageSearch,
   runPublicMarketData,
@@ -16,6 +19,9 @@ import {
   runPublicStockSearch,
   runPublicVideoSearch,
   toExtractionError,
+  toPublicJsonExtractionResult,
+  type OutputFormat,
+  type PublicExtractionResult,
 } from '../extraction';
 import { finishRequestMeter, MeteringError, reserveRequestMeter } from '../billing/metering';
 import { sendUsageAlert } from '../billing/email';
@@ -28,10 +34,9 @@ import {
   FINANCE_APP_RESOURCE_META,
   FINANCE_APP_URI,
   financeToolResult,
-  parseFinanceStructuredContent,
 } from './finance-app';
 
-const PRODUCTION_ORIGIN = 'https://extractor.sh';
+const PRODUCTION_ORIGIN = 'https://webstractor.com';
 const PLACE_SEARCH_INPUT_SCHEMA = z.object({
   query: z.string().trim().min(1).max(200).describe('A place, address, business, or local category query, ideally including a city or country.'),
   format: z.enum(['markdown', 'json']).default('json').describe('JSON for typed coordinates or Markdown for a readable result list.'),
@@ -48,7 +53,7 @@ const PLACE_SEARCH_INPUT_SCHEMA = z.object({
 function apiRequestFor(
   requestInfo: Request | undefined,
   rawUrl: string,
-  format: 'json' | 'markdown',
+  _format: 'json' | 'markdown',
   focus?: string,
 ): Request {
   const origin = requestInfo ? new URL(requestInfo.url).origin : PRODUCTION_ORIGIN;
@@ -56,7 +61,7 @@ function apiRequestFor(
   // public focus control's separately keyed sectional results.
   const url = new URL('/api/extract', origin);
   url.searchParams.set('url', rawUrl);
-  url.searchParams.set('format', format);
+  url.searchParams.set('format', 'json');
   if (focus) url.searchParams.set('focus', focus);
   return new Request(url, { method: 'GET' });
 }
@@ -64,7 +69,7 @@ function apiRequestFor(
 function searchApiRequestFor(
   requestInfo: Request | undefined,
   query: string,
-  format: 'json' | 'markdown',
+  _format: 'json' | 'markdown',
   limit: number,
   language: string,
   country: string,
@@ -76,7 +81,7 @@ function searchApiRequestFor(
   const origin = requestInfo ? new URL(requestInfo.url).origin : PRODUCTION_ORIGIN;
   const url = new URL('/api/search', origin);
   url.searchParams.set('q', query);
-  url.searchParams.set('format', format);
+  url.searchParams.set('format', 'json');
   url.searchParams.set('limit', String(limit));
   url.searchParams.set('language', language);
   url.searchParams.set('country', country);
@@ -88,14 +93,14 @@ function verticalSearchApiRequestFor(
   requestInfo: Request | undefined,
   path: '/api/news' | '/api/images' | '/api/videos' | '/api/places' | '/api/finance/search',
   query: string,
-  format: 'json' | 'markdown',
+  _format: 'json' | 'markdown',
   limit: number,
   controls: Record<string, string | number | undefined> = {},
 ): Request {
   const origin = requestInfo ? new URL(requestInfo.url).origin : PRODUCTION_ORIGIN;
   const url = new URL(path, origin);
   url.searchParams.set('q', query);
-  url.searchParams.set('format', format);
+  url.searchParams.set('format', 'json');
   url.searchParams.set('limit', String(limit));
   for (const [key, value] of Object.entries(controls)) {
     if (value !== undefined) url.searchParams.set(key, String(value));
@@ -106,14 +111,14 @@ function verticalSearchApiRequestFor(
 function financeApiRequestFor(
   requestInfo: Request | undefined,
   symbol: string,
-  format: 'json' | 'markdown',
+  _format: 'json' | 'markdown',
   timeframe: '1d' | '5d' | '1mo' | '3mo' | '6mo' | '1y' | '5y' | 'max',
   quote?: string,
 ): Request {
   const origin = requestInfo ? new URL(requestInfo.url).origin : PRODUCTION_ORIGIN;
   const url = new URL('/api/finance', origin);
   url.searchParams.set('symbol', symbol);
-  url.searchParams.set('format', format);
+  url.searchParams.set('format', 'json');
   url.searchParams.set('timeframe', timeframe);
   if (quote) url.searchParams.set('quote', quote);
   return new Request(url, { method: 'GET' });
@@ -122,24 +127,27 @@ function financeApiRequestFor(
 function marketMoversApiRequestFor(
   requestInfo: Request | undefined,
   list: 'gainers' | 'losers' | 'active',
-  format: 'json' | 'markdown',
+  _format: 'json' | 'markdown',
   limit: number,
 ): Request {
   const origin = requestInfo ? new URL(requestInfo.url).origin : PRODUCTION_ORIGIN;
   const url = new URL('/api/finance/movers', origin);
   url.searchParams.set('list', list);
-  url.searchParams.set('format', format);
+  url.searchParams.set('format', 'json');
   url.searchParams.set('limit', String(limit));
   return new Request(url, { method: 'GET' });
 }
 
-function parsedStructuredContent(text: string) {
-  try {
-    const parsed = ExtractionResponseSchema.safeParse(JSON.parse(text));
-    return parsed.success ? parsed.data : undefined;
-  } catch {
-    return undefined;
-  }
+function toolRepresentation(
+  result: PublicExtractionResult,
+  path: string,
+  format: OutputFormat,
+) {
+  return publicResultRepresentation(result, path, format);
+}
+
+async function cachedToolRepresentation(cached: Response, path: string, format: OutputFormat) {
+  return toolRepresentation(await readCanonicalResult(cached), path, format);
 }
 
 function clientKeyFor(requestInfo: Request | undefined): string {
@@ -147,7 +155,7 @@ function clientKeyFor(requestInfo: Request | undefined): string {
 }
 
 async function meteredMcpMiss<T>(context: McpRequestContext, operation: () => Promise<T>): Promise<T> {
-  const request = context.requestInfo ?? new Request('https://extractor.sh/mcp', { method: 'POST' });
+  const request = context.requestInfo ?? new Request('https://webstractor.com/mcp', { method: 'POST' });
   const serviceAuth = await authenticateServiceRequest(request, getSecret('LLMBASE_SERVICE_TOKEN'));
   if (serviceAuth.kind === 'invalid') {
     throw new MeteringError('invalid_api_key', 'The service credentials are invalid.', 401);
@@ -226,9 +234,11 @@ async function placeSearchToolResult(
   const cacheKey = apiCacheKey(apiRequest);
   const cached = await cache.match(cacheKey);
   if (cached) {
-    const text = await cached.text();
-    const structuredContent = format === 'json' ? parsedStructuredContent(text) : undefined;
-    return { content: [{ type: 'text' as const, text }], ...(structuredContent ? { structuredContent } : {}) };
+    const representation = await cachedToolRepresentation(cached, '/api/places', format);
+    return {
+      content: [{ type: 'text' as const, text: representation.text }],
+      ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+    };
   }
 
   const search = await meteredMcpMiss(context, () => runPublicPlaceSearch(query, clientKeyFor(context.requestInfo), env, {
@@ -239,16 +249,11 @@ async function placeSearchToolResult(
     ...(lat !== undefined && lon !== undefined ? { latitude: lat, longitude: lon } : {}),
     type,
   }));
-  const text = format === 'markdown' ? search.result.content : JSON.stringify(search.result);
-  await cache.put(cacheKey, new Response(text, {
-    headers: {
-      'Cache-Control': `public, max-age=${search.ttl}`,
-      'Content-Type': format === 'markdown' ? 'text/markdown; charset=utf-8' : 'application/json; charset=utf-8',
-    },
-  }));
+  const representation = toolRepresentation(search.result, '/api/places', format);
+  await cache.put(cacheKey, canonicalResultResponse(search.result, search.ttl));
   return {
-    content: [{ type: 'text' as const, text }],
-    ...(format === 'json' ? { structuredContent: search.result } : {}),
+    content: [{ type: 'text' as const, text: representation.text }],
+    ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
   };
 }
 
@@ -259,9 +264,9 @@ async function placeSearchToolResult(
  */
 function createExtractorMcpServer(context: McpRequestContext): McpServer {
   const server = new McpServer(
-    { name: 'extractor.sh', version: '1.9.0' },
+    { name: 'webstractor.com', version: '1.10.0' },
     {
-      instructions: 'Use extract_public_url when a user names a known public URL or domain and asks to read, extract, summarize, analyze, or retrieve its current content. Pass a requested page topic, such as pricing, in focus. Use search_web for public webpage discovery and pass site when discovery must stay on one hostname. Use search_news for current coverage, search_images for openly licensed images, and search_videos for public videos; for a named creator’s latest upload, pass creator, sort=date, and limit=1. Use search_places for named places, addresses, businesses, landmarks, and local categories; pass optional coordinates for nearby-result bias. Use search_stocks when a company or crypto asset name must be resolved to a market symbol, selecting the matching instrument family. Use get_market_movers for daily gainers, losers, and most-active equity rankings. Use get_market_data for current market snapshots with bounded history. When a user requests a currency such as EUR, pass it as quote to get_market_data; do not make a second currency-pair call. get_market_data returns typed schema-v1 data and offers an inline price chart in MCP Apps-capable chats. Extract promising webpage result URLs when full content is needed. Prefer Markdown for reading and JSON for typed fields. Never send credentials or private URLs, and do not use these tools to bypass access controls.',
+      instructions: 'Use extract_public_url when a user names a known public URL or domain and asks to read, extract, summarize, analyze, or retrieve its current content. It supports public Wikipedia article URLs and exact public WeChat Official Account article URLs as well as other supported public pages. Pass a requested page topic, such as pricing, in focus. Use search_web for public webpage discovery and pass site when discovery must stay on one hostname. Use search_news for current coverage, search_images for openly licensed images, and search_videos for public videos; for a named creator’s latest upload, pass creator, sort=date, and limit=1. Use search_places for named places, addresses, businesses, landmarks, and local categories; pass optional coordinates for nearby-result bias. Use search_stocks when a company or crypto asset name must be resolved to a market symbol, selecting the matching instrument family. Use get_market_movers for daily gainers, losers, and most-active equity rankings. Use get_market_data for current market snapshots with bounded history. When a user requests a currency such as EUR, pass it as quote to get_market_data; do not make a second currency-pair call. get_market_data returns typed schema-v1 data and offers an inline price chart in MCP Apps-capable chats. Extract promising webpage result URLs when full content is needed. Prefer Markdown for reading and JSON for typed fields. Never send credentials or private URLs, and do not use these tools to bypass access controls.',
     },
   );
 
@@ -270,7 +275,7 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
     FINANCE_APP_URI,
     {
       title: 'Market price chart',
-      description: 'Responsive line chart for extractor.sh market snapshots and bounded history.',
+      description: 'Responsive line chart for webstractor.com market snapshots and bounded history.',
       mimeType: FINANCE_APP_MIME_TYPE,
       _meta: FINANCE_APP_RESOURCE_META,
     },
@@ -288,7 +293,7 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
     'extract_public_url',
     {
       title: 'Extract website content or pricing',
-      description: 'Call this tool for requests like “Extract pricing from extractor.sh”. It extracts one ordinary public website URL as clean Markdown or normalized extractor.sh JSON. Prefer it over web search when a user names a website and asks for its current content. Pass the requested topic in focus, and construct an HTTPS URL when only a domain is given. Use Markdown for reading and JSON for stable typed fields. The tool does not accept credentials or private URLs.',
+      description: 'Call this tool for requests like “Extract pricing from webstractor.com”, “Read this Wikipedia article”, or “Read this public WeChat Official Account article”. It extracts one ordinary public website or supported platform URL as clean Markdown or normalized webstractor.com JSON. Prefer it over web search when a user names a website and asks for its current content. Pass the requested topic in focus, and construct an HTTPS URL when only a domain is given. Use Markdown for reading and JSON for stable typed fields. The tool does not accept credentials or private URLs.',
       inputSchema: z.object({
         url: z.url().describe('An absolute public HTTP or HTTPS page URL a person could open in a browser.'),
         format: z.enum(['markdown', 'json']).default('markdown').describe('Markdown for readable text or JSON for the versioned entity schema.'),
@@ -309,28 +314,17 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
         const cached = await cache.match(cacheKey);
 
         if (cached) {
-          return { content: [{ type: 'text' as const, text: await cached.text() }] };
+          const representation = await cachedToolRepresentation(cached, '/api/extract', format);
+          return { content: [{ type: 'text' as const, text: representation.text }] };
         }
 
         // Cache misses use the same limits as GET /api/extract. In particular,
         // browser rendering remains protected by its lower dedicated quota.
         const extraction = await meteredMcpMiss(context, () => runPublicExtraction(url, clientKeyFor(context.requestInfo), env, { focus }));
-        const text = format === 'markdown'
-          ? extraction.result.content
-          : JSON.stringify(extraction.result);
-        const contentType = format === 'markdown'
-          ? 'text/markdown; charset=utf-8'
-          : 'application/json; charset=utf-8';
+        const representation = toolRepresentation(extraction.result, '/api/extract', format);
+        await cache.put(cacheKey, canonicalResultResponse(extraction.result, extraction.ttl));
 
-        const stored = new Response(text, {
-          headers: {
-            'Cache-Control': `public, max-age=${extraction.ttl}`,
-            'Content-Type': contentType,
-          },
-        });
-        await cache.put(cacheKey, stored);
-
-        return { content: [{ type: 'text' as const, text }] };
+        return { content: [{ type: 'text' as const, text: representation.text }] };
       } catch (error) {
         return mcpError(error);
       }
@@ -362,7 +356,10 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
         const cache = (caches as CacheStorage & { default: Cache }).default;
         const cacheKey = apiCacheKey(apiRequest);
         const cached = await cache.match(cacheKey);
-        if (cached) return { content: [{ type: 'text' as const, text: await cached.text() }] };
+        if (cached) {
+          const representation = await cachedToolRepresentation(cached, '/api/images', format);
+          return { content: [{ type: 'text' as const, text: representation.text }] };
+        }
 
         const search = await meteredMcpMiss(context, () => runPublicImageSearch(query, clientKeyFor(context.requestInfo), env, {
           limit,
@@ -370,14 +367,9 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
           usage,
           orientation,
         }));
-        const text = format === 'markdown' ? search.result.content : JSON.stringify(search.result);
-        await cache.put(cacheKey, new Response(text, {
-          headers: {
-            'Cache-Control': `public, max-age=${search.ttl}`,
-            'Content-Type': format === 'markdown' ? 'text/markdown; charset=utf-8' : 'application/json; charset=utf-8',
-          },
-        }));
-        return { content: [{ type: 'text' as const, text }] };
+        const representation = toolRepresentation(search.result, '/api/images', format);
+        await cache.put(cacheKey, canonicalResultResponse(search.result, search.ttl));
+        return { content: [{ type: 'text' as const, text: representation.text }] };
       } catch (error) {
         return mcpError(error);
       }
@@ -419,9 +411,11 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
         const cacheKey = apiCacheKey(apiRequest);
         const cached = await cache.match(cacheKey);
         if (cached) {
-          const text = await cached.text();
-          const structuredContent = format === 'json' ? parsedStructuredContent(text) : undefined;
-          return { content: [{ type: 'text' as const, text }], ...(structuredContent ? { structuredContent } : {}) };
+          const representation = await cachedToolRepresentation(cached, '/api/videos', format);
+          return {
+            content: [{ type: 'text' as const, text: representation.text }],
+            ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+          };
         }
 
         const search = await meteredMcpMiss(context, () => runPublicVideoSearch(query, clientKeyFor(context.requestInfo), env, {
@@ -433,16 +427,11 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
           sort,
           creator,
         }));
-        const text = format === 'markdown' ? search.result.content : JSON.stringify(search.result);
-        await cache.put(cacheKey, new Response(text, {
-          headers: {
-            'Cache-Control': `public, max-age=${search.ttl}`,
-            'Content-Type': format === 'markdown' ? 'text/markdown; charset=utf-8' : 'application/json; charset=utf-8',
-          },
-        }));
+        const representation = toolRepresentation(search.result, '/api/videos', format);
+        await cache.put(cacheKey, canonicalResultResponse(search.result, search.ttl));
         return {
-          content: [{ type: 'text' as const, text }],
-          ...(format === 'json' ? { structuredContent: search.result } : {}),
+          content: [{ type: 'text' as const, text: representation.text }],
+          ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
         };
       } catch (error) {
         return mcpError(error);
@@ -503,9 +492,11 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
         const cacheKey = apiCacheKey(apiRequest);
         const cached = await cache.match(cacheKey);
         if (cached) {
-          const text = await cached.text();
-          const structuredContent = format === 'json' ? parsedStructuredContent(text) : undefined;
-          return { content: [{ type: 'text' as const, text }], ...(structuredContent ? { structuredContent } : {}) };
+          const representation = await cachedToolRepresentation(cached, '/api/search', format);
+          return {
+            content: [{ type: 'text' as const, text: representation.text }],
+            ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+          };
         }
 
         // runPublicSearch owns the shared standard limiter. No Browser binding
@@ -517,21 +508,13 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
           country,
           site,
         }));
-        const text = format === 'markdown' ? search.result.content : JSON.stringify(search.result);
-        const contentType = format === 'markdown'
-          ? 'text/markdown; charset=utf-8'
-          : 'application/json; charset=utf-8';
         // Unlike the public route, MCP has no outer Worker response to cache,
         // so it writes the shared entry synchronously before returning.
-        await cache.put(cacheKey, new Response(text, {
-          headers: {
-            'Cache-Control': `public, max-age=${search.ttl}`,
-            'Content-Type': contentType,
-          },
-        }));
+        const representation = toolRepresentation(search.result, '/api/search', format);
+        await cache.put(cacheKey, canonicalResultResponse(search.result, search.ttl));
         return {
-          content: [{ type: 'text' as const, text }],
-          ...(format === 'json' ? { structuredContent: search.result } : {}),
+          content: [{ type: 'text' as const, text: representation.text }],
+          ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
         };
       } catch (error) {
         return mcpError(error);
@@ -564,7 +547,10 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
         const cache = (caches as CacheStorage & { default: Cache }).default;
         const cacheKey = apiCacheKey(apiRequest);
         const cached = await cache.match(cacheKey);
-        if (cached) return { content: [{ type: 'text' as const, text: await cached.text() }] };
+        if (cached) {
+          const representation = await cachedToolRepresentation(cached, '/api/news', format);
+          return { content: [{ type: 'text' as const, text: representation.text }] };
+        }
 
         const search = await meteredMcpMiss(context, () => runPublicNewsSearch(query, clientKeyFor(context.requestInfo), env, {
           limit,
@@ -573,14 +559,9 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
           country,
           timeframe,
         }));
-        const text = format === 'markdown' ? search.result.content : JSON.stringify(search.result);
-        await cache.put(cacheKey, new Response(text, {
-          headers: {
-            'Cache-Control': `public, max-age=${search.ttl}`,
-            'Content-Type': format === 'markdown' ? 'text/markdown; charset=utf-8' : 'application/json; charset=utf-8',
-          },
-        }));
-        return { content: [{ type: 'text' as const, text }] };
+        const representation = toolRepresentation(search.result, '/api/news', format);
+        await cache.put(cacheKey, canonicalResultResponse(search.result, search.ttl));
+        return { content: [{ type: 'text' as const, text: representation.text }] };
       } catch (error) {
         return mcpError(error);
       }
@@ -607,9 +588,11 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
         const cacheKey = apiCacheKey(apiRequest);
         const cached = await cache.match(cacheKey);
         if (cached) {
-          const text = await cached.text();
-          const structuredContent = format === 'json' ? parsedStructuredContent(text) : undefined;
-          return { content: [{ type: 'text' as const, text }], ...(structuredContent ? { structuredContent } : {}) };
+          const representation = await cachedToolRepresentation(cached, '/api/finance/search', format);
+          return {
+            content: [{ type: 'text' as const, text: representation.text }],
+            ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+          };
         }
 
         const search = await meteredMcpMiss(context, () => runPublicStockSearch(query, clientKeyFor(context.requestInfo), env, {
@@ -617,14 +600,12 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
           instrument,
           resultUrl: apiRequest.url,
         }));
-        const text = format === 'markdown' ? search.result.content : JSON.stringify(search.result);
-        await cache.put(cacheKey, new Response(text, {
-          headers: {
-            'Cache-Control': `public, max-age=${search.ttl}`,
-            'Content-Type': format === 'markdown' ? 'text/markdown; charset=utf-8' : 'application/json; charset=utf-8',
-          },
-        }));
-        return { content: [{ type: 'text' as const, text }], structuredContent: search.result };
+        const representation = toolRepresentation(search.result, '/api/finance/search', format);
+        await cache.put(cacheKey, canonicalResultResponse(search.result, search.ttl));
+        return {
+          content: [{ type: 'text' as const, text: representation.text }],
+          ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+        };
       } catch (error) {
         return mcpError(error);
       }
@@ -655,9 +636,11 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
         const cacheKey = apiCacheKey(apiRequest);
         const cached = await cache.match(cacheKey);
         if (cached) {
-          const text = await cached.text();
-          const structuredContent = format === 'json' ? parsedStructuredContent(text) : undefined;
-          return { content: [{ type: 'text' as const, text }], ...(structuredContent ? { structuredContent } : {}) };
+          const representation = await cachedToolRepresentation(cached, '/api/finance/movers', format);
+          return {
+            content: [{ type: 'text' as const, text: representation.text }],
+            ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+          };
         }
 
         const movers = await meteredMcpMiss(context, () => runPublicMarketMovers(
@@ -665,16 +648,11 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
           env,
           { list, limit, resultUrl: apiRequest.url },
         ));
-        const text = format === 'markdown' ? movers.result.content : JSON.stringify(movers.result);
-        await cache.put(cacheKey, new Response(text, {
-          headers: {
-            'Cache-Control': `public, max-age=${movers.ttl}`,
-            'Content-Type': format === 'markdown' ? 'text/markdown; charset=utf-8' : 'application/json; charset=utf-8',
-          },
-        }));
+        const representation = toolRepresentation(movers.result, '/api/finance/movers', format);
+        await cache.put(cacheKey, canonicalResultResponse(movers.result, movers.ttl));
         return {
-          content: [{ type: 'text' as const, text }],
-          ...(format === 'json' ? { structuredContent: movers.result } : {}),
+          content: [{ type: 'text' as const, text: representation.text }],
+          ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
         };
       } catch (error) {
         return mcpError(error);
@@ -693,7 +671,7 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
         timeframe: z.enum(['1d', '5d', '1mo', '3mo', '6mo', '1y', '5y', 'max']).default('1mo').describe('History range; interval is selected automatically.'),
         quote: z.string().trim().length(3).regex(/^[A-Za-z]{3}$/).transform((value) => value.toUpperCase()).optional().describe('Optional three-letter output currency such as EUR. Omit it to preserve the native listing currency.'),
       }),
-      outputSchema: ExtractionResponseSchema,
+      outputSchema: PublicJsonExtractionResponseSchema,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
       _meta: {
         ui: { resourceUri: FINANCE_APP_URI, visibility: ['model', 'app'] },
@@ -708,17 +686,10 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
         const cacheKey = apiCacheKey(apiRequest);
         const cached = await cache.match(cacheKey);
         if (cached) {
-          const text = await cached.text();
-          if (format === 'json') return financeToolResult(text, parseFinanceStructuredContent(text));
-
-          // A previous JSON request may already have populated the shared API
-          // entry. Reuse it for the View without starting upstream work.
-          const jsonRequest = financeApiRequestFor(context.requestInfo, symbol, 'json', timeframe, quote);
-          const jsonCached = await cache.match(apiCacheKey(jsonRequest));
-          const structured = jsonCached
-            ? parseFinanceStructuredContent(await jsonCached.text())
-            : undefined;
-          return financeToolResult(text, structured);
+          const canonical = await readCanonicalResult(cached);
+          const representation = toolRepresentation(canonical, '/api/finance', format);
+          const structured = toPublicJsonExtractionResult(canonical);
+          return financeToolResult(representation.text, structured);
         }
 
         const market = await meteredMcpMiss(context, () => runPublicMarketData(symbol, clientKeyFor(context.requestInfo), env, {
@@ -726,14 +697,10 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
           quoteCurrency: quote,
           resultUrl: apiRequest.url,
         }));
-        const text = format === 'markdown' ? market.result.content : JSON.stringify(market.result);
-        await cache.put(cacheKey, new Response(text, {
-          headers: {
-            'Cache-Control': `public, max-age=${market.ttl}`,
-            'Content-Type': format === 'markdown' ? 'text/markdown; charset=utf-8' : 'application/json; charset=utf-8',
-          },
-        }));
-        return financeToolResult(text, market.result);
+        const representation = toolRepresentation(market.result, '/api/finance', format);
+        const publicJson = toPublicJsonExtractionResult(market.result);
+        await cache.put(cacheKey, canonicalResultResponse(market.result, market.ttl));
+        return financeToolResult(representation.text, publicJson);
       } catch (error) {
         return mcpError(error);
       }
@@ -750,6 +717,8 @@ export const mcpHandler = createMcpHandler(createExtractorMcpServer, {
     'extractor.mcb-software.workers.dev',
     'extractor.sh',
     'www.extractor.sh',
+    'webstractor.com',
+    'www.webstractor.com',
     'localhost',
     '127.0.0.1',
   ],
@@ -757,6 +726,8 @@ export const mcpHandler = createMcpHandler(createExtractorMcpServer, {
     'extractor.mcb-software.workers.dev',
     'extractor.sh',
     'www.extractor.sh',
+    'webstractor.com',
+    'www.webstractor.com',
     'localhost',
     '127.0.0.1',
   ],

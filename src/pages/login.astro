@@ -9,14 +9,17 @@ import { validateHankoSession } from '../features/billing/hanko';
 export const prerender = false;
 const session = await validateHankoSession(Astro.request);
 if (session) return Astro.redirect('/dashboard/', 303);
-const unlocked = await hasAuthAccess(Astro.request, getSecret('TURNSTILE_SECRET_KEY'));
-const title = 'Sign in — extractor.sh';
-const description = 'Sign in to your private extractor.sh dashboard.';
+// Turnstile production site keys reject localhost. Native Astro development
+// opens Hanko directly while deployed environments keep the signed gate.
+const unlocked = import.meta.env.DEV || await hasAuthAccess(Astro.request, getSecret('TURNSTILE_SECRET_KEY'));
+const title = 'Sign in — Webstractor';
+const description = 'Sign in to your private webstractor.com dashboard.';
 ---
 
 <BaseLayout {title} {description} path="/login/" robots="noindex, nofollow, noarchive" agentReadable={false}>
-  <section class="mx-auto max-w-[620px] border-2 border-black bg-white p-[clamp(24px,5vw,48px)] shadow-[8px_8px_0_#000]">
-    <h1 class="mb-4 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Private account</h1>
+  <section class="mx-auto max-w-[620px] rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-[clamp(28px,5vw,48px)] shadow-[var(--shadow-md)]">
+    <p class="mb-4 font-mono text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">Private account</p>
+    <h1 class="mb-7 font-heading text-[clamp(2.4rem,5vw,3.5rem)] font-normal leading-none tracking-[-0.012em]">Welcome back.</h1>
     {unlocked ? (
       <div data-hanko-shell data-domain={HANKO_AUTH_DOMAIN}>
         <hanko-auth></hanko-auth>
@@ -38,9 +41,9 @@ const description = 'Sign in to your private extractor.sh dashboard.';
               data-error-callback="onAuthAccessError"
               data-refresh-expired="auto"
             ></div>
-            <p class="hidden border-2 border-black bg-white p-3 text-sm font-bold" role="alert" data-gate-error></p>
+            <p class="hidden rounded-xl border border-[var(--line)] bg-[var(--accent-soft)] p-3 text-sm font-semibold" role="alert" data-gate-error></p>
           </form>
-        ) : <p class="border-2 border-black p-4 font-bold">Sign-in is temporarily unavailable.</p>}
+        ) : <p class="rounded-xl border border-[var(--line)] bg-[var(--accent-soft)] p-4 font-semibold">Sign-in is temporarily unavailable.</p>}
       </div>
     )}
   </section>
@@ -52,46 +55,78 @@ const description = 'Sign in to your private extractor.sh dashboard.';
       if (shell?.dataset.domain) {
         const { hanko } = await register(shell.dataset.domain);
         const authElement = shell.querySelector('hanko-auth');
-        if (authElement?.shadowRoot && !authElement.shadowRoot.querySelector('[data-extractor-hanko-theme]')) {
+        if (authElement?.shadowRoot && !authElement.shadowRoot.querySelector('[data-webstractor-hanko-theme]')) {
           const style = document.createElement('style');
-          style.dataset.extractorHankoTheme = '';
+          style.dataset.webstractorHankoTheme = '';
           style.textContent = `
             .hanko_container { padding: 0 !important; max-width: none !important; }
-            .hanko_headline { font-family: "Archivo Black", Impact, sans-serif !important; letter-spacing: -0.035em !important; }
+            .hanko_headline { font-family: "Instrument Serif", Georgia, serif !important; font-weight: 400 !important; letter-spacing: -0.012em !important; }
             .hanko_button {
               box-sizing: border-box !important;
-              border: solid #000 !important;
-              border-width: 2px 5px 5px 2px !important;
-              border-radius: 0 !important;
-              color: #000 !important;
-              background: #fff !important;
-              font-weight: 800 !important;
+              border: 1px solid #17140f !important;
+              border-radius: 999px !important;
+              color: #f6f3ee !important;
+              background: #17140f !important;
+              box-shadow: 0 1px 2px rgba(23,20,15,.05), 0 8px 20px -14px rgba(23,20,15,.22) !important;
+              font-weight: 600 !important;
               cursor: pointer !important;
-              transition: transform 100ms ease, border-width 100ms ease !important;
+              transition: transform 200ms cubic-bezier(.22,.72,.24,1), box-shadow 200ms ease !important;
             }
             .hanko_button:not(:disabled):hover {
-              transform: translate(3px, 3px) !important;
-              border-width: 2px !important;
+              transform: translateY(-2px) !important;
+              box-shadow: 0 1px 2px rgba(23,20,15,.05), 0 24px 50px -26px rgba(23,20,15,.30) !important;
             }
             .hanko_button:focus-visible,
             .hanko_input:focus-visible,
             .hanko_checkbox:focus-visible {
-              outline: 3px solid #000 !important;
+              outline: 2px solid #d9451a !important;
               outline-offset: 3px !important;
             }
             .hanko_input,
             .hanko_errorBox,
             .hanko_checkbox,
             .hanko_label {
-              border: 2px solid #000 !important;
-              border-radius: 0 !important;
+              border: 1px solid rgba(23,20,15,.13) !important;
+              border-radius: 10px !important;
               box-shadow: none !important;
             }
             .hanko_input { padding-inline: 0.75rem !important; }
-            .hanko_link { color: #000 !important; font-weight: 800 !important; text-decoration: underline !important; text-underline-offset: 0.2em !important; }
-            .hanko_line { border-color: #000 !important; }
+            .hanko_link { color: #d9451a !important; font-weight: 600 !important; text-decoration: underline !important; text-underline-offset: 0.2em !important; }
+            .hanko_line { border-color: rgba(23,20,15,.13) !important; }
             .hanko_loadingSpinner,
-            .hanko_checkmark { fill: #000 !important; }
+            .hanko_checkmark { fill: #d9451a !important; }
+            :host-context(html[data-theme='dark']) .hanko_button {
+              border-color: #f6f3ee !important;
+              background: #f6f3ee !important;
+              color: #17140f !important;
+              box-shadow: none !important;
+            }
+            :host-context(html[data-theme='dark']) .hanko_button:not(:disabled):hover {
+              border-color: #e8e2d9 !important;
+              background: #e8e2d9 !important;
+              color: #17140f !important;
+              box-shadow: none !important;
+            }
+            :host-context(html[data-theme='dark']) .hanko_input {
+              border-color: rgba(246,243,238,.30) !important;
+              background: #211d17 !important;
+              color: #f6f3ee !important;
+            }
+            :host-context(html[data-theme='dark']) .hanko_input:hover {
+              border-color: rgba(246,243,238,.46) !important;
+            }
+            :host-context(html[data-theme='dark']) .hanko_input:focus {
+              border-color: #f6f3ee !important;
+            }
+            :host-context(html[data-theme='dark']) .hanko_input::placeholder {
+              color: rgba(246,243,238,.58) !important;
+            }
+            :host-context(html[data-theme='dark']) .hanko_input:-webkit-autofill,
+            :host-context(html[data-theme='dark']) .hanko_input:-webkit-autofill:hover,
+            :host-context(html[data-theme='dark']) .hanko_input:-webkit-autofill:focus {
+              -webkit-text-fill-color: #f6f3ee !important;
+              -webkit-box-shadow: 0 0 0 50px #211d17 inset !important;
+            }
           `;
           authElement.shadowRoot.append(style);
         }

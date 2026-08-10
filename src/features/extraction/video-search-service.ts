@@ -4,7 +4,7 @@ import {
   toPublicExtractionResult,
   type PublicExtractionResult,
   type VideoSearchDependencies,
-} from '@extractor/core';
+} from '@webstractor/core';
 
 type SearchRuntime = Pick<Env, 'EXTRACT_RATE_LIMITER'>;
 

@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 
 export const prerender = false;
 
-const origin = 'https://extractor.sh';
+const origin = 'https://webstractor.com';
 const links = [
   '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
   '</openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json"',
@@ -18,12 +18,12 @@ const catalog = {
       item: [
         {
           href: `${origin}/api/extract`,
-          title: 'Public URL extraction API',
+          title: 'Public URL and PDF extraction API, including bounded PDF uploads',
           type: 'application/json',
         },
         {
           href: `${origin}/api/search`,
-          title: 'Public web search API',
+          title: 'Public web and PDF-source search API',
           type: 'application/json',
         },
         {
@@ -75,26 +75,26 @@ const catalog = {
       'service-desc': [
         {
           href: `${origin}/openapi.json`,
-          title: 'extractor.sh OpenAPI 3.1 specification',
+          title: 'webstractor.com OpenAPI 3.1 specification',
           type: 'application/vnd.oai.openapi+json',
         },
       ],
       'service-doc': [
         {
           href: `${origin}/llms-full.txt`,
-          title: 'extractor.sh agent documentation',
+          title: 'webstractor.com agent documentation',
           type: 'text/markdown',
         },
       ],
       describedby: [
         {
           href: `${origin}/schemas/extraction-v1.json`,
-          title: 'extractor.sh extraction response schema v1',
+          title: 'webstractor.com extraction response schema v1',
           type: 'application/schema+json',
         },
         {
           href: `${origin}/.well-known/mcp/server-card.json`,
-          title: 'extractor.sh MCP Server Card',
+          title: 'webstractor.com MCP Server Card',
           type: 'application/json',
         },
       ],

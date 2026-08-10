@@ -14,7 +14,7 @@ describe('runPublicVideoSearch', () => {
       EXTRACT_RATE_LIMITER: { limit } as unknown as RateLimit,
     }, {
       fetcher,
-      resultUrl: 'https://extractor.sh/api/videos?q=impossible+query',
+      resultUrl: 'https://webstractor.com/api/videos?q=impossible+query',
     });
 
     expect(limit).toHaveBeenCalledOnce();

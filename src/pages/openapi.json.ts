@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { extractionJsonSchema } from '@extractor/core';
+import { contentFreeExtractionJsonSchema, extractionJsonSchema } from '@webstractor/core';
 
 export const prerender = true;
 
@@ -24,22 +24,22 @@ export const GET: APIRoute = () => {
   const document = {
     openapi: '3.1.0',
     info: {
-      title: 'extractor.sh API',
-      version: '1.4.0',
-      description: 'Search the public web, images, videos, news, places, and market data, or extract supported webpage, commerce, social, audio, podcast, and video URLs into clean Markdown or normalized JSON.',
+      title: 'Webstractor API',
+      version: '1.6.0',
+      description: 'Search the public web, including PDF sources, or extract supported webpages and PDF documents from remote URLs or bounded uploads into clean Markdown or normalized JSON. Remote GET operations cache one canonical result, so JSON and Markdown reuse source work across HTTP and MCP.',
       license: { name: 'Proprietary' },
     },
-    servers: [{ url: 'https://extractor.sh' }],
+    servers: [{ url: 'https://webstractor.com' }],
     externalDocs: {
       description: 'Agent-readable documentation',
-      url: 'https://extractor.sh/llms-full.txt',
+      url: 'https://webstractor.com/llms-full.txt',
     },
     paths: {
       '/api/extract': {
         get: {
           operationId: 'extractUrl',
           summary: 'Extract a public URL',
-          description: 'Returns a schema-versioned entity as JSON by default or raw Markdown when format=markdown. Successful results are cacheable and subject to per-client rate limits.',
+          description: 'Returns a schema-versioned entity with readable Markdown in its content field as JSON by default, or the readable content alone when format=markdown. Both representations share one canonical cache entry and are subject to per-client rate limits only on a miss.',
           parameters: [
             {
               name: 'url',
@@ -67,7 +67,7 @@ export const GET: APIRoute = () => {
               description: 'Extraction completed.',
               headers: {
                 'Cache-Control': { schema: { type: 'string' } },
-                'X-Extractor-Cache': {
+                'X-Webstractor-Cache': {
                   description: 'Whether the versioned Worker cache served the response.',
                   schema: { type: 'string', enum: ['HIT', 'MISS'] },
                 },
@@ -90,6 +90,58 @@ export const GET: APIRoute = () => {
             500: { description: 'The extracted result failed internal response validation.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             502: { description: 'The upstream source failed.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             504: { description: 'The upstream source timed out.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+          },
+        },
+        post: {
+          operationId: 'extractUploadedPdf',
+          summary: 'Extract an uploaded PDF',
+          description: 'Parses one PDF of up to 5 MB and 100 pages in memory. Uploads are never stored or edge-cached. JSON returns schema-v1 metadata plus extracted Markdown in content; format=markdown returns the extracted text alone.',
+          parameters: [
+            {
+              name: 'format', in: 'query', required: false,
+              description: 'Response representation. A multipart format field is also accepted when the query parameter is omitted.',
+              schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' },
+            },
+            {
+              name: 'filename', in: 'query', required: false,
+              description: 'Optional display filename for a raw application/pdf body.',
+              schema: { type: 'string', maxLength: 240 },
+            },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              'multipart/form-data': {
+                schema: {
+                  type: 'object',
+                  required: ['file'],
+                  properties: {
+                    file: { type: 'string', format: 'binary' },
+                    format: { type: 'string', enum: ['json', 'markdown'] },
+                  },
+                },
+              },
+              'application/pdf': { schema: { type: 'string', format: 'binary' } },
+            },
+          },
+          responses: {
+            200: {
+              description: 'PDF extraction completed.',
+              headers: {
+                'Cache-Control': { schema: { type: 'string', const: 'private, no-store' } },
+                'X-Webstractor-Cache': { schema: { type: 'string', const: 'BYPASS' } },
+              },
+              content: {
+                'application/json': { schema: { $ref: '#/components/schemas/ExtractionResponse' } },
+                'text/markdown': { schema: { type: 'string' } },
+              },
+            },
+            400: { description: 'Missing or invalid upload.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            413: { description: 'The PDF exceeds the byte, page, or extracted-text limit.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            415: { description: 'The upload is not a PDF.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            422: { description: 'The PDF is invalid, encrypted, image-only, or otherwise has no extractable text.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            429: { description: 'The anonymous daily allowance or a per-client rate limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            504: { description: 'PDF parsing exceeded the time limit.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
           },
         },
       },
@@ -124,19 +176,20 @@ export const GET: APIRoute = () => {
             { name: 'language', in: 'query', required: false, description: 'Canonical BCP 47 search language.', schema: { type: 'string', default: 'en-US' } },
             { name: 'country', in: 'query', required: false, description: 'Two-letter ISO search country.', schema: { type: 'string', pattern: '^[A-Za-z]{2}$', default: 'US' } },
             { name: 'site', in: 'query', required: false, description: 'Restrict results to this hostname and its subdomains.', schema: { type: 'string', maxLength: 253, pattern: '^(?:[A-Za-z0-9-]+\\.)+[A-Za-z0-9-]+$' }, example: 'linkedin.com' },
+            { name: 'filetype', in: 'query', required: false, description: 'Restrict results to direct PDF document URLs.', schema: { type: 'string', enum: ['any', 'pdf'], default: 'any' } },
           ],
           responses: {
             200: {
               description: 'Search completed.',
               headers: {
                 'Cache-Control': { schema: { type: 'string' } },
-                'X-Extractor-Cache': {
+                'X-Webstractor-Cache': {
                   description: 'Whether the versioned Worker cache served the response.',
                   schema: { type: 'string', enum: ['HIT', 'MISS'] },
                 },
               },
               content: {
-                'application/json': { schema: { $ref: '#/components/schemas/ExtractionResponse' } },
+                'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } },
                 'text/markdown': { schema: { type: 'string' } },
               },
             },
@@ -189,13 +242,13 @@ export const GET: APIRoute = () => {
               description: 'News search completed.',
               headers: {
                 'Cache-Control': { schema: { type: 'string' } },
-                'X-Extractor-Cache': {
+                'X-Webstractor-Cache': {
                   description: 'Whether the versioned Worker cache served the response.',
                   schema: { type: 'string', enum: ['HIT', 'MISS'] },
                 },
               },
               content: {
-                'application/json': { schema: { $ref: '#/components/schemas/ExtractionResponse' } },
+                'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } },
                 'text/markdown': { schema: { type: 'string' } },
               },
             },
@@ -248,13 +301,13 @@ export const GET: APIRoute = () => {
               description: 'Image search completed.',
               headers: {
                 'Cache-Control': { schema: { type: 'string' } },
-                'X-Extractor-Cache': {
+                'X-Webstractor-Cache': {
                   description: 'Whether the versioned Worker cache served the response.',
                   schema: { type: 'string', enum: ['HIT', 'MISS'] },
                 },
               },
               content: {
-                'application/json': { schema: { $ref: '#/components/schemas/ExtractionResponse' } },
+                'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } },
                 'text/markdown': { schema: { type: 'string' } },
               },
             },
@@ -305,13 +358,13 @@ export const GET: APIRoute = () => {
               description: 'Video search completed.',
               headers: {
                 'Cache-Control': { schema: { type: 'string' } },
-                'X-Extractor-Cache': {
+                'X-Webstractor-Cache': {
                   description: 'Whether the versioned Worker cache served the response.',
                   schema: { type: 'string', enum: ['HIT', 'MISS'] },
                 },
               },
               content: {
-                'application/json': { schema: { $ref: '#/components/schemas/ExtractionResponse' } },
+                'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } },
                 'text/markdown': { schema: { type: 'string' } },
               },
             },
@@ -362,13 +415,13 @@ export const GET: APIRoute = () => {
               description: 'Place search completed.',
               headers: {
                 'Cache-Control': { schema: { type: 'string' } },
-                'X-Extractor-Cache': {
+                'X-Webstractor-Cache': {
                   description: 'Whether the versioned Worker cache served the response.',
                   schema: { type: 'string', enum: ['HIT', 'MISS'] },
                 },
               },
               content: {
-                'application/json': { schema: { $ref: '#/components/schemas/ExtractionResponse' } },
+                'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } },
                 'text/markdown': { schema: { type: 'string' } },
               },
             },
@@ -396,10 +449,10 @@ export const GET: APIRoute = () => {
               description: 'Market data request completed.',
               headers: {
                 'Cache-Control': { schema: { type: 'string' } },
-                'X-Extractor-Cache': { description: 'Whether the versioned Worker cache served the response.', schema: { type: 'string', enum: ['HIT', 'MISS'] } },
+                'X-Webstractor-Cache': { description: 'Whether the versioned Worker cache served the response.', schema: { type: 'string', enum: ['HIT', 'MISS'] } },
               },
               content: {
-                'application/json': { schema: { $ref: '#/components/schemas/ExtractionResponse' } },
+                'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } },
                 'text/markdown': { schema: { type: 'string' } },
               },
             },
@@ -428,10 +481,10 @@ export const GET: APIRoute = () => {
               description: 'Finance instrument search completed.',
               headers: {
                 'Cache-Control': { schema: { type: 'string' } },
-                'X-Extractor-Cache': { description: 'Whether the versioned Worker cache served the response.', schema: { type: 'string', enum: ['HIT', 'MISS'] } },
+                'X-Webstractor-Cache': { description: 'Whether the versioned Worker cache served the response.', schema: { type: 'string', enum: ['HIT', 'MISS'] } },
               },
               content: {
-                'application/json': { schema: { $ref: '#/components/schemas/ExtractionResponse' } },
+                'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } },
                 'text/markdown': { schema: { type: 'string' } },
               },
             },
@@ -458,10 +511,10 @@ export const GET: APIRoute = () => {
               description: 'Market movers request completed.',
               headers: {
                 'Cache-Control': { schema: { type: 'string' } },
-                'X-Extractor-Cache': { description: 'Whether the versioned Worker cache served the response.', schema: { type: 'string', enum: ['HIT', 'MISS'] } },
+                'X-Webstractor-Cache': { description: 'Whether the versioned Worker cache served the response.', schema: { type: 'string', enum: ['HIT', 'MISS'] } },
               },
               content: {
-                'application/json': { schema: { $ref: '#/components/schemas/ExtractionResponse' } },
+                'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } },
                 'text/markdown': { schema: { type: 'string' } },
               },
             },
@@ -484,6 +537,7 @@ export const GET: APIRoute = () => {
         },
       },
       schemas: {
+        ContentFreeExtractionResponse: contentFreeExtractionJsonSchema(),
         ExtractionResponse: extractionJsonSchema(),
         ErrorResponse: errorSchema,
       },
@@ -495,9 +549,9 @@ export const GET: APIRoute = () => {
     operation.security = [{}, { bearerAuth: [] }];
     operation.responses[401] = { description: 'The supplied API key is invalid or revoked.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } };
     operation.responses[402] = { description: 'The account has insufficient credits.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } };
-    operation.responses[200].headers['X-Extractor-Free-Remaining'] = { description: 'Operations remaining in the anonymous daily allowance after a cache miss.', schema: { type: 'integer', minimum: 0 } };
-    operation.responses[200].headers['X-Extractor-Credits-Used'] = { description: 'Credits committed by this response; absent on cache hits.', schema: { type: 'integer', enum: [0, 1] } };
-    operation.responses[200].headers['X-Extractor-Credits-Remaining'] = { description: 'Exact prepaid balance after this operation.', schema: { type: 'integer' } };
+    operation.responses[200].headers['X-Webstractor-Free-Remaining'] = { description: 'Operations remaining in the anonymous daily allowance after a cache miss.', schema: { type: 'integer', minimum: 0 } };
+    operation.responses[200].headers['X-Webstractor-Credits-Used'] = { description: 'Credits committed by this response; absent on cache hits.', schema: { type: 'integer', enum: [0, 1] } };
+    operation.responses[200].headers['X-Webstractor-Credits-Remaining'] = { description: 'Exact prepaid balance after this operation.', schema: { type: 'integer' } };
   }
 
   return new Response(JSON.stringify(document, null, 2), {

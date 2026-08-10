@@ -29,15 +29,24 @@ const links = [
 ---
 
 <BaseLayout {title} {description} {path}>
-  <div class="grid items-start gap-10 lg:grid-cols-[220px_minmax(0,1fr)]">
-    <aside class="border-2 border-black bg-white p-5 lg:sticky lg:top-6" aria-label="Documentation navigation">
-      <p class="mb-4 font-mono text-[0.75rem] font-extrabold uppercase tracking-[0.14em]">Developer docs</p>
-      <nav class="flex flex-col border-t-2 border-black">
+  <div class="grid items-start gap-8 lg:grid-cols-[230px_minmax(0,1fr)]">
+    <details class="rounded-[14px] border border-[var(--line)] bg-[var(--surface)] p-2 shadow-[var(--shadow-sm)] lg:hidden">
+      <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-2 font-mono text-[0.66rem] font-semibold uppercase tracking-[0.13em] text-[var(--ink-muted)]">Developer docs <span aria-hidden="true">＋</span></summary>
+      <nav class="grid grid-cols-2 gap-1 border-t border-[var(--line-soft)] pt-2" aria-label="Mobile documentation navigation">
+        {links.map((link) => <a class:list={['rounded-[8px] px-3 py-2 text-[0.8rem] font-medium text-[var(--ink-muted)] no-underline', path === link.href && 'bg-[var(--ink)] !text-[var(--paper)]']} href={link.href} aria-current={path === link.href ? 'page' : undefined}>{link.label}</a>)}
+      </nav>
+    </details>
+
+    <aside class="hidden rounded-[16px] border border-[var(--line)] bg-[var(--surface)] p-3 shadow-[var(--shadow-sm)] lg:sticky lg:top-24 lg:block" aria-label="Documentation navigation">
+      <p class="px-3 pt-2 pb-4 font-mono text-[0.64rem] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Developer docs</p>
+      <nav class="flex flex-col gap-1 border-t border-[var(--line-soft)] pt-3">
         {links.map((link) => (
           <a
             class:list={[
-              'border-b-2 border-black px-1 py-3 text-[0.9rem] font-bold no-underline hover:pl-2',
-              path === link.href && 'bg-black px-3 !text-white hover:pl-3 hover:!text-white',
+              'rounded-[9px] px-3 py-2.5 text-[0.88rem] font-medium no-underline transition-[background,color,transform]',
+              path === link.href
+                ? 'bg-[var(--ink)] !text-[var(--paper)] shadow-[var(--shadow-sm)]'
+                : 'text-[var(--ink-muted)] hover:translate-x-0.5 hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]',
             ]}
             href={link.href}
             aria-current={path === link.href ? 'page' : undefined}
@@ -48,7 +57,7 @@ const links = [
       </nav>
     </aside>
 
-    <article class="min-w-0 border-2 border-black bg-white p-[clamp(24px,5vw,52px)] leading-[1.7] [&_a]:font-bold [&_blockquote]:my-6 [&_blockquote]:border-l-4 [&_blockquote]:border-black [&_blockquote]:pl-5 [&_code]:font-mono [&_h1]:mb-6 [&_h1]:font-heading [&_h1]:text-[clamp(2rem,4.5vw,3.5rem)] [&_h1]:font-normal [&_h1]:leading-[1.02] [&_h1]:tracking-[-0.045em] [&_h2]:mt-12 [&_h2]:mb-4 [&_h2]:font-heading [&_h2]:text-[clamp(1.4rem,2.7vw,2rem)] [&_h2]:font-normal [&_h2]:leading-tight [&_h3]:mt-8 [&_h3]:mb-3 [&_h3]:font-heading [&_h3]:text-[1.1rem] [&_h3]:font-normal [&_li+li]:mt-2 [&_ol]:my-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-4 [&_pre]:my-6 [&_pre]:max-w-full [&_pre]:overflow-auto [&_pre]:rounded-[3px] [&_pre]:border-2 [&_pre]:border-black [&_pre]:bg-black [&_pre]:p-5 [&_pre]:font-mono [&_pre]:text-[0.82rem] [&_pre]:leading-[1.6] [&_pre]:text-white [&_table]:my-6 [&_table]:w-full [&_table]:border-collapse [&_td]:border-2 [&_td]:border-black [&_td]:p-3 [&_td]:align-top [&_th]:border-2 [&_th]:border-black [&_th]:bg-black [&_th]:p-3 [&_th]:text-left [&_th]:text-white [&_ul]:my-5 [&_ul]:list-[square] [&_ul]:pl-6">
+    <article class="min-w-0 rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-[clamp(24px,4vw,50px)] leading-[1.75] text-[var(--ink-muted)] shadow-[var(--shadow-sm)] [&_a]:font-semibold [&_a]:text-[var(--accent)] [&_blockquote]:my-6 [&_blockquote]:rounded-r-[10px] [&_blockquote]:border-l-2 [&_blockquote]:border-[var(--accent)] [&_blockquote]:bg-[var(--surface-muted)] [&_blockquote]:px-5 [&_blockquote]:py-3 [&_code]:rounded-[5px] [&_code]:border [&_code]:border-[var(--line-soft)] [&_code]:bg-[var(--surface-muted)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[var(--ink)] [&_h1]:mb-5 [&_h1]:max-w-[16ch] [&_h1]:font-heading [&_h1]:text-[clamp(2.4rem,5vw,3.6rem)] [&_h1]:font-normal [&_h1]:leading-[1.02] [&_h1]:tracking-[-0.012em] [&_h1]:text-[var(--ink)] [&_h2]:mt-11 [&_h2]:mb-3.5 [&_h2]:font-heading [&_h2]:text-[clamp(1.7rem,3vw,2rem)] [&_h2]:font-normal [&_h2]:leading-tight [&_h2]:text-[var(--ink)] [&_h3]:mt-7 [&_h3]:mb-2.5 [&_h3]:font-heading [&_h3]:text-[1.4rem] [&_h3]:font-normal [&_h3]:text-[var(--ink)] [&_li+li]:mt-2 [&_ol]:my-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-3.5 [&_pre]:my-6 [&_pre]:max-w-full [&_pre]:overflow-auto [&_pre]:rounded-[12px] [&_pre]:border [&_pre]:border-[var(--line)] [&_pre]:bg-[var(--surface-muted)] [&_pre]:p-5 [&_pre]:font-mono [&_pre]:text-[0.8rem] [&_pre]:leading-[1.7] [&_pre]:text-[var(--ink)] [&_pre_code]:!rounded-none [&_pre_code]:!border-0 [&_pre_code]:!bg-transparent [&_pre_code]:!p-0 [&_pre_code]:!text-inherit [&_table]:my-6 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-[var(--line)] [&_td]:p-3 [&_td]:align-top [&_th]:border [&_th]:border-[var(--line)] [&_th]:bg-[var(--surface-muted)] [&_th]:p-3 [&_th]:text-left [&_th]:text-[var(--ink)] [&_ul]:my-5 [&_ul]:list-[square] [&_ul]:pl-6">
       <slot />
     </article>
   </div>

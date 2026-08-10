@@ -32,10 +32,10 @@ const navigation = [
   { href: '/legal/', label: 'Legal Notice' },
   { href: '/terms/', label: 'Terms' },
 ] as const;
-const renderedTitle = accessGranted ? title : 'Protected Legal Information — extractor.sh';
+const renderedTitle = accessGranted ? title : 'Protected Legal Information — Webstractor';
 const renderedDescription = accessGranted
   ? description
-  : 'Complete a Cloudflare Turnstile check to view the legal pages for extractor.sh.';
+  : 'Complete a Cloudflare Turnstile check to view the legal pages for webstractor.com.';
 const schema = {
   '@context': 'https://schema.org',
   '@type': 'WebPage',
@@ -48,12 +48,12 @@ const schema = {
 
 <BaseLayout title={renderedTitle} description={renderedDescription} {path} {schema} robots="noindex, nofollow, noarchive" agentReadable={false}>
   {!accessGranted ? (
-    <section class="mx-auto max-w-[680px] border-2 border-black bg-white p-[clamp(26px,6vw,58px)] shadow-[10px_10px_0_#000] max-[660px]:shadow-[6px_6px_0_#000]" data-legal-gate>
-      <p class="mb-4 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Protected information</p>
-      <h1 class="font-heading text-[clamp(2rem,5vw,3.6rem)] font-normal leading-[1.04] tracking-[-0.045em]">Confirm you are human.</h1>
-      <p class="mt-6 max-w-[580px] leading-[1.7]">The page opens automatically after the privacy-preserving Cloudflare check. One successful check unlocks all legal pages for 30 minutes.</p>
+    <section class="mx-auto max-w-[680px] rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-[clamp(28px,6vw,58px)] shadow-[var(--shadow-md)]" data-legal-gate>
+      <p class="mb-4 font-mono text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">Protected information</p>
+      <h1 class="font-heading text-[clamp(2.4rem,5vw,3.6rem)] font-normal leading-[1.04] tracking-[-0.012em]">Confirm you are human.</h1>
+      <p class="mt-6 max-w-[580px] leading-[1.7] text-[var(--ink-muted)]">The page opens automatically after the privacy-preserving Cloudflare check. One successful check unlocks all legal pages for 30 minutes.</p>
       {gateFailed && (
-        <p class="mt-6 border-2 border-black p-4 text-[0.9rem] font-bold leading-relaxed" role="alert">The verification was not accepted. Please complete a fresh check and try again.</p>
+        <p class="mt-6 rounded-xl border border-[var(--line)] bg-[var(--accent-soft)] p-4 text-[0.9rem] font-semibold leading-relaxed" role="alert">The verification was not accepted. Please complete a fresh check and try again.</p>
       )}
       <form class="mt-8" action="/api/legal-access" method="post" data-legal-gate-form aria-describedby="legal-gate-status">
         <input type="hidden" name="next" value={path} />
@@ -70,7 +70,7 @@ const schema = {
           data-refresh-expired="auto"
         ></div>
       </form>
-      <p class="mt-6 text-[0.78rem] leading-relaxed text-black/65">Turnstile processes browser and interaction signals to distinguish people from automated access. After verification, extractor.sh sets a strictly necessary, signed access cookie. Read <a class="font-bold text-black underline" href="https://www.cloudflare.com/privacypolicy/" rel="noreferrer">Cloudflare's Privacy Policy</a> or <a class="font-bold text-black underline" href="/">return home</a>.</p>
+      <p class="mt-6 text-[0.78rem] leading-relaxed text-[var(--ink-faint)]">Turnstile processes browser and interaction signals to distinguish people from automated access. After verification, webstractor.com sets a strictly necessary, signed access cookie. Read <a class="font-semibold text-[var(--ink)] underline" href="https://www.cloudflare.com/privacypolicy/" rel="noreferrer">Cloudflare's Privacy Policy</a> or <a class="font-semibold text-[var(--ink)] underline" href="/">return home</a>.</p>
       <script is:inline>
         window.onLegalAccessVerified = () => {
           const form = document.querySelector('[data-legal-gate-form]');
@@ -89,23 +89,23 @@ const schema = {
     </section>
   ) : (
     <>
-      <section class="border-b-2 border-black pb-9">
-        <p class="mb-4 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">{eyebrow}</p>
-        <h1 class="max-w-[850px] font-heading text-[clamp(2.1rem,5vw,4rem)] font-normal leading-[1.03] tracking-[-0.045em]">{heading}</h1>
-        <p class="mt-6 max-w-[760px] text-[clamp(1rem,2vw,1.16rem)] leading-[1.7]">{introduction}</p>
-        <p class="mt-5 font-mono text-[0.74rem] font-bold uppercase tracking-[0.1em]">Last updated {updated}</p>
+      <section class="border-b border-[var(--line)] pb-9">
+        <p class="mb-4 font-mono text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">{eyebrow}</p>
+        <h1 class="max-w-[850px] font-heading text-[clamp(2.7rem,5vw,4rem)] font-normal leading-[1.03] tracking-[-0.012em]">{heading}</h1>
+        <p class="mt-6 max-w-[760px] text-[clamp(1rem,2vw,1.1rem)] leading-[1.7] text-[var(--ink-muted)]">{introduction}</p>
+        <p class="mt-5 font-mono text-[0.66rem] font-medium uppercase tracking-[0.1em] text-[var(--ink-faint)]">Last updated {updated}</p>
       </section>
 
       <div class="mt-10 grid items-start gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <nav class="border-2 border-black bg-white p-4 lg:sticky lg:top-5" aria-label="Legal pages">
-          <p class="mb-3 font-mono text-[0.7rem] font-extrabold uppercase tracking-[0.13em]">Legal</p>
-          <ul class="list-none divide-y-2 divide-black border-y-2 border-black p-0">
+        <nav class="rounded-2xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 lg:sticky lg:top-24" aria-label="Legal pages">
+          <p class="mb-3 px-3 pt-2 font-mono text-[0.64rem] font-semibold uppercase tracking-[0.13em] text-[var(--accent)]">Legal</p>
+          <ul class="list-none border-t border-[var(--line-soft)] pt-2 p-0">
             {navigation.map((item) => (
               <li>
                 <a
                   class:list={[
-                    'block px-3 py-3 text-[0.86rem] font-extrabold no-underline hover:bg-black hover:text-white hover:no-underline',
-                    item.href === path && 'bg-black !text-white',
+                    'block rounded-[9px] px-3 py-2.5 text-[0.86rem] font-medium text-[var(--ink-muted)] no-underline hover:bg-[var(--surface)] hover:text-[var(--ink)] hover:no-underline',
+                    item.href === path && 'bg-[var(--ink)] !text-[var(--paper)]',
                   ]}
                   href={item.href}
                   aria-current={item.href === path ? 'page' : undefined}
@@ -117,7 +117,7 @@ const schema = {
           </ul>
         </nav>
 
-        <article class="min-w-0 border-2 border-black bg-white p-[clamp(24px,5vw,52px)] [&_a]:font-bold [&_h2]:mt-12 [&_h2]:font-heading [&_h2]:text-[clamp(1.35rem,2.7vw,1.85rem)] [&_h2]:font-normal [&_h2]:leading-[1.12] [&_h2]:tracking-[-0.035em] [&_h2:first-child]:mt-0 [&_h3]:mt-8 [&_h3]:font-heading [&_h3]:text-[1.08rem] [&_h3]:font-normal [&_h3]:leading-[1.25] [&_li]:pl-1 [&_p]:mt-4 [&_p]:leading-[1.75] [&_ul]:mt-4 [&_ul]:list-[square] [&_ul]:space-y-3 [&_ul]:pl-6">
+        <article class="min-w-0 px-[clamp(0px,2vw,20px)] text-[var(--ink-muted)] [&_a]:font-semibold [&_a]:text-[var(--accent)] [&_h2]:mt-11 [&_h2]:font-heading [&_h2]:text-[clamp(1.5rem,2.7vw,1.9rem)] [&_h2]:font-normal [&_h2]:leading-[1.12] [&_h2]:tracking-[-0.012em] [&_h2:first-child]:mt-0 [&_h3]:mt-8 [&_h3]:font-heading [&_h3]:text-[1.18rem] [&_h3]:font-normal [&_h3]:leading-[1.25] [&_li]:pl-1 [&_p]:mt-4 [&_p]:leading-[1.75] [&_ul]:mt-4 [&_ul]:list-[square] [&_ul]:space-y-3 [&_ul]:pl-6 [&_ul]:marker:text-[var(--accent)]">
           <slot />
         </article>
       </div>

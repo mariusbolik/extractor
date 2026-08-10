@@ -81,9 +81,15 @@ export function htmlFragmentToMarkdown(html: string, baseUrl: string): string {
   const { document } = parseHTML(`<html><body><main>${html}</main></body></html>`);
   const main = document.querySelector('main');
   if (!main) return '';
-  main.querySelectorAll('script, style, noscript, template, iframe').forEach((node) => node.remove());
-  absolutizeLinks(main as unknown as QueryRoot, baseUrl);
-  return createTurndown().turndown(main.innerHTML).trim();
+  return htmlElementToMarkdown(main, baseUrl);
+}
+
+/** Convert an already parsed HTML element without paying for another DOM parse. */
+export function htmlElementToMarkdown(element: Element, baseUrl: string): string {
+  const root = element.cloneNode(true) as Element;
+  root.querySelectorAll('script, style, noscript, template, iframe').forEach((node) => node.remove());
+  absolutizeLinks(root as unknown as QueryRoot, baseUrl);
+  return createTurndown().turndown(root.innerHTML).trim();
 }
 
 export function extractMarkdownFromHtml(

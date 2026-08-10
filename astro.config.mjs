@@ -4,15 +4,20 @@ import icon from 'astro-icon';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  site: 'https://extractor.sh',
+  site: 'https://webstractor.com',
   output: 'server',
   adapter: cloudflare({ imageService: 'compile' }),
+  security: {
+    // Public PDF uploads intentionally accept multipart POSTs from API clients.
+    // Session-mutating routes enforce their own strict same-origin checks.
+    checkOrigin: false,
+  },
   env: {
     schema: {
       HANKO_AUTH_DOMAIN: envField.string({
         context: 'client',
         access: 'public',
-        default: 'https://auth.extractor.sh',
+        default: 'https://auth.webstractor.com',
       }),
       DODOPAYMENTS_API_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
       DODOPAYMENTS_BUSINESS_ID: envField.string({ context: 'server', access: 'secret', optional: true }),
@@ -31,7 +36,7 @@ export default defineConfig({
   },
   integrations: [icon()],
   session: {
-    // extractor.sh has no user sessions; this prevents automatic KV provisioning.
+    // webstractor.com has no user sessions; this prevents automatic KV provisioning.
     driver: sessionDrivers.lruCache({ max: 1 }),
   },
   devToolbar: {

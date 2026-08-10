@@ -2,14 +2,14 @@
 import DocsLayout from '../../layouts/DocsLayout.astro';
 
 export const prerender = true;
-const title = 'Supported sources — extractor.sh docs';
-const description = 'Supported public webpage, commerce, social, audio, podcast, and video URL formats for the extractor.sh API.';
+const title = 'Supported sources — Webstractor docs';
+const description = 'Supported public webpage, commerce, social, audio, podcast, and video URL formats for the webstractor.com API.';
 ---
 
 <DocsLayout {title} {description} path="/docs/sources/">
   <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Supported sources</p>
   <h1>Paste the public page URL.</h1>
-  <p class="text-[1.08rem]">Use the same address a person would open in a browser. extractor.sh recognizes the source and returns one consistent response shape.</p>
+  <p class="text-[1.08rem]">Use the same address a person would open in a browser. webstractor.com recognizes the source and returns one consistent response shape.</p>
 
   <h2>Web pages</h2>
   <p>Public HTTP and HTTPS articles, documentation, blogs, product pages, product listings, and other content pages.</p>
@@ -93,6 +93,18 @@ https://store.example/?s=blue+shirt&amp;post_type=product</code></pre>
   </ul>
   <pre><code>https://www.reddit.com/r/CloudFlare/</code></pre>
   <p>Private and quarantined communities are not supported. Post results do not include the complete comment tree.</p>
+
+  <h2>WeChat Official Accounts</h2>
+  <p>Public individual Official Account articles return one article entity with the exposed title, account name, publication time, body, code blocks, and inline image references when available.</p>
+  <pre><code>https://mp.weixin.qq.com/s/oBz-oik0i9YM2Uia_aadjw
+https://mp.weixin.qq.com/s?__biz=EXAMPLE&amp;mid=123&amp;idx=1&amp;sn=EXAMPLE</code></pre>
+  <p>Submit an ordinary shared article URL only. Account pages, search, albums, drafts, comments, media downloads, private content, and articles requiring verification or authentication are unavailable.</p>
+
+  <h2>Wikipedia</h2>
+  <p>Public article pages from language editions of Wikipedia return one article entity with the canonical title, visible article content, available revision time, and license information.</p>
+  <pre><code>https://en.wikipedia.org/wiki/Alan_Turing
+https://de.wikipedia.org/wiki/Deutschland</code></pre>
+  <p>Submit an ordinary article URL. Search results, edit and history views, special pages, talk pages, account pages, and non-public content are unavailable.</p>
 
   <h2>X</h2>
   <ul>

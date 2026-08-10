@@ -1,8 +1,8 @@
-# @extractor/core
+# @webstractor/core
 
-Private, runtime-portable extraction package for extractor.sh.
+Private, runtime-portable extraction package for webstractor.com.
 
-It owns URL validation, source selection, public GET fetching, source adapters,
+It owns URL validation, source selection, guarded public fetching, bounded PDF parsing, source adapters,
 HTML-to-Markdown conversion, metadata extraction, schema validation, and cache
 TTL policy. Hosting applications inject optional expensive rendering through
 `ExtractionDependencies.renderPageHtml`; the package does not import Cloudflare

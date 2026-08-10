@@ -9,20 +9,20 @@ export interface FetchedPage {
   url: string;
   contentType: string;
   body: string;
+  bodyBytes: Uint8Array;
   linkHeader: string | null;
 }
 
-async function readTextLimited(response: Response): Promise<string> {
+async function readBytesLimited(response: Response): Promise<Uint8Array> {
   const declaredLength = Number(response.headers.get('content-length') || 0);
   if (declaredLength > MAX_SOURCE_BYTES) {
     throw new ExtractionError('content_too_large', 'The source is larger than 5 MB.', 413);
   }
 
-  if (!response.body) return '';
+  if (!response.body) return new Uint8Array();
   const reader = response.body.getReader();
-  const decoder = new TextDecoder();
   let total = 0;
-  let output = '';
+  const chunks: Uint8Array[] = [];
 
   while (true) {
     const { done, value } = await reader.read();
@@ -32,11 +32,25 @@ async function readTextLimited(response: Response): Promise<string> {
       await reader.cancel();
       throw new ExtractionError('content_too_large', 'The source is larger than 5 MB.', 413);
     }
-    output += decoder.decode(value, { stream: true });
+    chunks.push(value);
   }
 
-  output += decoder.decode();
+  const output = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    output.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
   return output;
+}
+
+function responseBody(bytes: Uint8Array, contentType: string): Pick<FetchedPage, 'body' | 'bodyBytes'> {
+  const declaredPdf = contentType.split(';', 1)[0]?.trim().toLowerCase() === 'application/pdf';
+  const prefix = new TextDecoder('latin1').decode(bytes.subarray(0, Math.min(bytes.byteLength, 1_024)));
+  const looksLikePdf = prefix.includes('%PDF-');
+  return declaredPdf || looksLikePdf
+    ? { body: '', bodyBytes: bytes }
+    : { body: new TextDecoder().decode(bytes), bodyBytes: new Uint8Array() };
 }
 
 export async function fetchPublicPage(
@@ -59,7 +73,7 @@ export async function fetchPublicPage(
         ...(cf ? { cf } : {}),
         headers: {
           Accept: accept,
-          'User-Agent': 'extractor.sh/1.0 (+https://extractor.sh)',
+          'User-Agent': 'webstractor.com/1.0 (+https://webstractor.com)',
           ...additionalHeaders,
         },
       });
@@ -88,10 +102,12 @@ export async function fetchPublicPage(
       throw sourceResponseError(response.status);
     }
 
+    const bodyBytes = await readBytesLimited(response);
+    const contentType = response.headers.get('content-type')?.toLowerCase() || '';
     return {
       url: response.url || current.toString(),
-      contentType: response.headers.get('content-type')?.toLowerCase() || '',
-      body: await readTextLimited(response),
+      contentType,
+      ...responseBody(bodyBytes, contentType),
       linkHeader: response.headers.get('link'),
     };
   }
@@ -125,7 +141,7 @@ export async function fetchPublicJsonPost(
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
-          'User-Agent': 'extractor.sh/1.0 (+https://extractor.sh)',
+          'User-Agent': 'webstractor.com/1.0 (+https://webstractor.com)',
           ...additionalHeaders,
         },
         body,
@@ -152,10 +168,12 @@ export async function fetchPublicJsonPost(
     }
     if (!response.ok) throw sourceResponseError(response.status);
 
+    const bodyBytes = await readBytesLimited(response);
+    const contentType = response.headers.get('content-type')?.toLowerCase() || '';
     return {
       url: response.url || current.toString(),
-      contentType: response.headers.get('content-type')?.toLowerCase() || '',
-      body: await readTextLimited(response),
+      contentType,
+      ...responseBody(bodyBytes, contentType),
       linkHeader: response.headers.get('link'),
     };
   }

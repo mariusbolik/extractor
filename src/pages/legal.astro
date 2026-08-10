@@ -5,8 +5,8 @@ import { hasLegalAccess } from '../features/legal/access';
 import { env } from 'cloudflare:workers';
 
 export const prerender = false;
-const title = 'Legal Notice — extractor.sh';
-const description = 'Legal provider information for extractor.sh, a service operated by Eyloo GmbH.';
+const title = 'Legal Notice — Webstractor';
+const description = 'Legal provider information for webstractor.com, a service operated by Eyloo GmbH.';
 const accessGranted = await hasLegalAccess(Astro.request, env.TURNSTILE_SECRET_KEY);
 const gateFailed = Astro.url.searchParams.get('gate') === 'failed';
 ---
@@ -16,7 +16,7 @@ const gateFailed = Astro.url.searchParams.get('gate') === 'failed';
   {description}
   path="/legal/"
   eyebrow="Legal notice"
-  heading="Who operates extractor.sh."
+  heading="Who operates webstractor.com."
   introduction="The company and contact information for this service."
   updated={LEGAL_LAST_UPDATED}
   {accessGranted}
@@ -50,7 +50,7 @@ const gateFailed = Astro.url.searchParams.get('gate') === 'failed';
   <p>{legalOperator.managingDirector}, at the address stated above.</p>
 
   <h2>Scope</h2>
-  <p>This legal notice applies to extractor.sh, its public API, hosted MCP server, documentation, and related pages operated by {legalOperator.name}.</p>
+  <p>This legal notice applies to webstractor.com, its public API, hosted MCP server, documentation, and related pages operated by {legalOperator.name}.</p>
 
   <h2>External content</h2>
   <p>Links and extracted results can lead to third-party websites. Their operators remain responsible for their content. A link or extraction result does not imply endorsement by {legalOperator.name}.</p>

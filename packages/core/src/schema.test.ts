@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ExtractionResponseSchema, extractionJsonSchema } from './schema';
+import {
+  contentFreeExtractionJsonSchema,
+  ExtractionResponseSchema,
+  PublicJsonExtractionResponseSchema,
+  extractionJsonSchema,
+} from './schema';
+import { toPublicJsonExtractionResult } from './types';
+import type { PublicExtractionResult } from './types';
 
 const product = {
   schemaVersion: 1,
@@ -154,10 +161,37 @@ describe('global extraction schema', () => {
   it('generates a strict Draft 2020-12 JSON Schema', () => {
     const schema = extractionJsonSchema();
     expect(schema).toMatchObject({
-      $id: 'https://extractor.sh/schemas/extraction-v1.json',
+      $id: 'https://webstractor.com/schemas/extraction-v1.json',
       $schema: 'https://json-schema.org/draft/2020-12/schema',
     });
     expect(JSON.stringify(schema)).toContain('schemaVersion');
     expect(JSON.stringify(schema)).toContain('additionalProperties');
+    expect(JSON.stringify(schema)).toContain('"content"');
+    expect(JSON.stringify(contentFreeExtractionJsonSchema())).not.toContain('"content"');
+  });
+
+  it('removes content recursively from public JSON while preserving internal Markdown', () => {
+    const { schemaVersion: _schemaVersion, ...productEntity } = product;
+    const internalResult = ExtractionResponseSchema.parse({
+      schemaVersion: 1,
+      type: 'feed',
+      source: 'amazon',
+      id: 'search:sha256:example',
+      url: 'https://www.amazon.de/s?k=keyboard',
+      title: 'Amazon search: keyboard',
+      author: null,
+      publishedAt: null,
+      content: '# Amazon search: keyboard',
+      media: [],
+      attributes: { feedType: 'search', query: 'keyboard' },
+      items: [productEntity],
+    }) as PublicExtractionResult;
+    const publicJson = toPublicJsonExtractionResult(internalResult);
+
+    expect(PublicJsonExtractionResponseSchema.parse(publicJson)).toEqual(publicJson);
+    expect(publicJson).not.toHaveProperty('content');
+    expect(publicJson.items?.[0]).not.toHaveProperty('content');
+    expect(internalResult.content).toBe('# Amazon search: keyboard');
+    expect(internalResult.items?.[0]?.content).toBe('# Example product');
   });
 });

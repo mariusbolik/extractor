@@ -10,6 +10,7 @@ import { extractProductDetailFromHtml } from './product-detail';
 import { extractProductListingFromHtml } from './product-listing';
 import { extractShopifyStorefront } from './shopify';
 import { extractWooCommerceStorefront } from './woocommerce';
+import { extractPdfBytes, isPdfBytes } from '../pdf';
 
 const MIN_MARKDOWN_LENGTH = 40;
 const MAX_TEMPLATE_EXPRESSION_LENGTH = 2_000;
@@ -91,6 +92,10 @@ export async function extractWebPage(
     sourceLinkHeader = page.linkHeader;
     const type = mediaType(page.contentType);
 
+    if (type === 'application/pdf' || isPdfBytes(page.bodyBytes)) {
+      return await extractPdfBytes(page.bodyBytes, { url: fetchedUrl });
+    }
+
     if (isPlainTextType(type)) {
       const content = page.body.trim();
       // Rendering cannot add content to a text response, so short text fails
@@ -120,7 +125,7 @@ export async function extractWebPage(
     if (type && !isHtmlType(type) && !looksLikeHtml(page.body)) {
       throw new ExtractionError(
         'unsupported_content_type',
-        `The source returned ${type}, but only HTML, Markdown, and plain-text pages can be extracted.`,
+        `The source returned ${type}, but only PDF, HTML, Markdown, and plain-text pages can be extracted.`,
         415,
       );
     }

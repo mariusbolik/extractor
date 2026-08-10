@@ -31,7 +31,7 @@ describe('news search', () => {
     const publicResult = toPublicExtractionResult(await searchNews(' AI  infrastructure ', {
       fetcher,
       limit: 2,
-      resultUrl: 'https://extractor.sh/api/news?q=AI+infrastructure&limit=2&format=json',
+      resultUrl: 'https://webstractor.com/api/news?q=AI+infrastructure&limit=2&format=json',
     }));
 
     expect(ExtractionResponseSchema.parse(publicResult)).toEqual(publicResult);
@@ -39,7 +39,7 @@ describe('news search', () => {
       schemaVersion: 1,
       type: 'feed',
       source: 'google-news',
-      id: 'AI infrastructure',
+      id: expect.stringMatching(/^news-search:sha256:[a-f0-9]{64}$/),
       title: 'News results for AI infrastructure',
       attributes: { feedType: 'news-search', query: 'AI infrastructure' },
     });

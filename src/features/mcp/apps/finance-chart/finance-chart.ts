@@ -263,7 +263,7 @@ hitbox.addEventListener('keydown', (event) => {
   showPoint(next);
 });
 
-const app = new App({ name: 'extractor.sh market chart', version: '1.0.0' });
+const app = new App({ name: 'webstractor.com market chart', version: '1.0.0' });
 app.addEventListener('toolresult', (result) => renderResult(result as UnknownRecord));
 function applyHostContext(context: Partial<McpUiHostContext> | undefined): void {
   if (context?.theme) applyDocumentTheme(context.theme);

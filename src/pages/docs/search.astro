@@ -2,7 +2,7 @@
 import DocsLayout from '../../layouts/DocsLayout.astro';
 
 export const prerender = true;
-const title = 'Web search API — extractor.sh docs';
+const title = 'Web search API — Webstractor docs';
 const description = 'Search the public web for AI agents through a cacheable GET endpoint that returns Markdown or normalized JSON.';
 ---
 
@@ -12,7 +12,7 @@ const description = 'Search the public web for AI agents through a cacheable GET
   <p class="text-[1.08rem]">Discover relevant public pages with one cacheable GET request. Results contain ordered titles, URLs, and concise snippets ready for an agent to evaluate.</p>
 
   <h2>Request</h2>
-  <pre><code>curl --get 'https://extractor.sh/api/search' \
+  <pre><code>curl --get 'https://webstractor.com/api/search' \
   --data-urlencode 'q=Cloudflare Workers documentation' \
   --data-urlencode 'format=json'</code></pre>
 
@@ -25,23 +25,31 @@ const description = 'Search the public web for AI agents through a cacheable GET
         <tr><td><code>language</code></td><td>No</td><td>Canonical BCP 47 language tag. Default: <code>en-US</code>.</td></tr>
         <tr><td><code>country</code></td><td>No</td><td>Two-letter ISO country code. Default: <code>US</code>.</td></tr>
         <tr><td><code>site</code></td><td>No</td><td>A hostname such as <code>github.com</code> or <code>linkedin.com</code>. Results are restricted to that hostname and its subdomains; do not include a scheme or path.</td></tr>
+        <tr><td><code>filetype</code></td><td>No</td><td><code>any</code> (default) or <code>pdf</code>. PDF mode returns only direct PDF document URLs.</td></tr>
         <tr><td><code>format</code></td><td>No</td><td><code>json</code> (default) or <code>markdown</code>.</td></tr>
       </tbody>
     </table>
   </div>
 
+  <h2>Find PDF sources</h2>
+  <pre><code>curl --get 'https://webstractor.com/api/search' \
+  --data-urlencode 'q=climate risk report' \
+  --data-urlencode 'filetype=pdf' \
+  --data-urlencode 'limit=10' \
+  --data-urlencode 'format=json'</code></pre>
+  <p>Select a returned PDF URL and pass it to <a href="/docs/api/"><code>GET /api/extract</code></a> with <code>format=markdown</code> to retrieve its text.</p>
+
   <h2>JSON response</h2>
-  <p>JSON uses schema version 1 with <code>type: "feed"</code> and <code>source: "web-search"</code>. The ordered <code>items</code> are <code>document</code> entities. Each item’s <code>content</code> contains its search snippet; fetch its <code>url</code> with <a href="/docs/api/"><code>/api/extract</code></a> when full page content is needed.</p>
+  <p>JSON uses schema version 1 with <code>type: "feed"</code> and <code>source: "web-search"</code>. The ordered <code>items</code> are content-free <code>document</code> entities. Request Markdown for readable snippets, then fetch a selected <code>url</code> with <a href="/docs/api/"><code>/api/extract</code></a> when full page content is needed.</p>
   <pre><code>{`{
   "schemaVersion": 1,
   "type": "feed",
   "source": "web-search",
-  "id": "Cloudflare Workers documentation",
-  "url": "https://extractor.sh/api/search?q=Cloudflare+Workers+documentation&format=json",
+  "id": "web-search:sha256:…",
+  "url": "https://webstractor.com/api/search?q=Cloudflare+Workers+documentation&format=json",
   "title": "Search results for Cloudflare Workers documentation",
   "author": null,
   "publishedAt": null,
-  "content": "# Search results for Cloudflare Workers documentation\\n\\n...",
   "media": [],
   "attributes": {
     "feedType": "web-search",
@@ -59,7 +67,6 @@ const description = 'Search the public web for AI agents through a cacheable GET
       "title": "Cloudflare Workers docs",
       "author": null,
       "publishedAt": null,
-      "content": "Build serverless applications...",
       "media": [],
       "attributes": {}
     }
@@ -74,6 +81,7 @@ const description = 'Search the public web for AI agents through a cacheable GET
     <li>Search snippets are discovery metadata, not full page content.</li>
     <li>Language and country controls affect result selection. Safe search remains strict and cannot be disabled.</li>
     <li>Use <code>site=linkedin.com</code> to discover indexed public profile and company URLs. Results are search metadata and source links, not native LinkedIn records or full page extraction.</li>
+    <li>Use <code>filetype=pdf</code> when every returned item must link directly to a PDF document.</li>
     <li>Result availability, freshness, and ranking can change. Pagination is not currently supported.</li>
   </ul>
 

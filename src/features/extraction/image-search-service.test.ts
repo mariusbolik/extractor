@@ -9,7 +9,7 @@ describe('runPublicImageSearch', () => {
     }));
     const search = await runPublicImageSearch('coral', 'client-1', {
       EXTRACT_RATE_LIMITER: { limit } as unknown as RateLimit,
-    }, { fetcher, resultUrl: 'https://extractor.sh/api/images?q=coral' });
+    }, { fetcher, resultUrl: 'https://webstractor.com/api/images?q=coral' });
 
     expect(limit).toHaveBeenCalledOnce();
     expect(search.ttl).toBe(3_600);

@@ -2,10 +2,12 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import {
   ExtractionError,
+  isCanonicalResultRequest,
   normalizeChoice,
   normalizeSearchQuery,
   runPublicImageSearch,
   toExtractionError,
+  toPublicJsonExtractionResult,
   type OutputFormat,
   type ImageOrientation,
   type ImageUsage,
@@ -20,7 +22,7 @@ function successHeaders(ttl: number, contentType: string): Headers {
     'Content-Type': contentType,
     'X-Content-Type-Options': 'nosniff',
     'X-Robots-Tag': 'noindex',
-    'X-Extractor-Cache-TTL': String(ttl),
+    'X-Webstractor-Cache-TTL': String(ttl),
   });
 }
 
@@ -78,7 +80,7 @@ export const GET: APIRoute = async ({ request, url }) => {
   }
 
   const format = formatValue as OutputFormat;
-  const resultUrl = new URL('/api/images', 'https://extractor.sh');
+  const resultUrl = new URL('/api/images', 'https://webstractor.com');
   resultUrl.searchParams.set('q', normalizedQuery);
   if (limit !== undefined) resultUrl.searchParams.set('limit', String(limit));
   if (usage !== 'all') resultUrl.searchParams.set('usage', usage);
@@ -95,7 +97,7 @@ export const GET: APIRoute = async ({ request, url }) => {
     if (format === 'markdown') {
       return new Response(search.result.content, { headers: successHeaders(search.ttl, 'text/markdown; charset=utf-8') });
     }
-    return new Response(JSON.stringify(search.result), { headers: successHeaders(search.ttl, 'application/json; charset=utf-8') });
+    return new Response(JSON.stringify(isCanonicalResultRequest(request) ? search.result : toPublicJsonExtractionResult(search.result)), { headers: successHeaders(search.ttl, 'application/json; charset=utf-8') });
   } catch (error) {
     return errorResponse(error);
   }

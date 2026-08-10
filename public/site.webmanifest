@@ -1,6 +1,6 @@
 {
-  "name": "Extractor",
-  "short_name": "Extractor",
+  "name": "Webstractor",
+  "short_name": "WS",
   "icons": [
     {
       "src": "/web-app-manifest-192x192.png",

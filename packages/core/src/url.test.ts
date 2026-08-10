@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ExtractionError } from './errors';
-import { amazonProductAsin, amazonPublicListInfo, amazonSearchQuery, appStoreTrackId, googlePlayPackageId, isBlueskyProfileUrl, isGoogleNewsUrl, isInstagramUrl, isPossibleMastodonStatusUrl, isRedditUrl, isSoundCloudUrl, isSpotifyUrl, isTikTokUrl, isVimeoUrl, isXUrl, isYouTubeUrl, validateTargetUrl, yahooFinanceSymbol } from './url';
+import { amazonProductAsin, amazonPublicListInfo, amazonSearchQuery, appStoreTrackId, googlePlayPackageId, isBlueskyProfileUrl, isGoogleNewsUrl, isInstagramUrl, isPossibleMastodonStatusUrl, isRedditUrl, isSoundCloudUrl, isSpotifyUrl, isTikTokUrl, isVimeoUrl, isWeChatArticleUrl, isXUrl, isYouTubeUrl, validateTargetUrl, wikipediaArticleInfo, yahooFinanceSymbol } from './url';
 
 describe('validateTargetUrl', () => {
   it('accepts and normalizes public HTTP URLs', () => {
@@ -22,6 +22,10 @@ describe('validateTargetUrl', () => {
     'https://metadata.google.internal/',
     'https://extractor.mcb-software.workers.dev/api/extract',
     'https://extractor.mcb-software.workers.dev./api/extract',
+    'https://extractor.sh/api/extract',
+    'https://www.extractor.sh/api/extract',
+    'https://webstractor.com/api/extract',
+    'https://www.webstractor.com/api/extract',
   ])('blocks unsafe target %s', (target) => {
     expect(() => validateTargetUrl(target)).toThrow(ExtractionError);
   });
@@ -63,6 +67,17 @@ describe('source URL detection', () => {
     expect(isInstagramUrl(new URL('https://www.instagram.com/instagram/'))).toBe(true);
     expect(isInstagramUrl(new URL('https://www.instagram.com/explore/'))).toBe(false);
     expect(isInstagramUrl(new URL('https://instagram.com.example.org/p/abc/'))).toBe(false);
+    expect(isWeChatArticleUrl(new URL('https://mp.weixin.qq.com/s/oBz-oik0i9YM2Uia_aadjw'))).toBe(true);
+    expect(isWeChatArticleUrl(new URL('https://mp.weixin.qq.com/s?__biz=MzA4MDAwMDAwMA==&mid=2650000000&idx=1&sn=abc123def456'))).toBe(true);
+    expect(isWeChatArticleUrl(new URL('https://mp.weixin.qq.com/s?__biz=account-only'))).toBe(false);
+    expect(isWeChatArticleUrl(new URL('https://mp.weixin.qq.com/mp/appmsgalbum?__biz=account'))).toBe(false);
+    expect(isWeChatArticleUrl(new URL('https://mp.weixin.qq.com.example.org/s/oBz-oik0i9YM2Uia_aadjw'))).toBe(false);
+    expect(wikipediaArticleInfo(new URL('https://en.wikipedia.org/wiki/Alan_Turing'))).toEqual({ language: 'en', title: 'Alan Turing' });
+    expect(wikipediaArticleInfo(new URL('https://de.m.wikipedia.org/wiki/Deutschland'))).toEqual({ language: 'de', title: 'Deutschland' });
+    expect(wikipediaArticleInfo(new URL('https://en.wikipedia.org/wiki/Foo%2FBar'))).toEqual({ language: 'en', title: 'Foo/Bar' });
+    expect(wikipediaArticleInfo(new URL('https://wikipedia.org/wiki/Alan_Turing'))).toBeNull();
+    expect(wikipediaArticleInfo(new URL('https://en.wikipedia.org/w/index.php?title=Alan_Turing'))).toBeNull();
+    expect(wikipediaArticleInfo(new URL('https://en.wikipedia.org.example.org/wiki/Alan_Turing'))).toBeNull();
     expect(isGoogleNewsUrl(new URL('https://news.google.com/search?q=Cloudflare'))).toBe(true);
     expect(isGoogleNewsUrl(new URL('https://news.google.com/topics/TOPIC123'))).toBe(true);
     expect(isGoogleNewsUrl(new URL('https://news.google.com/'))).toBe(true);

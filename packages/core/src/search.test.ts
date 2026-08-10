@@ -74,7 +74,7 @@ describe('web search', () => {
     const result = await searchWeb('clean web data', {
       fetcher,
       limit: 2,
-      resultUrl: 'https://extractor.sh/api/search?q=clean+web+data&format=json',
+      resultUrl: 'https://webstractor.com/api/search?q=clean+web+data&format=json',
     });
     const publicResult = toPublicExtractionResult(result);
 
@@ -108,7 +108,7 @@ describe('web search', () => {
       </item>`).join('');
     const fetcher = vi.fn<typeof fetch>(async (input) => {
       const url = new URL(String(input));
-      expect(url.searchParams.get('q')).toBe('united states white house');
+      expect(url.searchParams.get('q')).toBe('white house');
       return new Response(`<?xml version="1.0"?><rss><channel>${items}</channel></rss>`, {
         headers: { 'Content-Type': 'application/rss+xml' },
       });
@@ -123,6 +123,28 @@ describe('web search', () => {
       attributes: { query: 'the white house', resultCount: 10 },
     });
     expect(result.items).toHaveLength(10);
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
+  it('retains relevant results that match half of a descriptive four-term query', async () => {
+    const items = Array.from({ length: 10 }, (_, index) => `
+      <item>
+        <title>White House result ${index + 1}</title>
+        <link>https://example.com/white-house/${index + 1}</link>
+        <description>Public information about the White House.</description>
+      </item>`).join('');
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      expect(new URL(String(input)).searchParams.get('q')).toBe('White House Washington DC');
+      return new Response(`<?xml version="1.0"?><rss><channel>${items}</channel></rss>`, {
+        headers: { 'Content-Type': 'application/rss+xml' },
+      });
+    });
+
+    const result = toPublicExtractionResult(await searchWeb('White House Washington DC', { fetcher, limit: 10 }));
+
+    expect(ExtractionResponseSchema.parse(result)).toEqual(result);
+    expect(result.items).toHaveLength(10);
+    expect(result.attributes).toMatchObject({ query: 'White House Washington DC', resultCount: 10 });
     expect(fetcher).toHaveBeenCalledOnce();
   });
 
@@ -161,6 +183,27 @@ describe('web search', () => {
     expect(fetcher).toHaveBeenCalledOnce();
   });
 
+  it('discovers only direct PDF sources with an explicit filetype control', async () => {
+    const pdfFixture = `<?xml version="1.0"?><rss><channel>
+      <item><title>Clean web data PDF guide</title><link>https://example.com/guide.pdf</link><description>Clean web data reference PDF.</description></item>
+      <item><title>Clean web data HTML guide</title><link>https://example.com/guide</link><description>Clean web data reference page.</description></item>
+    </channel></rss>`;
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      expect(new URL(String(input)).searchParams.get('q')).toBe('clean web data filetype:pdf');
+      return new Response(pdfFixture, { headers: { 'Content-Type': 'application/rss+xml' } });
+    });
+
+    const result = toPublicExtractionResult(await searchWeb('clean web data', { fetcher, filetype: 'pdf' }));
+
+    expect(ExtractionResponseSchema.parse(result)).toEqual(result);
+    expect(result.attributes).toMatchObject({ fileType: 'pdf', resultCount: 1 });
+    expect(result.items).toHaveLength(1);
+    expect(result.items?.[0]).toMatchObject({
+      url: 'https://example.com/guide.pdf',
+      attributes: { fileType: 'pdf' },
+    });
+  });
+
   it('filters irrelevant primary results without making a suggestion request', async () => {
     const pollutedResults = `<?xml version="1.0"?><rss><channel>
       <item>
@@ -196,7 +239,7 @@ describe('web search', () => {
       if (url.hostname === 'www.bing.com') {
         return new Response(unrelatedRss, { headers: { 'Content-Type': 'application/rss+xml' } });
       }
-      if (url.hostname === 'search.brave.com') {
+      if (url.hostname === 'safe.search.brave.com') {
         expect(url.searchParams.get('safesearch')).toBe('strict');
         return new Response('<!doctype html><html><body></body></html>', { headers: { 'Content-Type': 'text/html' } });
       }
@@ -217,7 +260,7 @@ describe('web search', () => {
     const result = await searchWeb('llmbase', { fetcher, language: 'de-DE', country: 'DE' });
     const publicResult = toPublicExtractionResult(result);
 
-    expect(calls).toEqual(['www.bing.com', 'search.brave.com', 'www.google.com']);
+    expect(calls).toEqual(['www.bing.com', 'safe.search.brave.com', 'www.google.com']);
     expect(result.method).toBe('web-search-html');
     expect(ExtractionResponseSchema.parse(publicResult)).toEqual(publicResult);
     expect(publicResult.items).toHaveLength(1);
@@ -241,8 +284,40 @@ describe('web search', () => {
       },
     });
 
-    expect(calls).toEqual(['www.bing.com', 'search.brave.com']);
+    expect(calls).toEqual(['www.bing.com', 'safe.search.brave.com']);
     expect(result.items?.[0]?.url).toBe('https://llmbase.ai/');
+  });
+
+  it('rescues a typical descriptive agent query without a redirect or final fallback', async () => {
+    const calls: string[] = [];
+    const results = Array.from({ length: 10 }, (_, index) => `
+      <div class="snippet" data-type="web">
+        <a href="https://github.com/example/csv-editor-${index + 1}">
+          <div class="title">GitHub lightweight CSV editor ${index + 1}</div>
+        </a>
+        <div class="generic-snippet">A lightweight web editor for Excel and CSV files.</div>
+      </div>`).join('');
+    const result = await searchWeb('excel csv web editor lightweight github', {
+      fetcher: async (input) => {
+        const url = new URL(String(input));
+        calls.push(url.hostname);
+        if (url.hostname === 'www.bing.com') {
+          return new Response(unrelatedRss, { headers: { 'Content-Type': 'application/rss+xml' } });
+        }
+        expect(url.hostname).toBe('safe.search.brave.com');
+        expect(url.searchParams.get('safesearch')).toBe('strict');
+        return new Response(`<!doctype html><html><body>${results}</body></html>`, {
+          headers: { 'Content-Type': 'text/html' },
+        });
+      },
+    });
+
+    expect(calls).toEqual(['www.bing.com', 'safe.search.brave.com']);
+    expect(result.items).toHaveLength(10);
+    expect(result.items?.[0]).toMatchObject({
+      title: 'GitHub lightweight CSV editor 1',
+      url: 'https://github.com/example/csv-editor-1',
+    });
   });
 
   it('uses Google after a Bing error and returns an empty feed after a valid empty chain', async () => {
@@ -263,7 +338,7 @@ describe('web search', () => {
           : new Response('<!doctype html><html><body></body></html>', { headers: { 'Content-Type': 'text/html' } });
       },
     }));
-    expect(calls).toEqual(['www.bing.com', 'search.brave.com', 'www.google.com']);
+    expect(calls).toEqual(['www.bing.com', 'safe.search.brave.com', 'www.google.com']);
     expect(empty.items).toEqual([]);
     expect(empty.content).toBe('# Search results for tavily ai search');
   });

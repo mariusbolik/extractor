@@ -4,26 +4,49 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { alternativePages } from '../../features/marketing/content';
 
 export const prerender = true;
-const title = 'Web scraping and search API alternatives for AI — extractor.sh';
-const description = 'Compare extractor.sh with web scraping, search, browser, crawling, and extraction providers for AI agents and RAG pipelines.';
+const title = 'Web scraping and search API alternatives for AI — Webstractor';
+const description = 'Compare webstractor.com with web scraping, search, browser, crawling, and extraction providers for AI agents and RAG pipelines.';
 const keywords = ['web scraping API alternatives', 'AI search API alternatives', 'AI scraping API', 'RAG extraction API', 'URL to Markdown API'];
 ---
 
 <BaseLayout {title} {description} {keywords} path="/alternatives/">
-  <section class="pb-8">
-    <p class="mb-4 font-mono text-[0.8rem] font-extrabold uppercase tracking-[0.14em]">Alternatives</p>
-    <h1 class="mb-5 max-w-[900px] font-heading text-[clamp(2.3rem,5.5vw,4.8rem)] font-normal leading-[1.02] tracking-[-0.045em]">Choose the smallest tool that fits.</h1>
-    <p class="mb-0 max-w-[760px] text-[clamp(1.05rem,2vw,1.28rem)] leading-[1.65]">extractor.sh is intentionally focused: public-page extraction plus web, news, image, and place search. Compare it with broader search, proxy, browser, crawling, and automation platforms.</p>
+  <section class="comparison-masthead">
+    <p>Product comparisons</p>
+    <h1>Choose the smallest tool that fits.</h1>
+    <div><span></span><p>webstractor.com is intentionally focused: public-page extraction plus web, news, image, and place search. Compare it with broader search, proxy, browser, crawling, and automation platforms.</p></div>
   </section>
 
-  <section class="mt-8 grid grid-cols-2 gap-5 max-[760px]:grid-cols-1" aria-label="Provider comparisons">
-    {alternativePages.map((alternative) => (
-      <a class="group flex min-h-[220px] flex-col border-2 border-black bg-white p-6 no-underline transition duration-100 hover:-translate-x-[3px] hover:-translate-y-[3px] hover:shadow-[6px_6px_0_#000] hover:no-underline" href={`/alternatives/${alternative.slug}/`}>
-        <p class="mb-5 font-mono text-[0.74rem] font-extrabold uppercase tracking-[0.12em]">Comparison</p>
-        <h2 class="mb-4 font-heading text-[1.25rem] font-normal leading-[1.1] tracking-[-0.035em]">extractor.sh vs. {alternative.provider}</h2>
-        <p class="mb-0 leading-relaxed">{alternative.description}</p>
-        <span class="mt-auto block pt-8" aria-hidden="true"><Icon class="size-6 transition-transform group-hover:translate-x-1" name="heroicons:arrow-right" /></span>
+  <section class="comparison-grid" aria-label="Provider comparisons">
+    {alternativePages.map((alternative, index) => (
+      <a class="comparison-card group" href={`/alternatives/${alternative.slug}/`}>
+        <div><span class="comparison-card__index">{String(index + 1).padStart(2, '0')}</span><span class="comparison-card__label">Comparison</span></div>
+        <h2><span>webstractor.com</span><i>vs.</i><span>{alternative.provider}</span></h2>
+        <p>{alternative.description}</p>
+        <span class="comparison-card__read" aria-hidden="true">Compare <Icon class="size-4" name="heroicons:arrow-up-right" /></span>
       </a>
     ))}
   </section>
 </BaseLayout>
+
+<style>
+  .comparison-masthead { padding: 28px 0 clamp(56px, 8vw, 86px); border-bottom: 1px solid var(--line); }
+  .comparison-masthead > p, .comparison-card__index, .comparison-card__label, .comparison-card__read { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .12em; }
+  .comparison-masthead > p { margin: 0 0 20px; color: var(--accent); font-size: .68rem; font-weight: 600; }
+  .comparison-masthead h1 { max-width: 820px; margin: 0; font-family: var(--font-heading); font-size: clamp(3.5rem, 7vw, 6.4rem); font-weight: 400; line-height: .91; letter-spacing: -.052em; text-wrap: balance; }
+  .comparison-masthead > div { display: grid; grid-template-columns: 80px minmax(0, 600px); gap: 24px; align-items: start; margin-top: 34px; }
+  .comparison-masthead > div span { height: 1px; margin-top: 12px; background: var(--accent); }
+  .comparison-masthead > div p { margin: 0; color: var(--ink-muted); line-height: 1.7; }
+  .comparison-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; padding-top: 28px; }
+  .comparison-card { display: flex; min-height: 330px; flex-direction: column; padding: 26px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm); text-decoration: none; transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out), border-color 180ms ease; }
+  .comparison-card:hover { border-color: color-mix(in srgb, var(--ink) 22%, transparent); box-shadow: var(--shadow-md); text-decoration: none; transform: translateY(-4px); }
+  .comparison-card > div { display: flex; justify-content: space-between; }
+  .comparison-card__index, .comparison-card__label { color: var(--ink-faint); font-size: .6rem; font-style: normal; }
+  .comparison-card h2 { display: flex; flex-wrap: wrap; gap: 5px 8px; margin: 38px 0 18px; font-family: var(--font-heading); font-size: clamp(1.75rem, 2.5vw, 2.35rem); font-weight: 400; line-height: 1; letter-spacing: -.03em; }
+  .comparison-card h2 i { color: var(--accent); font-weight: 400; }
+  .comparison-card p { margin: 0; color: var(--ink-muted); font-size: .92rem; line-height: 1.62; }
+  .comparison-card__read { display: inline-flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 30px; color: var(--ink); font-size: .61rem; font-weight: 600; }
+  .comparison-card__read :global(svg) { transition: transform 220ms var(--ease-out); }
+  .comparison-card:hover .comparison-card__read :global(svg) { transform: translate(2px, -2px); }
+  @media (max-width: 840px) { .comparison-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .comparison-masthead h1 { font-size: clamp(3.2rem, 16vw, 4.7rem); } .comparison-masthead > div { grid-template-columns: 42px 1fr; } .comparison-grid { grid-template-columns: 1fr; } .comparison-card { min-height: 290px; } }
+</style>

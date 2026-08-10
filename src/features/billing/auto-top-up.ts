@@ -76,7 +76,7 @@ export async function maybeTriggerAutoTopUp(input: {
         product_price: row.amount_cents,
         product_currency: 'USD',
         adaptive_currency_fees_inclusive: false,
-        product_description: 'Extractor request credits',
+        product_description: 'Webstractor request credits',
         metadata: {
           hanko_user_id: input.userId,
           auto_topup_attempt_id: attemptId,

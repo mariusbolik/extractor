@@ -1,9 +1,9 @@
-# extractor.sh contributor guide
+# webstractor.com contributor guide
 
 ## Project shape
 
-- Bun workspace with an Astro 7 application deployed as the Cloudflare Worker `extractor` and a private `@extractor/core` package.
-- Use [Firecrawl](https://www.firecrawl.dev/), [Tavily](https://www.tavily.com/), and [Context](https://www.context.dev/) as product, positioning, documentation, and developer-experience inspiration. Adapt useful ideas to extractor.sh's simpler, cache-first product instead of copying their implementation or visual identity.
+- Bun workspace with an Astro 7 application deployed as the Cloudflare Worker `webstractor` and a private `@webstractor/core` package.
+- Use [Firecrawl](https://www.firecrawl.dev/), [Tavily](https://www.tavily.com/), and [Context](https://www.context.dev/) as product, positioning, documentation, and developer-experience inspiration. Adapt useful ideas to webstractor.com's simpler, cache-first product instead of copying their implementation or visual identity.
 - Prefer Bun as the project runtime and command runner in general: use `bun install`, `bun run <script>`, and `bun scripts/<name>`. Use Node.js or npm only when a required tool is incompatible with Bun.
 - Use `bun run dev` for the native Astro visual preview and `bun run dev:worker` only when debugging Cloudflare bindings; production builds and deployments always use `astro.config.mjs`.
 - Keep portable extraction behavior in `packages/core/src`: source routing, adapters, guarded public fetching, parsing, normalization, schema validation, and TTL policy. The core package must not import Astro, generated Worker globals, Cloudflare bindings, rate limiters, or Cache API orchestration.
@@ -11,8 +11,8 @@
 - Put reusable presentation in `src/components` and route-level content in `src/pages`.
 - Keep generated blog and alternatives content in `src/features/marketing/content.ts`; derive article years at build time rather than hard-coding a calendar year.
 - Prefer small source adapters over shared abstractions that only have one consumer.
-- The public extraction contract is `GET /api/extract?url=<url>&format=json|markdown&focus=<optional-topic>`.
-- The public web-search contract is `GET /api/search?q=<query>&limit=1..10&language=<bcp47>&country=<alpha2>&site=<optional-hostname>&format=json|markdown`.
+- The public extraction contracts are `GET /api/extract?url=<url>&format=json|markdown&focus=<optional-topic>` for public URLs and `POST /api/extract?format=json|markdown` for one bounded PDF supplied as multipart `file` or a raw `application/pdf` body.
+- The public web-search contract is `GET /api/search?q=<query>&limit=1..10&language=<bcp47>&country=<alpha2>&site=<optional-hostname>&filetype=any|pdf&format=json|markdown`.
 - The public news-search contract is `GET /api/news?q=<query>&limit=1..50&language=<bcp47>&country=<alpha2>&timeframe=any|1h|1d|7d|30d&format=json|markdown`.
 - The public image-search contract is `GET /api/images?q=<query>&limit=1..20&usage=all|commercial|modify|commercial-and-modify&orientation=any|landscape|portrait|square&format=json|markdown`.
 - The public video-search contract is `GET /api/videos?q=<query>&limit=1..20&language=<bcp47>&country=<alpha2>&platform=any|youtube&sort=relevance|date&creator=<optional-name>&format=json|markdown`.
@@ -23,8 +23,9 @@
 
 ## Required behavior
 
-- Keep public extraction and search contracts GET-only. Prefer public GET requests upstream, but a source adapter may send a fixed, bounded POST to a public machine-readable representation when it requires no API key, authentication, copied session state, or caller-controlled destination. Never use this exception to bypass access controls.
+- Keep URL extraction and all search contracts GET-only. The only extraction POST exception is one PDF upload of at most 5 MB and 100 pages to `/api/extract`; parse it in memory, never store or edge-cache it, and reject image-only PDFs without attempting OCR. Prefer public GET requests upstream, but a source adapter may send a fixed, bounded POST to a public machine-readable representation when it requires no API key, authentication, copied session state, or caller-controlled destination. Never use this exception to bypass access controls.
 - Keep web search provider-neutral in public output. Make upstream requests sequentially: try Bing RSS first, the existing lightweight Brave HTML rescue second, and Google HTML only as the final fallback when both earlier sources fail or return no relevant items. Stop after the first usable result set and do not make an autocomplete or secondary request merely to enrich successful results. Search returns a schema-v1 `web-search` feed, is capped at 10 ordered results, shares the standard rate limiter, caches successes for 1 hour, and must never launch Browser Run.
+- When `filetype=pdf`, add the PDF constraint to the same single sequential search request and return only direct PDF document URLs. Mark the feed and items with `fileType: "pdf"`; do not probe result URLs merely to verify their content type.
 - Keep news search query-first and provider-neutral in its public URL. It returns a schema-v1 `google-news` feed with up to 50 article items, shares both extraction rate limits, caches successes for 1 hour, and preserves the Google News adapter's RSS → HTML → Browser Run order.
 - Keep image search provider-neutral in public output. Prefer Openverse and use Wikimedia Commons only when the first catalog fails or returns no usable images. Return a schema-v1 `image-search` feed with up to 20 document items, preserve creator and license metadata, share the standard limiter, cache successes for 1 hour, and never launch Browser Run.
 - Keep video search provider-neutral in public output. Make upstream requests sequentially: query YouTube's no-auth structured search first, then Google Videos only when YouTube fails or returns no usable items. Stop after the first usable result set. Do not query Dailymotion or PeerTube catalogs and never aggregate multiple upstream result sets. Use Google Videos' current compact async representation with a bounded rotating arc ID; do not use the obsolete `_fmt:json` hint. When `platform=youtube`, restrict the Google fallback to YouTube. Send no API key, Authorization header, Cookie header, visitor token, or copied session context; request listings only and return only public source-page URLs plus metadata already present in those responses. Return a schema-v1 `video-search` feed with up to 20 semantic video items, never return streams or downloads, share the standard limiter, cache successes for 1 hour, and never launch Browser Run.
@@ -55,7 +56,7 @@
 - Represent product and variant `price` values as non-negative integers in the currency's minor unit. Keep display text separate in `priceDisplay`.
 - Preserve URL safety checks, redirect validation, timeouts, size limits, and Browser Run cleanup.
 - Successful products, profiles, and feeds cache for 1 hour; finance requests and Yahoo Finance market documents cache for 5 minutes; other successful extractions cache for 30 days. Errors must not be cached.
-- Cache successful API responses through the versioned `caches.default` key in `src/worker.ts`. Cache hits must bypass rate-limited extraction work and expose `X-Extractor-Cache: HIT`; bump the internal version when a deployment must not reuse older result shapes.
+- Cache successful API responses through the versioned `caches.default` key in `src/worker.ts`. Cache hits must bypass rate-limited extraction work and expose `X-Webstractor-Cache: HIT`; bump the internal version when a deployment must not reuse older result shapes.
 - Rate-limit uncached extraction work to 60 requests/IP/minute and Browser Run to 5 requests/IP/minute.
 
 ## Design system
@@ -107,5 +108,5 @@ EXTRACTOR_API_KEY='ext_live_…' bun run test:smoke:browser
 - Never print, commit, bind, or expose the value in `.env`.
 - The existing `CLOUDFLARE_API_KEY` value is a Bearer API token used only by Wrangler. Map it to `CLOUDFLARE_API_TOKEN` in the deployment process.
 - Deploy only to the account and Worker name already declared in `wrangler.jsonc`.
-- `workers.dev` does not belong to a customer zone, so do not attempt to create a zone Cache Rule for it. Add that rule only after `extractor.sh` is purchased and onboarded.
+- `workers.dev` does not belong to a customer zone, so do not attempt to create a zone Cache Rule for it. Add that rule only after `webstractor.com` is purchased and onboarded.
 - Do not add authentication, persistence, billing, history, crawling, transcripts, or comment extraction without an explicit product decision.

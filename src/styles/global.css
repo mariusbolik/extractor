@@ -1,16 +1,76 @@
-@import "@fontsource/archivo-black/latin.css";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
+@import "@fontsource/hanken-grotesk/400.css";
+@import "@fontsource/hanken-grotesk/500.css";
+@import "@fontsource/hanken-grotesk/600.css";
+@import "@fontsource/hanken-grotesk/700.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/600.css";
 @import "tailwindcss";
 
 @theme {
-  --font-heading: "Archivo Black", Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+  --font-heading: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root {
   color-scheme: light;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #000;
-  background: #fff;
+  --paper: #f6f3ee;
+  --paper-deep: #eeeae2;
+  --surface: #fdfcfa;
+  --surface-muted: #efebe3;
+  --surface-strong: #e7e2d8;
+  --ink: #17140f;
+  --ink-muted: #5b544b;
+  --ink-faint: #928a7e;
+  --line: rgb(23 20 15 / 13%);
+  --line-soft: rgb(23 20 15 / 7%);
+  --accent: #d9451a;
+  --accent-soft: rgb(217 69 26 / 10%);
+  --success: #1d7f4a;
+  --code-surface: #efebe3;
+  --code-surface-strong: #e7e2d8;
+  --code-ink: #17140f;
+  --code-line: rgb(23 20 15 / 13%);
+  --page-background: var(--paper-deep);
+  --page-foreground: var(--ink);
+  --focus-color: var(--accent);
+  --shadow-sm: 0 1px 2px rgb(23 20 15 / 5%), 0 8px 20px -14px rgb(23 20 15 / 22%);
+  --shadow-md: 0 1px 2px rgb(23 20 15 / 5%), 0 24px 50px -26px rgb(23 20 15 / 30%);
+  --shadow-lg: 0 2px 4px rgb(23 20 15 / 5%), 0 44px 90px -40px rgb(23 20 15 / 38%);
+  --ease-out: cubic-bezier(.22, .72, .24, 1);
+  font-family: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  color: var(--page-foreground);
+  background: var(--page-background);
   font-synthesis: none;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #191611;
+  --paper-deep: #100e0b;
+  --surface: #1b1b1a;
+  --surface-muted: #242321;
+  --surface-strong: #2e2c29;
+  --ink: #f6f3ee;
+  --ink-muted: #c1b9ae;
+  --ink-faint: #81786d;
+  --line: rgb(246 243 238 / 15%);
+  --line-soft: rgb(246 243 238 / 8%);
+  --accent: #ef754e;
+  --accent-soft: rgb(239 117 78 / 13%);
+  --success: #65b985;
+  --code-surface: #242321;
+  --code-surface-strong: #2e2c29;
+  --code-ink: #f6f3ee;
+  --code-line: rgb(246 243 238 / 15%);
+  --page-background: var(--paper-deep);
+  --page-foreground: var(--ink);
+  --focus-color: var(--accent);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 28%), 0 10px 24px -14px rgb(0 0 0 / 75%);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 35%), 0 26px 54px -24px rgb(0 0 0 / 85%);
+  --shadow-lg: 0 2px 4px rgb(0 0 0 / 38%), 0 46px 96px -36px rgb(0 0 0 / 92%);
 }
 
 *,
@@ -22,18 +82,46 @@
 html {
   min-width: 320px;
   scroll-behavior: smooth;
+  overscroll-behavior-y: none;
 }
 
 body {
   min-height: 100vh;
   margin: 0;
-  background-color: #fff;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M0 0h48v48H0z' fill='white'/%3E%3Cpath d='M0 48 48 0M-12 12 12-12M36 60 60 36' stroke='black' stroke-width='.6' stroke-opacity='.07'/%3E%3C/svg%3E");
+  color: var(--page-foreground);
+  background: var(--page-background);
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+
+body::before {
+  position: fixed;
+  z-index: -2;
+  inset: 0;
+  width: min(100%, 1260px);
+  margin-inline: auto;
+  border-inline: 1px solid var(--line-soft);
+  background: var(--paper);
+  content: '';
+}
+
+body::after {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E");
+  opacity: .42;
+  content: '';
 }
 
 body,
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 
@@ -42,8 +130,8 @@ button:not(:disabled) {
 }
 
 a {
-  color: #000;
-  text-underline-offset: 0.2em;
+  color: inherit;
+  text-underline-offset: 0.22em;
   text-decoration-thickness: 1px;
 }
 
@@ -51,25 +139,54 @@ a:hover {
   text-decoration-thickness: 2px;
 }
 
+.llmbase-footer-logo {
+  position: relative;
+  display: inline-block;
+  width: 68px;
+  height: 18px;
+}
+
+.llmbase-footer-logo img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 68px;
+  height: 18px;
+}
+
+.llmbase-footer-logo__dark-wordmark {
+  display: none !important;
+}
+
+html[data-theme='dark'] .llmbase-footer-logo__dark-wordmark {
+  display: block !important;
+  clip-path: inset(0 0 0 23.5%);
+  filter: invert(1);
+}
+
+header [data-header-cta] {
+  color: var(--paper);
+}
+
 hanko-login,
 hanko-registration,
 hanko-auth,
 hanko-profile {
-  --color: #000;
-  --color-shade-1: #000;
-  --color-shade-2: #e5e5e5;
-  --brand-color: #000;
-  --brand-color-shade-1: #000;
-  --brand-contrast-color: #fff;
-  --background-color: #fff;
+  --color: var(--ink);
+  --color-shade-1: var(--ink-muted);
+  --color-shade-2: var(--surface-muted);
+  --brand-color: var(--ink);
+  --brand-color-shade-1: var(--ink-muted);
+  --brand-contrast-color: var(--paper);
+  --background-color: var(--surface);
   --error-color: #b91c1c;
-  --link-color: #000;
+  --link-color: var(--accent);
   --font-weight: 600;
   --font-size: 15px;
-  --font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-  --border-radius: 0;
+  --font-family: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --border-radius: 12px;
   --border-style: solid;
-  --border-width: 2px;
+  --border-width: 1px;
   --item-height: 50px;
   --item-margin: 0.7rem 0;
   --container-padding: 0;
@@ -88,13 +205,41 @@ hanko-profile {
 }
 
 :focus-visible {
-  outline: 3px solid #000;
+  outline: 2px solid var(--focus-color);
   outline-offset: 3px;
 }
 
 ::selection {
-  color: #fff;
-  background: #000;
+  color: var(--page-background);
+  background: var(--page-foreground);
+}
+
+#theme-toggle {
+  border-color: var(--line);
+  color: var(--ink-muted);
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+#theme-toggle:hover {
+  border-color: rgb(23 20 15 / 28%);
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+
+html[data-theme='dark'] #theme-toggle {
+  border-color: var(--line);
+  color: var(--ink-muted);
+}
+
+html[data-theme='dark'] #theme-toggle:hover {
+  border-color: rgb(246 243 238 / 28%);
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+
+html[data-theme='light'] [data-theme-icon='sun'],
+html[data-theme='dark'] [data-theme-icon='moon'] {
+  display: none;
 }
 
 @keyframes blink {
@@ -103,7 +248,120 @@ hanko-profile {
 
 code,
 pre {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+main pre:has(> code),
+main pre.codebox {
+  overflow: auto;
+  border: 1px solid var(--code-line) !important;
+  border-radius: 12px !important;
+  background: var(--code-surface) !important;
+  box-shadow: none !important;
+  color: var(--code-ink) !important;
+  scrollbar-color: var(--ink-faint) var(--code-surface);
+  tab-size: 2;
+}
+
+main pre:has(> code) > code,
+main pre.codebox > code {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: inherit;
+  box-shadow: none !important;
+}
+
+main pre.codebox .line {
+  display: inline-block;
+  min-width: 100%;
+}
+
+main pre.codebox span[style*="--shiki-light"] {
+  color: var(--shiki-light) !important;
+}
+
+html[data-theme='dark'] main pre.codebox span[style*="--shiki-dark"] {
+  color: var(--shiki-dark) !important;
+}
+
+main .result-content .shiki span[style*="--shiki-light"] {
+  color: var(--shiki-light) !important;
+}
+
+html[data-theme='dark'] main .result-content .shiki span[style*="--shiki-dark"] {
+  color: var(--shiki-dark) !important;
+}
+
+main pre.codebox--loading {
+  color: var(--ink-faint) !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main pre.codebox--highlighted { transition: color 120ms ease; }
+}
+
+/* Translate legacy neo-brutalist utility combinations into the editorial surface system. */
+main .border-black {
+  border-color: var(--line);
+}
+
+main .bg-white {
+  background-color: var(--surface);
+}
+
+main .bg-black {
+  background-color: var(--ink);
+}
+
+main .text-black {
+  color: var(--ink);
+}
+
+main :is(section, article, aside, form, div).border-2.border-black.bg-white {
+  border-width: 1px;
+  border-color: var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+main :is(input, select, textarea).border-2.border-black {
+  border-width: 1px;
+  border-color: var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+main :is(a, button).border-black.bg-white {
+  border-width: 1px;
+  border-color: var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+main [class*="shadow-["] {
+  box-shadow: var(--shadow-sm);
+}
+
+main :is(section, article, aside)[class*="shadow-["]:hover {
+  box-shadow: var(--shadow-md);
+}
+
+main :is(h1, h2, h3).font-heading {
+  letter-spacing: -.012em;
+}
+
+main p[class*="font-mono"][class*="uppercase"] {
+  color: var(--ink-faint);
+  font-weight: 600;
+}
+
+html[data-theme='dark'] main [class*="text-black/"] {
+  color: var(--ink-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

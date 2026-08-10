@@ -1,8 +1,8 @@
 import { z } from 'zod/v4';
 
 export const extractionSources = [
-  'web', 'web-search', 'image-search', 'video-search', 'place-search', 'finance', 'amazon', 'app-store', 'bluesky', 'google-news', 'google-play',
-  'instagram', 'mastodon', 'reddit', 'shopify', 'woocommerce', 'soundcloud', 'spotify', 'tiktok', 'vimeo', 'x', 'yahoo-finance', 'youtube',
+  'web', 'pdf', 'web-search', 'image-search', 'video-search', 'place-search', 'finance', 'amazon', 'app-store', 'bluesky', 'google-news', 'google-play',
+  'instagram', 'mastodon', 'reddit', 'shopify', 'wechat', 'wikipedia', 'woocommerce', 'soundcloud', 'spotify', 'tiktok', 'vimeo', 'x', 'yahoo-finance', 'youtube',
 ] as const;
 
 export const entityTypes = [
@@ -67,6 +67,8 @@ const DocumentAttributesSchema = z.strictObject({
   licenseUrl: z.url().optional(),
   creatorUrl: z.url().optional(),
   fileType: z.string().optional(),
+  fileName: z.string().optional(),
+  pageCount: nonNegativeInteger.optional(),
   tags: z.array(z.string()).optional(),
   orientation: z.enum(['landscape', 'portrait', 'square']).optional(),
   latitude: z.number().min(-90).max(90).optional(),
@@ -122,6 +124,8 @@ const ArticleAttributesSchema = z.strictObject({
   publisher: z.string().optional(),
   publisherUrl: z.url().optional(),
   description: z.string().optional(),
+  license: z.string().optional(),
+  licenseUrl: z.url().optional(),
 });
 const ProductAttributesSchema = z.strictObject({
   productType: z.enum(['physical', 'software', 'service']).optional(),
@@ -187,6 +191,7 @@ const TimedMediaAttributesSchema = z.strictObject({
 });
 const FeedAttributesSchema = z.strictObject({
   feedType: z.string().optional(),
+  fileType: z.string().optional(),
   query: z.string().optional(),
   description: z.string().optional(),
   language: z.string().optional(),
@@ -216,6 +221,8 @@ const commonShape = {
   content: z.string(),
   media: z.array(MediaSchema),
 };
+
+const { content: _content, ...publicJsonCommonShape } = commonShape;
 
 const documentShape = { ...commonShape, type: z.literal('document'), attributes: DocumentAttributesSchema };
 const articleShape = { ...commonShape, type: z.literal('article'), attributes: ArticleAttributesSchema };
@@ -268,13 +275,69 @@ export const ExtractionResponseSchema = z.discriminatedUnion('type', [
   versioned(feedShape),
 ]);
 
+const publicJsonDocumentShape = { ...publicJsonCommonShape, type: z.literal('document'), attributes: DocumentAttributesSchema };
+const publicJsonArticleShape = { ...publicJsonCommonShape, type: z.literal('article'), attributes: ArticleAttributesSchema };
+const publicJsonProductShape = { ...publicJsonCommonShape, type: z.literal('product'), attributes: ProductAttributesSchema };
+const publicJsonPostShape = { ...publicJsonCommonShape, type: z.literal('post'), attributes: PostAttributesSchema };
+const publicJsonVideoShape = { ...publicJsonCommonShape, type: z.literal('video'), attributes: TimedMediaAttributesSchema };
+const publicJsonAudioShape = { ...publicJsonCommonShape, type: z.literal('audio'), attributes: TimedMediaAttributesSchema };
+
+let publicJsonEntitySchema: z.ZodType;
+const nestedPublicJsonEntitySchema = z.lazy(() => publicJsonEntitySchema);
+const publicJsonProfileShape = {
+  ...publicJsonCommonShape,
+  type: z.literal('profile'),
+  attributes: ProfileAttributesSchema,
+  items: z.array(nestedPublicJsonEntitySchema),
+};
+const publicJsonFeedShape = {
+  ...publicJsonCommonShape,
+  type: z.literal('feed'),
+  attributes: FeedAttributesSchema,
+  items: z.array(nestedPublicJsonEntitySchema),
+};
+
+publicJsonEntitySchema = z.discriminatedUnion('type', [
+  z.strictObject(publicJsonDocumentShape),
+  z.strictObject(publicJsonArticleShape),
+  z.strictObject(publicJsonProductShape),
+  z.strictObject(publicJsonPostShape),
+  z.strictObject(publicJsonProfileShape),
+  z.strictObject(publicJsonVideoShape),
+  z.strictObject(publicJsonAudioShape),
+  z.strictObject(publicJsonFeedShape),
+]);
+
+/** The serialized JSON contract intentionally omits readable body content. */
+export const PublicJsonExtractionEntitySchema = publicJsonEntitySchema;
+
+export const PublicJsonExtractionResponseSchema = z.discriminatedUnion('type', [
+  versioned(publicJsonDocumentShape),
+  versioned(publicJsonArticleShape),
+  versioned(publicJsonProductShape),
+  versioned(publicJsonPostShape),
+  versioned(publicJsonProfileShape),
+  versioned(publicJsonVideoShape),
+  versioned(publicJsonAudioShape),
+  versioned(publicJsonFeedShape),
+]);
+
 export function extractionJsonSchema(): Record<string, unknown> {
   return {
-    $id: 'https://extractor.sh/schemas/extraction-v1.json',
+    $id: 'https://webstractor.com/schemas/extraction-v1.json',
     ...z.toJSONSchema(ExtractionResponseSchema, {
       target: 'draft-2020-12',
       cycles: 'ref',
       reused: 'ref',
     }),
   };
+}
+
+/** JSON Schema for discovery, search, and finance responses that omit bodies. */
+export function contentFreeExtractionJsonSchema(): Record<string, unknown> {
+  return z.toJSONSchema(PublicJsonExtractionResponseSchema, {
+    target: 'draft-2020-12',
+    cycles: 'ref',
+    reused: 'ref',
+  });
 }

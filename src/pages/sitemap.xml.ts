@@ -17,7 +17,7 @@ function escapeXml(value: string): string {
 }
 
 export const GET: APIRoute = ({ site }) => {
-  const origin = site ?? new URL('https://extractor.sh');
+  const origin = site ?? new URL('https://webstractor.com');
   const paths = [
     ...STATIC_PATHS,
     ...platformPageList.map((page) => `/${page.slug}/`),

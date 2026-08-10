@@ -1,4 +1,9 @@
-export const CURRENT_YEAR = new Date().getUTCFullYear();
+import { CURRENT_YEAR } from './year';
+import { builderArticles } from './generated/builders';
+import { clientsAArticles } from './generated/clients-a';
+import { clientsBArticles } from './generated/clients-b';
+
+export { CURRENT_YEAR };
 
 export interface PlatformArticle {
   slug: string;
@@ -233,8 +238,8 @@ export const platformArticles: PlatformArticle[] = [
     eyebrow: `Web search guide / ${CURRENT_YEAR}`,
     sourcePath: '/docs/search/',
     sourceLinkLabel: 'Read the web search API docs',
-    exampleUrl: 'https://extractor.sh/docs/search/',
-    apiExample: `curl --get 'https://extractor.sh/api/search' \\
+    exampleUrl: 'https://webstractor.com/docs/search/',
+    apiExample: `curl --get 'https://webstractor.com/api/search' \\
   --data-urlencode 'q=best web extraction APIs for AI agents' \\
   --data-urlencode 'limit=5' \\
   --data-urlencode 'format=json'`,
@@ -256,8 +261,8 @@ export const platformArticles: PlatformArticle[] = [
     eyebrow: `News search guide / ${CURRENT_YEAR}`,
     sourcePath: '/docs/news/',
     sourceLinkLabel: 'Read the news search API docs',
-    exampleUrl: 'https://extractor.sh/docs/news/',
-    apiExample: `curl --get 'https://extractor.sh/api/news' \\
+    exampleUrl: 'https://webstractor.com/docs/news/',
+    apiExample: `curl --get 'https://webstractor.com/api/news' \\
   --data-urlencode 'q=artificial intelligence' \\
   --data-urlencode 'limit=10' \\
   --data-urlencode 'format=json'`,
@@ -279,8 +284,8 @@ export const platformArticles: PlatformArticle[] = [
     eyebrow: `Image search guide / ${CURRENT_YEAR}`,
     sourcePath: '/docs/images/',
     sourceLinkLabel: 'Read the image search API docs',
-    exampleUrl: 'https://extractor.sh/docs/images/',
-    apiExample: `curl --get 'https://extractor.sh/api/images' \\
+    exampleUrl: 'https://webstractor.com/docs/images/',
+    apiExample: `curl --get 'https://webstractor.com/api/images' \\
   --data-urlencode 'q=solar panels' \\
   --data-urlencode 'limit=10' \\
   --data-urlencode 'format=json'`,
@@ -302,8 +307,8 @@ export const platformArticles: PlatformArticle[] = [
     eyebrow: `Place search guide / ${CURRENT_YEAR}`,
     sourcePath: '/docs/places/',
     sourceLinkLabel: 'Read the place search API docs',
-    exampleUrl: 'https://extractor.sh/docs/places/',
-    apiExample: `curl --get 'https://extractor.sh/api/places' \\
+    exampleUrl: 'https://webstractor.com/docs/places/',
+    apiExample: `curl --get 'https://webstractor.com/api/places' \\
   --data-urlencode 'q=Brandenburg Gate Berlin' \\
   --data-urlencode 'limit=5' \\
   --data-urlencode 'format=json'`,
@@ -361,8 +366,8 @@ export const platformArticles: PlatformArticle[] = [
     eyebrow: `Agent data guide / ${CURRENT_YEAR}`,
     sourcePath: '/docs/api/',
     sourceLinkLabel: 'Explore all API endpoints',
-    exampleUrl: 'https://extractor.sh/docs/api/',
-    apiExample: `curl --get 'https://extractor.sh/api/extract' \\
+    exampleUrl: 'https://webstractor.com/docs/api/',
+    apiExample: `curl --get 'https://webstractor.com/api/extract' \\
   --data-urlencode 'url=https://example.com/' \\
   --data-urlencode 'format=json'`,
     quickAnswerTitle: 'Use one API for extraction and focused search.',
@@ -383,10 +388,10 @@ export const platformArticles: PlatformArticle[] = [
     eyebrow: `MCP integration guide / ${CURRENT_YEAR}`,
     sourcePath: '/docs/mcp/',
     sourceLinkLabel: 'Read the MCP server guide',
-    exampleUrl: 'https://extractor.sh/docs/mcp/',
+    exampleUrl: 'https://webstractor.com/docs/mcp/',
     apiExample: `{
   "mcpServers": {
-    "extractor": { "url": "https://extractor.sh/mcp" }
+    "extractor": { "url": "https://webstractor.com/mcp" }
   }
 }`,
     quickAnswerTitle: 'Connect agents to one hosted MCP endpoint.',
@@ -439,7 +444,7 @@ export const platformArticles: PlatformArticle[] = [
 const aiGuide = (guide: Omit<PlatformArticle, 'platform' | 'exampleUrl' | 'sourceLinkLabel'>): PlatformArticle => ({
   platform: 'AI retrieval guide',
   exampleUrl: 'https://example.com/',
-  sourceLinkLabel: 'Read the related extractor.sh guide',
+  sourceLinkLabel: 'Read the related webstractor.com guide',
   ...guide,
 });
 
@@ -457,7 +462,7 @@ platformArticles.push(
   }),
   aiGuide({
     slug: 'web-context-api-for-ai-agents', headline: `Web Context API for AI Agents in ${CURRENT_YEAR}`, eyebrow: `AI context guide / ${CURRENT_YEAR}`,
-    sourcePath: '/docs/api/', ctaPath: '/docs/api/', ctaLabel: 'Build with extractor.sh',
+    sourcePath: '/docs/api/', ctaPath: '/docs/api/', ctaLabel: 'Build with webstractor.com',
     description: `Turn public webpages into compact, source-linked AI context with a GET API in ${CURRENT_YEAR}.`,
     introduction: 'Context quality matters more than raw page volume. A public page can contain the facts an agent needs alongside menus, scripts, and unrelated links. Normalize the readable layer and retain the canonical URL.',
     quickAnswerTitle: 'Turn one known public source into usable context.', quickAnswer: 'Use extraction for a URL the agent already has, then use focused search when it needs another source. Markdown fits model reading; schema-v1 JSON fits application logic.',
@@ -504,7 +509,7 @@ platformArticles.push(
     sourcePath: '/docs/mcp/', ctaPath: '/docs/mcp/', ctaLabel: 'Connect the MCP server',
     description: `Connect AI agents to focused web retrieval and market-data MCP tools in ${CURRENT_YEAR}.`,
     introduction: 'Tool-using agents need reliable boundaries. Separate discovery from reading, make format choices explicit, and return source-linked results that a client can render or a model can summarize.',
-    quickAnswerTitle: 'Expose narrow tools that map to clear retrieval decisions.', quickAnswer: 'extractor.sh exposes extraction, search, news, images, videos, places, stock search, market movers, and market data through one hosted MCP server.',
+    quickAnswerTitle: 'Expose narrow tools that map to clear retrieval decisions.', quickAnswer: 'webstractor.com exposes extraction, search, news, images, videos, places, stock search, market movers, and market data through one hosted MCP server.',
     extracts: ['Known-URL extraction', 'Web, news, image, video, and place discovery', 'Stock symbol and market-mover tools', 'Chart-ready market data'],
     aiUseCases: ['Coding assistants', 'Desktop AI clients', 'Research copilots', 'Tool-based chat interfaces'],
     boundaries: ['The hosted server is stateless.', 'Tools share normal cache and rate limits.', 'MCP does not grant access to private pages.'],
@@ -666,6 +671,15 @@ platformArticles.push(
   }),
 );
 
+const integrationArticles = [...clientsAArticles, ...clientsBArticles, ...builderArticles].map((article) => ({
+  ...article,
+  description: article.description.includes(String(CURRENT_YEAR))
+    ? article.description
+    : `${article.description.replace(/\.$/, '')} — ${CURRENT_YEAR} guide.`,
+}));
+
+platformArticles.push(...integrationArticles);
+
 export interface AlternativePage {
   slug: string;
   provider: string;
@@ -680,7 +694,7 @@ export const alternativePages: AlternativePage[] = [
   {
     slug: 'scrapingbee',
     provider: 'ScrapingBee',
-    description: 'Compare extractor.sh with ScrapingBee for public URL extraction, Markdown, JSON, AI agents, and RAG ingestion.',
+    description: 'Compare webstractor.com with ScrapingBee for public URL extraction, Markdown, JSON, AI agents, and RAG ingestion.',
     providerStrength: 'ScrapingBee is a broad scraping API with JavaScript rendering, proxy options, screenshots, selectors, and AI extraction controls.',
     chooseProvider: ['You need proxy selection or geotargeting.', 'You need browser interactions, screenshots, or selector-level controls.', 'You need a broad scraping infrastructure product.'],
     chooseExtractor: ['You want one cacheable GET URL.', 'You primarily need clean Markdown or normalized JSON.', 'You are feeding public pages into AI agents, search, or RAG.'],
@@ -689,7 +703,7 @@ export const alternativePages: AlternativePage[] = [
   {
     slug: 'firecrawl',
     provider: 'Firecrawl',
-    description: 'Compare extractor.sh with Firecrawl for single-page extraction, AI-ready Markdown, crawling, and RAG workflows.',
+    description: 'Compare webstractor.com with Firecrawl for single-page extraction, AI-ready Markdown, crawling, and RAG workflows.',
     providerStrength: 'Firecrawl combines single-page scraping with crawling, mapping, screenshots, structured extraction, and other website-scale workflows.',
     chooseProvider: ['You need to crawl or map an entire website.', 'You need screenshots, actions, change tracking, or schema-driven extraction.', 'You want a broader ingestion platform.'],
     chooseExtractor: ['You need one public URL at a time.', 'A GET-only cache key fits your architecture.', 'You want normalized handling for supported social and commerce pages.'],
@@ -698,7 +712,7 @@ export const alternativePages: AlternativePage[] = [
   {
     slug: 'apify',
     provider: 'Apify',
-    description: 'Compare extractor.sh with Apify for AI agents, public URL extraction, Actors, automation, and web data workflows.',
+    description: 'Compare webstractor.com with Apify for AI agents, public URL extraction, Actors, automation, and web data workflows.',
     providerStrength: 'Apify is a general automation platform built around Actors, datasets, schedules, integrations, and a large marketplace of specialized tools.',
     chooseProvider: ['You need scheduled jobs, datasets, or multi-step automation.', 'You want a marketplace of specialized scrapers.', 'You need to build and deploy custom scraping programs.'],
     chooseExtractor: ['You want a small synchronous endpoint.', 'You do not need jobs, storage, or workflow orchestration.', 'Your input is a public page URL and your output is Markdown or JSON.'],
@@ -707,7 +721,7 @@ export const alternativePages: AlternativePage[] = [
   {
     slug: 'scraperapi',
     provider: 'ScraperAPI',
-    description: 'Compare extractor.sh with ScraperAPI for proxy-backed scraping, JavaScript rendering, AI agents, and Markdown extraction.',
+    description: 'Compare webstractor.com with ScraperAPI for proxy-backed scraping, JavaScript rendering, AI agents, and Markdown extraction.',
     providerStrength: 'ScraperAPI focuses on proxy-backed web requests and offers JavaScript rendering, geotargeting, sessions, and synchronous or asynchronous workflows.',
     chooseProvider: ['You need proxy rotation, sessions, or geotargeting.', 'You want raw target HTML for your own parser.', 'You need rendering controls for arbitrary websites.'],
     chooseExtractor: ['You want cleaned content instead of raw HTML.', 'You prefer one cacheable GET request with no API key in the preview.', 'You need consistent fields across supported sources.'],
@@ -716,7 +730,7 @@ export const alternativePages: AlternativePage[] = [
   {
     slug: 'browserless',
     provider: 'Browserless',
-    description: 'Compare extractor.sh with Browserless for browser automation, rendered HTML, AI extraction, and lightweight URL processing.',
+    description: 'Compare webstractor.com with Browserless for browser automation, rendered HTML, AI extraction, and lightweight URL processing.',
     providerStrength: 'Browserless provides managed browser infrastructure and REST endpoints for rendered HTML, screenshots, selectors, unblocking, and browser functions.',
     chooseProvider: ['You need direct browser automation or CDP access.', 'You need screenshots, scripted actions, or CSS selector extraction.', 'Rendering is the core of your workload.'],
     chooseExtractor: ['You want one public URL transformed into usable content.', 'You need Markdown or normalized JSON rather than a browser session.', 'Low-cost cache hits matter for repeated public URLs.'],
@@ -725,7 +739,7 @@ export const alternativePages: AlternativePage[] = [
   {
     slug: 'zyte',
     provider: 'Zyte',
-    description: 'Compare extractor.sh with Zyte API for automatic extraction, AI data workflows, and simple public URL processing.',
+    description: 'Compare webstractor.com with Zyte API for automatic extraction, AI data workflows, and simple public URL processing.',
     providerStrength: 'Zyte API offers managed HTTP and browser requests plus automatic extraction models for pages such as products, articles, jobs, and search results.',
     chooseProvider: ['You need managed proxies, geolocation, sessions, or browser actions.', 'You need specialized automatic extraction schemas.', 'You are building a larger enterprise scraping operation.'],
     chooseExtractor: ['You need a small GET-only interface.', 'You want immediately reusable Markdown for AI or RAG.', 'You value source-specific public extraction without location controls.'],
@@ -734,7 +748,7 @@ export const alternativePages: AlternativePage[] = [
   {
     slug: 'context-dev',
     provider: 'Context.dev',
-    description: 'Compare extractor.sh with Context.dev for web extraction, search, structured data, brand intelligence, AI agents, and RAG workflows.',
+    description: 'Compare webstractor.com with Context.dev for web extraction, search, structured data, brand intelligence, AI agents, and RAG workflows.',
     providerStrength: 'Context.dev is a broad web-data platform with page scraping, crawling, screenshots, structured extraction, web search, and specialized company, brand, product, and style-guide data.',
     chooseProvider: ['You need to crawl or map complete websites.', 'You need screenshots or prompt-defined structured extraction.', 'You need specialized brand, company, logo, product, or style-guide enrichment.'],
     chooseExtractor: ['You want focused public-page extraction plus web, news, image, and place search.', 'You want semantic entities for supported social, commerce, app, news, finance, and media sources.', 'You prefer a small GET API and hosted MCP server with free cache hits.'],
@@ -743,7 +757,7 @@ export const alternativePages: AlternativePage[] = [
   {
     slug: 'tavily',
     provider: 'Tavily',
-    description: 'Compare extractor.sh with Tavily for AI web search, URL extraction, site crawling, mapping, research, and MCP tools.',
+    description: 'Compare webstractor.com with Tavily for AI web search, URL extraction, site crawling, mapping, research, and MCP tools.',
     providerStrength: 'Tavily provides web search, URL extraction, site crawling and mapping, a research workflow, and integrations designed for AI applications and agents.',
     chooseProvider: ['You want an answer-oriented research workflow.', 'You need site crawling or URL mapping.', 'Search is the center of your product and you need broader search controls.'],
     chooseExtractor: ['You need both focused search and semantic extraction for supported platform URLs.', 'You want web, news, image, and place results under one schema-v1 contract.', 'You prefer one-credit operations, prepaid usage, and free cache hits.'],
@@ -752,7 +766,7 @@ export const alternativePages: AlternativePage[] = [
   {
     slug: 'exa',
     provider: 'Exa',
-    description: 'Compare extractor.sh with Exa for neural web search, page contents, answers, research agents, and AI retrieval workflows.',
+    description: 'Compare webstractor.com with Exa for neural web search, page contents, answers, research agents, and AI retrieval workflows.',
     providerStrength: 'Exa centers on web search and content retrieval, with answer, agent, Websets, and monitoring products for deeper discovery and research workflows.',
     chooseProvider: ['You need semantic or neural discovery across the web.', 'You want answer generation, research agents, monitors, or managed Websets.', 'Advanced search and discovery are more important than platform-aware entities.'],
     chooseExtractor: ['You often begin with a known public URL.', 'You need semantic product, post, profile, feed, media, or market entities for supported sources.', 'You want focused web, news, image, and place search alongside extraction.'],
@@ -761,7 +775,7 @@ export const alternativePages: AlternativePage[] = [
   {
     slug: 'parallel',
     provider: 'Parallel',
-    description: 'Compare extractor.sh with Parallel for AI web search, extraction, research, monitoring, and structured public-web context.',
+    description: 'Compare webstractor.com with Parallel for AI web search, extraction, research, monitoring, and structured public-web context.',
     providerStrength: 'Parallel offers a broad agent-focused web platform with search, extraction, research tasks, monitoring, and large-scale enrichment workflows.',
     chooseProvider: ['You need managed deep-research, monitoring, or enrichment workflows.', 'You need a broader indexed research platform for complex objectives.', 'You want enterprise-scale research products beyond synchronous retrieval.'],
     chooseExtractor: ['You need a compact GET API for a known public URL or focused search.', 'You want predictable Markdown or schema-v1 entities for supported public sources.', 'You value cache-first requests, simple prepaid billing, and a hosted MCP server.'],
@@ -770,7 +784,7 @@ export const alternativePages: AlternativePage[] = [
   {
     slug: 'linkup',
     provider: 'Linkup',
-    description: 'Compare extractor.sh with Linkup for AI web search, public-page retrieval, research workflows, and source-linked agent context.',
+    description: 'Compare webstractor.com with Linkup for AI web search, public-page retrieval, research workflows, and source-linked agent context.',
     providerStrength: 'Linkup focuses on production web search, page retrieval, and deeper research, with enterprise deployment options including private indexing and bring-your-own-cloud operation.',
     chooseProvider: ['You need a private index or bring-your-own-cloud deployment.', 'You need enterprise research and search controls at infrastructure scale.', 'You want a broader search platform with private-data deployment options.'],
     chooseExtractor: ['You need simple public-web extraction and focused discovery without private indexing.', 'You want semantic products, posts, profiles, feeds, videos, places, and finance results where supported.', 'You prefer a small cache-first GET surface and hosted MCP tools.'],
@@ -779,7 +793,7 @@ export const alternativePages: AlternativePage[] = [
   {
     slug: 'jina-ai-reader',
     provider: 'Jina AI Reader',
-    description: 'Compare extractor.sh with Jina AI Reader for URL-to-Markdown conversion, web search, MCP, AI agents, and RAG ingestion.',
+    description: 'Compare webstractor.com with Jina AI Reader for URL-to-Markdown conversion, web search, MCP, AI agents, and RAG ingestion.',
     providerStrength: 'Jina AI Reader offers model-friendly page reading and search through simple URL patterns and connects those capabilities to Jina AI’s broader retrieval tooling and MCP integrations.',
     chooseProvider: ['You prefer URL-prefix reading and search conventions.', 'You are already building with the broader Jina AI model and retrieval ecosystem.', 'General page-to-text conversion is the primary requirement.'],
     chooseExtractor: ['You need normalized schema-v1 JSON as well as Markdown.', 'You want semantic entities for supported social, commerce, app, finance, and media platforms.', 'You need dedicated web, news, image, and place endpoints with one billing model.'],
@@ -788,7 +802,7 @@ export const alternativePages: AlternativePage[] = [
   {
     slug: 'bright-data',
     provider: 'Bright Data',
-    description: 'Compare extractor.sh with Bright Data for enterprise web scraping, browser infrastructure, proxies, datasets, and AI-ready extraction.',
+    description: 'Compare webstractor.com with Bright Data for enterprise web scraping, browser infrastructure, proxies, datasets, and AI-ready extraction.',
     providerStrength: 'Bright Data provides a broad collection platform spanning scraper APIs, browser automation, proxy infrastructure, SERP access, unlocking, and ready-made datasets.',
     chooseProvider: ['You need enterprise proxy networks, geotargeting, or browser control.', 'You need large-scale datasets or infrastructure for difficult sites.', 'You require extensive access controls and scraping operations features.'],
     chooseExtractor: ['You need a focused developer API for public information.', 'You want clean Markdown or normalized entities rather than proxy and browser infrastructure.', 'You value simple prepaid requests and free repeated cache hits.'],
@@ -797,7 +811,7 @@ export const alternativePages: AlternativePage[] = [
   {
     slug: 'crawl4ai',
     provider: 'Crawl4AI',
-    description: 'Compare extractor.sh with Crawl4AI for open-source crawling, browser control, Markdown generation, structured extraction, and AI pipelines.',
+    description: 'Compare webstractor.com with Crawl4AI for open-source crawling, browser control, Markdown generation, structured extraction, and AI pipelines.',
     providerStrength: 'Crawl4AI is an open-source crawler and scraper with configurable browser control, Markdown generation, structured extraction, sessions, and self-hosted deployment options.',
     chooseProvider: ['You want to self-host and customize the complete crawler.', 'You need multi-page crawling, sessions, browser hooks, or proxy configuration.', 'You are comfortable operating extraction infrastructure.'],
     chooseExtractor: ['You want a hosted API with no crawler infrastructure to maintain.', 'You need a fast synchronous request for one URL or focused search.', 'You want platform-aware semantic entities and consistent public schemas.'],
@@ -806,7 +820,7 @@ export const alternativePages: AlternativePage[] = [
   {
     slug: 'scrapegraphai',
     provider: 'ScrapeGraphAI',
-    description: 'Compare extractor.sh with ScrapeGraphAI for prompt-driven extraction, scraping, search, crawling, monitoring, and AI data pipelines.',
+    description: 'Compare webstractor.com with ScrapeGraphAI for prompt-driven extraction, scraping, search, crawling, monitoring, and AI data pipelines.',
     providerStrength: 'ScrapeGraphAI combines AI-guided scraping and structured extraction with search, crawl, and monitoring workflows driven by prompts and schemas.',
     chooseProvider: ['You need prompt-defined fields from arbitrary pages.', 'You want crawling or monitoring workflows.', 'Your output schema changes by task and AI-guided extraction is central.'],
     chooseExtractor: ['You want deterministic semantic entities for supported sources.', 'You need simple GET endpoints for extraction and focused search.', 'You prefer Markdown or stable schema-v1 JSON without defining an extraction prompt.'],

@@ -58,7 +58,7 @@ describe('image search', () => {
     const publicResult = toPublicExtractionResult(await searchImages(' coral  reef ', {
       fetcher,
       limit: 1,
-      resultUrl: 'https://extractor.sh/api/images?q=coral+reef&limit=1&format=json',
+      resultUrl: 'https://webstractor.com/api/images?q=coral+reef&limit=1&format=json',
     }));
 
     expect(ExtractionResponseSchema.parse(publicResult)).toEqual(publicResult);

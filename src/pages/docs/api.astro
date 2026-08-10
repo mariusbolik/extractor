@@ -2,20 +2,20 @@
 import DocsLayout from '../../layouts/DocsLayout.astro';
 
 export const prerender = true;
-const title = 'API reference — extractor.sh docs';
-const description = 'Reference for the extractor.sh GET API, including query parameters, response fields, content types, and errors.';
+const title = 'API reference — Webstractor docs';
+const description = 'Reference for webstractor.com URL and PDF extraction, including query parameters, uploads, response fields, content types, and errors.';
 ---
 
 <DocsLayout {title} {description} path="/docs/api/">
   <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">API reference</p>
-  <h1>GET /api/extract</h1>
-  <p class="text-[1.08rem]">Extract one public URL as normalized JSON or raw Markdown. Only GET requests are supported.</p>
+  <h1>GET or POST /api/extract</h1>
+  <p class="text-[1.08rem]">Extract one public URL—including a remote PDF—or upload a PDF as normalized JSON or raw Markdown.</p>
   <p>To discover URLs from a query first, use <a href="/docs/search/"><code>GET /api/search</code></a>. Dedicated GET endpoints cover <a href="/docs/news/">news</a>, <a href="/docs/images/">images</a>, <a href="/docs/videos/">videos</a>, <a href="/docs/places/">places</a>, and <a href="/docs/finance/">stock search plus market data</a>.</p>
 
   <h2>Authentication and credits</h2>
   <p>Authentication is optional. Anonymous successful uncached operations use the free allowance of 10 per IP each UTC day. New accounts receive a one-time 1,000-credit welcome bonus. Signed-in requests from the homepage and platform playgrounds automatically use the account balance, while external integrations use the same balance with <code>Authorization: Bearer ext_live_…</code>. Identical cache hits are always free.</p>
   <pre><code>Authorization: Bearer ext_live_your_key</code></pre>
-  <p>Create and revoke up to two active keys in the private <a href="/dashboard/">dashboard</a>. Full keys are stored only as hashes and shown once.</p>
+  <p>Create and revoke up to three active keys in the private <a href="/dashboard/">dashboard</a>. Full keys are stored only as hashes and shown once.</p>
 
   <h2>Query parameters</h2>
   <div class="overflow-x-auto">
@@ -29,6 +29,15 @@ const description = 'Reference for the extractor.sh GET API, including query par
     </table>
   </div>
 
+  <h2>Upload a PDF</h2>
+  <p>Send a PDF of up to 5 MB in the <code>file</code> field. Uploaded bytes are parsed in memory, never stored, and never placed in the shared extraction cache. PDFs are limited to 100 pages; image-only scans require OCR and are not supported.</p>
+  <pre><code>curl 'https://webstractor.com/api/extract?format=markdown' \
+  --form 'file=@report.pdf;type=application/pdf'</code></pre>
+  <p>A raw PDF body is also accepted:</p>
+  <pre><code>curl 'https://webstractor.com/api/extract?format=markdown&amp;filename=report.pdf' \
+  --header 'Content-Type: application/pdf' \
+  --data-binary '@report.pdf'</code></pre>
+
   <h2>JSON response</h2>
   <pre><code>{`{
   "schemaVersion": 1,
@@ -39,20 +48,20 @@ const description = 'Reference for the extractor.sh GET API, including query par
   "title": "Example article",
   "author": null,
   "publishedAt": null,
-  "content": "# Example article\\n\\n...",
+  "content": "# Example article\n\nReadable page content in Markdown.",
   "media": [],
   "attributes": {}
 }`}</code></pre>
   <ul>
     <li><code>schemaVersion</code> is currently <code>1</code>.</li>
     <li><code>type</code> is <code>document</code>, <code>article</code>, <code>product</code>, <code>post</code>, <code>profile</code>, <code>video</code>, <code>audio</code>, or <code>feed</code>.</li>
-    <li><code>source</code> identifies the recognized platform or provider-neutral capability, including <code>web</code>, <code>web-search</code>, <code>image-search</code>, <code>video-search</code>, <code>place-search</code>, <code>finance</code>, and supported URL platforms.</li>
-    <li><code>content</code> is always Markdown, even inside a JSON response.</li>
+    <li><code>source</code> identifies the recognized platform or provider-neutral capability, including <code>web</code>, <code>pdf</code>, <code>web-search</code>, <code>image-search</code>, <code>video-search</code>, <code>place-search</code>, <code>finance</code>, and supported URL platforms.</li>
+    <li><code>content</code> contains the extracted readable body as Markdown. Request <code>format=markdown</code> when you want that body without the surrounding typed metadata.</li>
     <li><code>items</code> is present for <code>feed</code> and <code>profile</code> results and omitted for individual entities.</li>
   </ul>
 
   <h2>Markdown response</h2>
-  <p>With <code>format=markdown</code>, the body is raw Markdown and the response uses <code>Content-Type: text/markdown; charset=utf-8</code>.</p>
+  <p>With <code>format=markdown</code>, the body contains the extracted readable content as raw Markdown and uses <code>Content-Type: text/markdown; charset=utf-8</code>.</p>
 
   <h2>Errors</h2>
   <pre><code>{`{
@@ -70,7 +79,7 @@ const description = 'Reference for the extractor.sh GET API, including query par
         <tr><td><code>402</code></td><td>The account has insufficient credits.</td></tr>
         <tr><td><code>404</code></td><td>The public source was not found or is unavailable.</td></tr>
         <tr><td><code>413</code></td><td>The source or extracted result is too large.</td></tr>
-        <tr><td><code>415</code></td><td>The source is not an HTML, Markdown, or plain-text page.</td></tr>
+        <tr><td><code>415</code></td><td>The source is not a PDF, HTML, Markdown, or plain-text document.</td></tr>
         <tr><td><code>422</code></td><td>The page was reachable but useful content could not be extracted.</td></tr>
         <tr><td><code>429</code></td><td>The daily anonymous allowance or a per-client rate limit was exceeded. Anonymous allowance errors prompt the caller to create an account.</td></tr>
         <tr><td><code>500</code></td><td>The extracted data could not be represented by the public response schema.</td></tr>
@@ -81,7 +90,7 @@ const description = 'Reference for the extractor.sh GET API, including query par
   </div>
 
   <h2>Metering headers</h2>
-  <p>Responses expose <code>X-Extractor-Cache: HIT|MISS</code>. An uncached response using either free tier exposes <code>X-Extractor-Free-Remaining</code> for that tier. Once an account uses prepaid balance, responses expose <code>X-Extractor-Credits-Used</code> and <code>X-Extractor-Credits-Remaining</code>. Metering headers are never stored in shared cache entries.</p>
+  <p>Remote GET responses expose <code>X-Webstractor-Cache: HIT|MISS</code>; uploads expose <code>X-Webstractor-Cache: BYPASS</code>. JSON and Markdown share one canonical result, so requesting the other representation after a successful response returns <code>HIT</code>. An uncached response using either free tier exposes <code>X-Webstractor-Free-Remaining</code> for that tier. Once an account uses prepaid balance, responses expose <code>X-Webstractor-Credits-Used</code> and <code>X-Webstractor-Credits-Remaining</code>. Metering headers are never stored in shared cache entries.</p>
 
   <h2>Machine-readable contract</h2>
   <p>Use the <a href="/schemas/extraction-v1.json">JSON Schema</a> for the versioned entity contract and the <a href="/openapi.json">OpenAPI 3.1 document</a> for the complete endpoint definition. The <a href="/docs/schema/">schema guide</a> explains price units, null values, media, attributes, and nested items.</p>

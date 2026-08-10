@@ -4,6 +4,7 @@ import { escapeMarkdown } from './markdown';
 import { normalizeChoice, normalizeCoordinate, normalizeCountryCode, normalizeLanguageTag } from './options';
 import { normalizeSearchQuery } from './search';
 import type { ExtractedItem, ExtractionResult, PlaceSearchDependencies, PlaceType } from './types';
+import { stableSearchId } from './identity';
 
 const MAX_RESULTS = 10;
 const ATTRIBUTION = '© OpenStreetMap contributors';
@@ -286,13 +287,22 @@ export async function searchPlaces(
   }
   const items = parsedItems.slice(0, limit);
   const resultUrl = publicHttpUrl(dependencies.resultUrl)
-    ?? `https://extractor.sh/api/places?q=${encodeURIComponent(query)}`;
+    ?? `https://webstractor.com/api/places?q=${encodeURIComponent(query)}`;
   const title = `Place results for ${query}`;
+  const id = await stableSearchId('place-search', {
+    query: query.toLocaleLowerCase('en-US'),
+    limit,
+    language: language.toLowerCase(),
+    country: country?.toLowerCase(),
+    latitude,
+    longitude,
+    type,
+  });
 
   return {
     type: 'feed',
     source: 'place-search',
-    id: query,
+    id,
     url: resultUrl,
     title,
     author: null,

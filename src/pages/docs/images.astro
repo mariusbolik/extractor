@@ -2,7 +2,7 @@
 import DocsLayout from '../../layouts/DocsLayout.astro';
 
 export const prerender = true;
-const title = 'Image search API — extractor.sh docs';
+const title = 'Image search API — Webstractor docs';
 const description = 'Search openly licensed public images through a cacheable GET endpoint and receive normalized Markdown or schema-v1 JSON.';
 ---
 
@@ -12,7 +12,7 @@ const description = 'Search openly licensed public images through a cacheable GE
   <p class="text-[1.08rem]">Search openly licensed public images and receive source links, creators, dimensions, and license metadata through one GET request.</p>
 
   <h2>Request</h2>
-  <pre><code>curl --get 'https://extractor.sh/api/images' \
+  <pre><code>curl --get 'https://webstractor.com/api/images' \
   --data-urlencode 'q=coral reef' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'format=json'</code></pre>

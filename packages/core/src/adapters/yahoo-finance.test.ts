@@ -127,7 +127,7 @@ describe('extractYahooFinanceQuote', () => {
       fetcher,
       timeframe: '1d',
       quoteCurrency: 'eur',
-      resultUrl: 'https://extractor.sh/api/finance?symbol=AAPL&timeframe=1d&quote=EUR&format=json',
+      resultUrl: 'https://webstractor.com/api/finance?symbol=AAPL&timeframe=1d&quote=EUR&format=json',
     }));
 
     expect(requestedPaths).toEqual(['/v8/finance/chart/AAPL', '/v8/finance/chart/USDEUR%3DX']);
@@ -180,7 +180,7 @@ describe('extractYahooFinanceQuote', () => {
     const publicResult = toPublicExtractionResult(await getMarketData('aapl', {
       fetcher,
       timeframe: '5y',
-      resultUrl: 'https://extractor.sh/api/finance?symbol=AAPL&timeframe=5y&format=json',
+      resultUrl: 'https://webstractor.com/api/finance?symbol=AAPL&timeframe=5y&format=json',
     }));
 
     expect(publicResult).toMatchObject({

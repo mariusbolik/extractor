@@ -63,7 +63,7 @@ function signedRequest(event: Record<string, unknown>, webhookId = unique('evt')
   const payload = JSON.stringify(event);
   const timestamp = new Date();
   const signature = new Webhook(WEBHOOK_SECRET).sign(webhookId, timestamp, payload);
-  return new Request('https://extractor.sh/api/billing/webhook', {
+  return new Request('https://webstractor.com/api/billing/webhook', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -215,7 +215,7 @@ function autoTopUpPaymentEvent(input: {
 describe('Dodo webhook settlement', () => {
   it('rejects a forged signature before writing an event', async () => {
     const response = await processDodoWebhook({
-      request: new Request('https://extractor.sh/api/billing/webhook', {
+      request: new Request('https://webstractor.com/api/billing/webhook', {
         method: 'POST',
         headers: {
           'webhook-id': unique('forged'),

@@ -4,6 +4,7 @@ import { escapeMarkdown } from './markdown';
 import { normalizeChoice } from './options';
 import { normalizeFinanceSymbol } from './adapters/yahoo-finance';
 import type { ExtractedItem, ExtractionResult, FinanceMoverList, FinanceMoversDependencies } from './types';
+import { stableSearchId } from './identity';
 
 type JsonObject = Record<string, unknown>;
 
@@ -69,12 +70,12 @@ function publicResultUrl(list: FinanceMoverList, limit: number, candidate?: stri
   if (candidate) {
     try {
       const url = new URL(candidate);
-      if ((url.protocol === 'http:' || url.protocol === 'https:') && url.hostname === 'extractor.sh') return url.toString();
+      if ((url.protocol === 'http:' || url.protocol === 'https:') && url.hostname === 'webstractor.com') return url.toString();
     } catch {
       // Fall through to the stable provider-neutral URL.
     }
   }
-  const url = new URL('/api/finance/movers', 'https://extractor.sh');
+  const url = new URL('/api/finance/movers', 'https://webstractor.com');
   if (list !== 'gainers') url.searchParams.set('list', list);
   if (limit !== MAX_RESULTS) url.searchParams.set('limit', String(limit));
   url.searchParams.set('format', 'json');
@@ -109,7 +110,7 @@ function moverItem(value: unknown): ExtractedItem | null {
   const marketState = textValue(quote.marketState);
   const timezone = textValue(quote.exchangeTimezoneName);
   const publishedAt = isoFromUnix(quote.regularMarketTime);
-  const url = new URL('/api/finance', 'https://extractor.sh');
+  const url = new URL('/api/finance', 'https://webstractor.com');
   url.searchParams.set('symbol', symbol);
   url.searchParams.set('format', 'json');
   const price = marketPrice === null ? '' : `${marketPrice}${currency ? ` ${currency}` : ''}`;
@@ -201,11 +202,12 @@ export async function getMarketMovers(dependencies: FinanceMoversDependencies = 
     return [item];
   }).slice(0, limit);
   const resultUrl = publicResultUrl(list, limit, dependencies.resultUrl);
+  const id = await stableSearchId('finance-movers', { list, limit });
 
   return {
     type: 'feed',
     source: 'finance',
-    id: `market-movers:${list}`,
+    id,
     url: resultUrl,
     title: LIST_TITLES[list],
     author: null,

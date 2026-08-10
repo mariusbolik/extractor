@@ -1,23 +1,32 @@
 ---
 name: search-web
-description: Search public webpages, news, images, videos, places, and market data as Markdown or normalized JSON using extractor.sh.
+description: Search public webpages and direct PDF sources as Markdown or normalized JSON using webstractor.com.
 ---
 
 # Search the public web
 
-Use extractor.sh when you need to discover relevant public pages and do not already know the exact URL.
+Use webstractor.com when you need to discover relevant public pages and do not already know the exact URL.
 
-MCP clients can connect to `https://extractor.sh/mcp` and call `search_web` with a required `query`, optional `format`, limit, BCP 47 `language`, two-letter `country`, and optional hostname-only `site`. Use `site` when discovery must stay within one public site, such as `linkedin.com` for indexed profile or company pages. Safe search is always strict.
+MCP clients can connect to `https://webstractor.com/mcp` and call `search_web` with a required `query`, optional `format`, limit, BCP 47 `language`, two-letter `country`, and optional hostname-only `site`. Use `site` when discovery must stay within one public site, such as `linkedin.com` for indexed profile or company pages. Safe search is always strict.
 
 ## Request
 
 ```sh
-curl --get 'https://extractor.sh/api/search' \
+curl --get 'https://webstractor.com/api/search' \
   --data-urlencode 'q=Cloudflare Workers documentation' \
   --data-urlencode 'format=markdown'
 ```
 
 Use `format=markdown` for a readable ordered result list or `format=json` for a schema-v1 `web-search` feed. JSON is the HTTP default. Each result contains a title, public URL, and short snippet.
+
+Set <code>filetype=pdf</code> on the HTTP endpoint when every result must be a direct PDF document URL:
+
+```sh
+curl --get 'https://webstractor.com/api/search' \
+  --data-urlencode 'q=climate risk report' \
+  --data-urlencode 'filetype=pdf' \
+  --data-urlencode 'format=json'
+```
 
 Search results are discovery metadata. Select relevant URLs and pass them to `extract_public_url` or `GET /api/extract` when full page content is needed.
 
@@ -29,7 +38,7 @@ Search results are discovery metadata. Select relevant URLs and pass them to `ex
 - Successful searches may be cached for up to one hour
 - Pagination is not supported
 
-See [web search documentation](https://extractor.sh/docs/search/) and [MCP documentation](https://extractor.sh/docs/mcp/).
+See [web search documentation](https://webstractor.com/docs/search/) and [MCP documentation](https://webstractor.com/docs/mcp/).
 
 ## Image search
 

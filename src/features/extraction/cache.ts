@@ -1,12 +1,19 @@
-export const API_CACHE_VERSION = '2026-08-rendered-roots-v15';
-const SEARCH_CACHE_VERSION = '2026-08-search-context-v11';
-const NEWS_CACHE_VERSION = '2026-08-news-locales-timeframe-v3';
-const IMAGE_CACHE_VERSION = '2026-08-image-filters-v2';
-const VIDEO_CACHE_VERSION = '2026-08-video-search-v7';
-const PLACE_CACHE_VERSION = '2026-08-place-filters-v3';
-const FINANCE_CACHE_VERSION = '2026-08-finance-quote-v2';
-const FINANCE_SEARCH_CACHE_VERSION = '2026-08-finance-search-v2';
-const FINANCE_MOVERS_CACHE_VERSION = '2026-08-finance-movers-v1';
+import {
+  ExtractionResponseSchema,
+  toPublicJsonExtractionResult,
+  type OutputFormat,
+  type PublicExtractionResult,
+} from '@webstractor/core';
+
+export const API_CACHE_VERSION = '2026-08-extract-content-json-v20';
+const SEARCH_CACHE_VERSION = '2026-08-direct-safe-search-v17';
+const NEWS_CACHE_VERSION = '2026-08-hashed-id-v4';
+const IMAGE_CACHE_VERSION = '2026-08-hashed-id-v3';
+const VIDEO_CACHE_VERSION = '2026-08-hashed-id-v8';
+const PLACE_CACHE_VERSION = '2026-08-hashed-id-v4';
+const FINANCE_CACHE_VERSION = '2026-08-content-free-json-v3';
+const FINANCE_SEARCH_CACHE_VERSION = '2026-08-hashed-id-v3';
+const FINANCE_MOVERS_CACHE_VERSION = '2026-08-hashed-id-v2';
 
 function normalizedQuery(value: string | null): string {
   return (value ?? '').replace(/\s+/g, ' ').trim();
@@ -34,8 +41,68 @@ function coordinate(value: string | null): string | null {
  */
 export function cacheTtlForResponse(response: Response): number | null {
   if (!response.ok) return null;
-  const ttl = Number(response.headers.get('X-Extractor-Cache-TTL'));
+  const ttl = Number(response.headers.get('X-Webstractor-Cache-TTL'));
   return Number.isFinite(ttl) && ttl > 0 ? ttl : null;
+}
+
+export const CANONICAL_RESULT_HEADER = 'X-Webstractor-Canonical-Result';
+
+export function canonicalRouteRequest(request: Request): Request {
+  const url = new URL(request.url);
+  url.searchParams.set('format', 'json');
+  const headers = new Headers(request.headers);
+  headers.set(CANONICAL_RESULT_HEADER, '1');
+  return new Request(url, { method: 'GET', headers });
+}
+
+export function isCanonicalResultRequest(request: Request): boolean {
+  return request.headers.get(CANONICAL_RESULT_HEADER) === '1';
+}
+
+export async function readCanonicalResult(response: Response): Promise<PublicExtractionResult> {
+  const parsed = ExtractionResponseSchema.safeParse(await response.json());
+  if (!parsed.success) throw new Error('Cached API result failed schema validation.');
+  return parsed.data as PublicExtractionResult;
+}
+
+export function publicResultRepresentation(
+  result: PublicExtractionResult,
+  path: string,
+  format: OutputFormat,
+): { text: string; contentType: string; structuredContent?: ReturnType<typeof toPublicJsonExtractionResult> } {
+  if (format === 'markdown') {
+    return { text: result.content, contentType: 'text/markdown; charset=utf-8' };
+  }
+  if (path === '/api/extract') {
+    return { text: JSON.stringify(result), contentType: 'application/json; charset=utf-8' };
+  }
+  const structuredContent = toPublicJsonExtractionResult(result);
+  return {
+    text: JSON.stringify(structuredContent),
+    contentType: 'application/json; charset=utf-8',
+    structuredContent,
+  };
+}
+
+export async function renderCanonicalResponse(
+  response: Response,
+  path: string,
+  format: OutputFormat,
+): Promise<Response> {
+  const representation = publicResultRepresentation(await readCanonicalResult(response), path, format);
+  const headers = new Headers(response.headers);
+  headers.set('Content-Type', representation.contentType);
+  headers.delete('Content-Length');
+  return new Response(representation.text, { status: response.status, headers });
+}
+
+export function canonicalResultResponse(result: PublicExtractionResult, ttl: number): Response {
+  return new Response(JSON.stringify(result), {
+    headers: {
+      'Cache-Control': `public, max-age=${ttl}`,
+      'Content-Type': 'application/json; charset=utf-8',
+    },
+  });
 }
 
 /**
@@ -50,11 +117,8 @@ export function apiCacheKey(request: Request): Request {
   if (url.pathname === '/api/maps') url.pathname = '/api/places';
   const input = new URLSearchParams(url.search);
   const output = new URLSearchParams();
-  const format = input.get('format') || 'json';
-
   if (url.pathname === '/api/extract' || url.pathname === '/mcp-cache') {
     output.set('url', input.get('url')?.trim() ?? '');
-    output.set('format', format);
     const focus = input.get('focus')?.trim();
     if (focus) output.set('focus', focus);
   }
@@ -63,10 +127,10 @@ export function apiCacheKey(request: Request): Request {
     // This lets HTTP and MCP callers share entries even when one omits an
     // optional default or uses different whitespace in the same query.
     output.set('q', normalizedQuery(input.get('q')));
-    output.set('format', format);
     output.set('limit', input.get('limit') || '10');
     output.set('language', language(input.get('language'), 'en-US'));
     output.set('country', (input.get('country') || 'US').trim().toUpperCase());
+    output.set('filetype', input.get('filetype') || 'any');
     if (input.has('site')) {
       const site = input.get('site')?.trim().toLowerCase().replace(/\.$/, '') ?? '';
       // Preserve an explicitly empty/invalid known control so it cannot hit
@@ -76,7 +140,6 @@ export function apiCacheKey(request: Request): Request {
   }
   if (url.pathname === '/api/news') {
     output.set('q', normalizedQuery(input.get('q')));
-    output.set('format', format);
     output.set('limit', input.get('limit') || '10');
     output.set('language', language(input.get('language'), 'en-US'));
     output.set('country', (input.get('country') || 'US').trim().toUpperCase());
@@ -84,14 +147,12 @@ export function apiCacheKey(request: Request): Request {
   }
   if (url.pathname === '/api/images') {
     output.set('q', normalizedQuery(input.get('q')));
-    output.set('format', format);
     output.set('limit', input.get('limit') || '10');
     output.set('usage', input.get('usage') || 'all');
     output.set('orientation', input.get('orientation') || 'any');
   }
   if (url.pathname === '/api/videos') {
     output.set('q', normalizedQuery(input.get('q')));
-    output.set('format', format);
     output.set('limit', input.get('limit') || '10');
     output.set('language', language(input.get('language'), 'en-US'));
     output.set('country', (input.get('country') || 'US').trim().toUpperCase());
@@ -104,7 +165,6 @@ export function apiCacheKey(request: Request): Request {
   }
   if (url.pathname === '/api/places') {
     output.set('q', normalizedQuery(input.get('q')));
-    output.set('format', format);
     output.set('limit', input.get('limit') || '5');
     output.set('language', language(input.get('language'), 'en'));
     const country = input.get('country')?.trim();
@@ -117,19 +177,16 @@ export function apiCacheKey(request: Request): Request {
   }
   if (url.pathname === '/api/finance') {
     output.set('symbol', (input.get('symbol') ?? '').trim().toUpperCase());
-    output.set('format', format);
     output.set('timeframe', input.get('timeframe') || '1mo');
     const quote = input.get('quote')?.trim();
     if (quote) output.set('quote', quote.toUpperCase());
   }
   if (url.pathname === '/api/finance/search') {
     output.set('q', normalizedQuery(input.get('q')));
-    output.set('format', format);
     output.set('limit', input.get('limit') || '10');
     output.set('instrument', input.get('instrument') || 'equity');
   }
   if (url.pathname === '/api/finance/movers') {
-    output.set('format', format);
     output.set('limit', input.get('limit') || '10');
     output.set('list', input.get('list') || 'gainers');
   }
@@ -137,7 +194,7 @@ export function apiCacheKey(request: Request): Request {
   // Search uses an independent version so ranking fixes can immediately evict
   // polluted result sets without invalidating the much larger extraction cache.
   url.searchParams.set(
-    '__extractor_cache',
+    '__webstractor_cache',
     url.pathname === '/api/search'
       ? SEARCH_CACHE_VERSION
       : url.pathname === '/api/news'

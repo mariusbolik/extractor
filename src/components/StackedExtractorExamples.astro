@@ -1,0 +1,440 @@
+---
+import { Icon } from 'astro-icon/components';
+
+const loadingResult = 'Loading the cached example…';
+---
+
+<section class="stacked-examples" id="live-examples" aria-label="Live API examples" data-stacked-examples>
+  <div class="live-card-stack">
+    <article class="live-card live-card--reverse" style="--card-index: 0" data-live-card="search">
+      <div class="live-stage live-stage--search">
+        <div class="live-result" data-example-result aria-live="polite" aria-busy="false">
+          <div class="live-result__header">
+            <span class="live-result__title"><span class="live-indicator" aria-hidden="true"></span><span data-result-label>Loading example…</span></span>
+            <div class="flex items-center gap-4">
+              <button type="button" data-result-copy><Icon class="size-4" name="heroicons:clipboard-document" aria-hidden="true" /><span>Copy</span></button>
+              <a href="/api/search?q=Cloudflare+Workers&amp;limit=10&amp;format=json" target="_blank" rel="noopener" data-result-raw>Open raw ↗</a>
+            </div>
+          </div>
+          <div class="live-result__body">
+            <pre data-example-code data-language="text"><code>{loadingResult}</code></pre>
+            <fieldset class="live-format live-result-format" data-result-format>
+              <legend class="sr-only">Output format</legend>
+              <label><input form="stacked-search-form" type="radio" name="format" value="markdown" /> MD</label>
+              <label><input form="stacked-search-form" type="radio" name="format" value="json" checked /> JSON</label>
+            </fieldset>
+          </div>
+        </div>
+      </div>
+
+      <div class="live-copy">
+        <div class="live-card__meta">Search across sources</div>
+        <h3>Search the public web.</h3>
+        <p>Find webpages, current news, openly licensed images, public videos, and places through one consistent interface.</p>
+        <form id="stacked-search-form" action="/api/search" method="get" data-example-form data-form-kind="search">
+          <input type="hidden" name="limit" value="10" />
+          <div class="live-mode-tabs" aria-label="Choose a search source">
+            <button type="button" data-search-mode="search" aria-pressed="true"><Icon class="size-[13px]" name="heroicons:magnifying-glass" aria-hidden="true" />Web</button>
+            <button type="button" data-search-mode="news" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:newspaper" aria-hidden="true" />News</button>
+            <button type="button" data-search-mode="images" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:photo" aria-hidden="true" />Images</button>
+            <button type="button" data-search-mode="videos" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:video-camera" aria-hidden="true" />Videos</button>
+            <button type="button" data-search-mode="places" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:map-pin" aria-hidden="true" />Places</button>
+          </div>
+          <label class="sr-only" data-input-label for="stacked-search-input">Search query</label>
+          <div class="live-control-row">
+            <div class="live-input-shell">
+              <Icon class="size-4" name="heroicons:magnifying-glass" aria-hidden="true" />
+              <input id="stacked-search-input" name="q" type="text" inputmode="search" autocomplete="off" maxlength="200" value="Cloudflare Workers" required data-primary-input />
+            </div>
+          </div>
+        </form>
+        <div class="live-actions">
+          <button class="live-submit" type="submit" form="stacked-search-form"><Icon class="size-4" name="heroicons:play" aria-hidden="true" /><span data-submit-label>Run live search</span></button>
+          <a class="live-docs-link" href="/docs/search/" data-example-docs><Icon class="size-4" name="heroicons:book-open" aria-hidden="true" />View docs</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="live-card" style="--card-index: 1" data-live-card="extract">
+      <div class="live-copy">
+        <div class="live-card__meta">Public URL extraction</div>
+        <h3>Turn any public URL into context.</h3>
+        <p>Submit the normal page a person would open. Receive readable Markdown or normalized schema-v1 JSON.</p>
+        <form id="stacked-extract-form" action="/api/extract" method="get" data-example-form data-form-kind="extract">
+          <label class="sr-only" for="stacked-extract-url">Public website URL</label>
+          <div class="live-control-row">
+            <div class="live-input-shell">
+              <Icon class="size-4" name="heroicons:link" aria-hidden="true" />
+              <input id="stacked-extract-url" name="url" type="url" inputmode="url" autocomplete="url" maxlength="2048" value="https://en.wikipedia.org/wiki/Alan_Turing" required data-primary-input />
+            </div>
+          </div>
+        </form>
+        <div class="live-actions">
+          <button class="live-submit" type="submit" form="stacked-extract-form"><Icon class="size-4" name="heroicons:play" aria-hidden="true" /><span>Run live extraction</span></button>
+          <a class="live-docs-link" href="/docs/quickstart/"><Icon class="size-4" name="heroicons:book-open" aria-hidden="true" />View docs</a>
+        </div>
+      </div>
+
+      <div class="live-stage live-stage--extract">
+        <div class="live-result" data-example-result aria-live="polite" aria-busy="false">
+          <div class="live-result__header">
+            <span class="live-result__title"><span class="live-indicator" aria-hidden="true"></span><span data-result-label>Loading example…</span></span>
+            <div class="flex items-center gap-4">
+              <button type="button" data-result-copy><Icon class="size-4" name="heroicons:clipboard-document" aria-hidden="true" /><span>Copy</span></button>
+              <a href="/api/extract?url=https%3A%2F%2Fen.wikipedia.org%2Fwiki%2FAlan_Turing&amp;format=markdown" target="_blank" rel="noopener" data-result-raw>Open raw ↗</a>
+            </div>
+          </div>
+          <div class="live-result__body">
+            <pre data-example-code data-language="text"><code>{loadingResult}</code></pre>
+            <fieldset class="live-format live-result-format" data-result-format>
+              <legend class="sr-only">Output format</legend>
+              <label><input form="stacked-extract-form" type="radio" name="format" value="markdown" checked /> MD</label>
+              <label><input form="stacked-extract-form" type="radio" name="format" value="json" /> JSON</label>
+            </fieldset>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="live-card live-card--reverse" style="--card-index: 2" data-live-card="finance">
+      <div class="live-stage live-stage--finance">
+        <div class="live-result" data-example-result aria-live="polite" aria-busy="false">
+          <div class="live-result__header">
+            <span class="live-result__title"><span class="live-indicator" aria-hidden="true"></span><span data-result-label>Loading example…</span></span>
+            <div class="flex items-center gap-4">
+              <button type="button" data-result-copy><Icon class="size-4" name="heroicons:clipboard-document" aria-hidden="true" /><span>Copy</span></button>
+              <a href="/api/finance?symbol=NVDA&amp;timeframe=1mo&amp;format=json" target="_blank" rel="noopener" data-result-raw>Open raw ↗</a>
+            </div>
+          </div>
+          <div class="live-result__body">
+            <pre data-example-code data-language="text"><code>{loadingResult}</code></pre>
+            <fieldset class="live-format live-result-format" data-result-format>
+              <legend class="sr-only">Output format</legend>
+              <label><input form="stacked-finance-form" type="radio" name="format" value="markdown" /> MD</label>
+              <label><input form="stacked-finance-form" type="radio" name="format" value="json" checked /> JSON</label>
+            </fieldset>
+          </div>
+        </div>
+      </div>
+
+      <div class="live-copy">
+        <div class="live-card__meta">Current market data</div>
+        <h3>Give agents current market context.</h3>
+        <p>Look up a public market symbol and receive its latest snapshot with a bounded price history.</p>
+        <form id="stacked-finance-form" action="/api/finance" method="get" data-example-form data-form-kind="finance">
+          <label class="sr-only" for="stacked-finance-symbol">Market symbol</label>
+          <div class="live-control-row live-control-row--finance">
+            <div class="live-input-shell">
+              <Icon class="size-4" name="heroicons:magnifying-glass" aria-hidden="true" />
+              <input id="stacked-finance-symbol" name="symbol" type="text" maxlength="32" value="NVDA" required data-primary-input />
+            </div>
+            <select name="timeframe" aria-label="History timeframe">
+              <option value="1d">1 day</option><option value="5d">5 days</option><option value="1mo" selected>1 month</option><option value="3mo">3 months</option><option value="1y">1 year</option>
+            </select>
+          </div>
+        </form>
+        <div class="live-actions">
+          <button class="live-submit" type="submit" form="stacked-finance-form"><Icon class="size-4" name="heroicons:play" aria-hidden="true" /><span>Get market data</span></button>
+          <a class="live-docs-link" href="/docs/finance/"><Icon class="size-4" name="heroicons:book-open" aria-hidden="true" />View docs</a>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<script>
+  type SearchMode = 'search' | 'news' | 'images' | 'videos' | 'places';
+
+  const searchModes = {
+    search: { action: '/api/search', docs: '/docs/search/', example: 'Cloudflare Workers', label: 'Search query', submit: 'Run web search' },
+    news: { action: '/api/news', docs: '/docs/news/', example: 'artificial intelligence', label: 'News query', submit: 'Search news' },
+    images: { action: '/api/images', docs: '/docs/images/', example: 'humanoid robot', label: 'Image query', submit: 'Search images' },
+    videos: { action: '/api/videos', docs: '/docs/videos/', example: 'Claude Code tutorial', label: 'Video query', submit: 'Search videos' },
+    places: { action: '/api/places', docs: '/docs/places/', example: 'Computer History Museum', label: 'Place or address', submit: 'Search places' },
+  } as const;
+
+  document.querySelectorAll<HTMLElement>('[data-stacked-examples]').forEach((root) => {
+    const copyValues = new Map<HTMLElement, string>();
+    const activeRequests = new Map<HTMLFormElement, AbortController>();
+
+    function getCard(form: HTMLFormElement) {
+      return form.closest<HTMLElement>('[data-live-card]');
+    }
+
+    function getEndpoint(form: HTMLFormElement) {
+      const endpoint = new URL(form.action, window.location.origin);
+      const params = new URLSearchParams();
+      new FormData(form).forEach((value, key) => {
+        if (typeof value === 'string' && value) params.append(key, value);
+      });
+      endpoint.search = params.toString();
+      return endpoint;
+    }
+
+    function writeCode(card: HTMLElement, value: string, language: 'bash' | 'json' | 'markdown' | 'text') {
+      const pre = card.querySelector<HTMLPreElement>('[data-example-code]');
+      const code = pre?.querySelector<HTMLElement>('code');
+      if (!pre || !code) return;
+      pre.dataset.language = language;
+      code.textContent = value;
+      copyValues.set(card, value);
+    }
+
+    function formatJsonResult(payload: unknown) {
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return JSON.stringify(payload, null, 2);
+      const record = payload as Record<string, unknown>;
+      if (!Array.isArray(record.items)) return JSON.stringify(record, null, 2);
+      const { schemaVersion, source, type, title, items, ...metadata } = record;
+      const visibleItems = items.map((item) => {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
+        const { title: itemTitle, url: itemUrl, ...itemMetadata } = item as Record<string, unknown>;
+        return { title: itemTitle, url: itemUrl, ...itemMetadata };
+      });
+      // Lead with the actual results inside the fixed-height demo viewport.
+      // JSON object order is not semantic; the raw endpoint retains its canonical order.
+      return JSON.stringify({ items: visibleItems, schemaVersion, source, type, title, ...metadata }, null, 2);
+    }
+
+    function updateRawLink(form: HTMLFormElement) {
+      const card = getCard(form);
+      if (!card) return;
+      const endpoint = getEndpoint(form);
+      const raw = card.querySelector<HTMLAnchorElement>('[data-result-raw]');
+      if (raw) raw.href = endpoint.toString();
+    }
+
+    root.querySelectorAll<HTMLFormElement>('[data-example-form]').forEach((form) => {
+      updateRawLink(form);
+
+      form.addEventListener('input', () => updateRawLink(form));
+      form.addEventListener('change', () => updateRawLink(form));
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        const card = getCard(form);
+        const result = card?.querySelector<HTMLElement>('[data-example-result]');
+        const label = card?.querySelector<HTMLElement>('[data-result-label]');
+        const raw = card?.querySelector<HTMLAnchorElement>('[data-result-raw]');
+        const submit = root.querySelector<HTMLButtonElement>(`button[type="submit"][form="${form.id}"]`);
+        if (!card || !result || !label || !raw || !submit) return;
+
+        const endpoint = getEndpoint(form);
+        const format = endpoint.searchParams.get('format') === 'json' ? 'json' : 'markdown';
+        activeRequests.get(form)?.abort();
+        const controller = new AbortController();
+        activeRequests.set(form, controller);
+        result.setAttribute('aria-busy', 'true');
+        result.dataset.state = 'loading';
+        submit.disabled = true;
+        label.textContent = 'Loading live result…';
+        raw.href = endpoint.toString();
+        writeCode(card, 'Loading. Please wait.', 'text');
+
+        try {
+          const response = await fetch(endpoint, {
+            credentials: 'same-origin',
+            headers: { 'X-Webstractor-Web-Client': '1' },
+            signal: controller.signal,
+          });
+          if (!response.ok) {
+            const payload = await response.json().catch(() => null) as { error?: { message?: string } } | null;
+            throw new Error(payload?.error?.message || `Request failed with status ${response.status}.`);
+          }
+
+          if (format === 'json') {
+            const payload = await response.json();
+            writeCode(card, formatJsonResult(payload), 'json');
+            label.textContent = 'Live JSON result';
+          } else {
+            writeCode(card, await response.text(), 'markdown');
+            label.textContent = 'Live Markdown result';
+          }
+          result.dataset.state = 'success';
+        } catch (error) {
+          if (error instanceof DOMException && error.name === 'AbortError') return;
+          writeCode(card, error instanceof Error ? error.message : 'The request could not be completed.', 'text');
+          label.textContent = 'Request unavailable';
+          result.dataset.state = 'error';
+        } finally {
+          if (activeRequests.get(form) === controller) {
+            result.setAttribute('aria-busy', 'false');
+            submit.disabled = false;
+          }
+        }
+      });
+    });
+
+    const searchForm = root.querySelector<HTMLFormElement>('[data-form-kind="search"]');
+    const searchButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-search-mode]')];
+    searchButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        if (!searchForm) return;
+        const mode = button.dataset.searchMode as SearchMode;
+        const config = searchModes[mode];
+        const input = searchForm.querySelector<HTMLInputElement>('[data-primary-input]');
+        const inputLabel = searchForm.querySelector<HTMLElement>('[data-input-label]');
+        const submitLabel = root.querySelector<HTMLElement>(`button[form="${searchForm.id}"] [data-submit-label]`);
+        const docsLink = root.querySelector<HTMLAnchorElement>('[data-example-docs]');
+        if (!config || !input || !inputLabel || !submitLabel || !docsLink) return;
+        searchForm.action = config.action;
+        input.value = config.example;
+        inputLabel.textContent = config.label;
+        submitLabel.textContent = config.submit;
+        docsLink.href = config.docs;
+        searchButtons.forEach((candidate) => candidate.setAttribute('aria-pressed', String(candidate === button)));
+        updateRawLink(searchForm);
+        searchForm.requestSubmit();
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-result-copy]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const card = button.closest<HTMLElement>('[data-live-card]');
+        const value = card ? copyValues.get(card) : undefined;
+        if (!value) return;
+        await navigator.clipboard.writeText(value);
+        const label = button.querySelector('span');
+        if (label) label.textContent = 'Copied';
+        window.setTimeout(() => { if (label) label.textContent = 'Copy'; }, 1_500);
+      });
+    });
+
+    root.querySelectorAll<HTMLInputElement>('[data-result-format] input').forEach((input) => {
+      input.addEventListener('change', () => {
+        if (!input.form) return;
+        updateRawLink(input.form);
+        input.form.requestSubmit();
+      });
+    });
+
+    root.querySelectorAll<HTMLFormElement>('[data-example-form]').forEach((form) => form.requestSubmit());
+  });
+</script>
+
+<style>
+  .stacked-examples { position: relative; width: 100%; max-width: 1140px; margin-inline: auto; scroll-margin-top: 96px; }
+  .live-card-stack { position: relative; padding-bottom: clamp(10px, 2vh, 20px); }
+  .live-card {
+    position: sticky;
+    top: 86px;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(360px, 1fr);
+    height: 410px;
+    min-height: 410px;
+    margin-bottom: 20px;
+    overflow: clip;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
+  .live-card:nth-child(2) { top: 104px; z-index: 3; }
+  .live-card:nth-child(3) { top: 122px; z-index: 4; }
+  .live-card .live-stage { order: 1; }
+  .live-card .live-copy { order: 2; }
+  .live-card--reverse { grid-template-columns: minmax(360px, 1fr) minmax(0, 1.1fr); }
+  .live-card--reverse .live-copy { order: 1; }
+  .live-card--reverse .live-stage { order: 2; }
+  .live-stage { display: flex; min-width: 0; min-height: 0; flex-direction: column; justify-content: center; margin: 10px 0 10px 10px; overflow: hidden; border-radius: 12px; padding: 32px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 14%); }
+  .live-card--reverse .live-stage { margin: 10px 10px 10px 0; }
+  .live-stage--search,
+  .live-stage--finance { background: radial-gradient(60% 42% at 50% 0%, rgb(255 238 205 / 62%), transparent 72%), radial-gradient(120% 80% at 82% 108%, #e2925c 0%, transparent 55%), radial-gradient(110% 90% at 12% 112%, #8a4a54 0%, transparent 60%), linear-gradient(180deg, #2c1f3e, #5c3a5e 42%, #a85a4d 74%, #dd9260); }
+  .live-stage--extract { background: radial-gradient(62% 44% at 50% 0%, rgb(255 232 210 / 50%), transparent 72%), radial-gradient(120% 90% at 15% 110%, #b3593f 0%, transparent 60%), linear-gradient(180deg, #1f2b3d, #4a3a5c 45%, #b06a4e 78%, #e0a068); }
+  :global(html[data-theme='dark']) .live-stage--search {
+    background:
+      radial-gradient(64% 46% at 50% 0%, rgb(239 117 78 / 16%), transparent 72%),
+      radial-gradient(112% 82% at 88% 110%, rgb(170 70 42 / 58%), transparent 58%),
+      radial-gradient(102% 82% at 8% 108%, rgb(86 49 77 / 72%), transparent 62%),
+      linear-gradient(180deg, #17131e, #292033 46%, #51303b 76%, #743b2d);
+  }
+  :global(html[data-theme='dark']) .live-stage--extract {
+    background:
+      radial-gradient(62% 44% at 50% 0%, rgb(239 117 78 / 13%), transparent 72%),
+      radial-gradient(116% 88% at 12% 112%, rgb(154 67 43 / 62%), transparent 60%),
+      radial-gradient(92% 74% at 92% 108%, rgb(77 56 86 / 58%), transparent 64%),
+      linear-gradient(180deg, #121923, #242334 46%, #4b3034 78%, #70412f);
+  }
+  :global(html[data-theme='dark']) .live-stage--finance {
+    background:
+      radial-gradient(64% 46% at 50% 0%, rgb(239 117 78 / 14%), transparent 72%),
+      radial-gradient(112% 84% at 86% 110%, rgb(161 79 43 / 60%), transparent 58%),
+      radial-gradient(104% 84% at 8% 110%, rgb(66 68 61 / 72%), transparent 62%),
+      linear-gradient(180deg, #171719, #272526 44%, #49352f 76%, #71442d);
+  }
+  .live-copy { display: flex; min-width: 0; flex-direction: column; justify-content: center; padding: 46px; }
+  .live-card__meta { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; color: var(--ink-faint); font-family: var(--font-mono); font-size: 10px; font-weight: 400; line-height: 16.2px; letter-spacing: .16em; text-transform: uppercase; }
+  .live-card__meta::before { width: 18px; height: 7px; flex: 0 0 auto; background: repeating-linear-gradient(90deg, var(--accent) 0 2px, transparent 2px 5px); content: ''; }
+  .live-copy h3 { max-width: none; margin: 0 0 14px; font-family: var(--font-heading); font-size: 32px; font-weight: 400; line-height: 35.2px; letter-spacing: -.015em; white-space: nowrap; }
+  .live-copy > p { max-width: 374px; margin: 0 0 14px; color: var(--ink-muted); font-size: 14.5px; line-height: 24.65px; }
+  .live-copy form { width: 100%; min-width: 0; margin-bottom: 12px; }
+  .live-control-row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 8px; }
+  .live-control-row--finance { grid-template-columns: minmax(80px, 1fr) 104px; }
+  .live-input-shell { position: relative; min-width: 0; }
+  .live-input-shell > svg { position: absolute; top: 50%; left: 12px; z-index: 1; color: var(--ink-faint); pointer-events: none; transform: translateY(-50%); }
+  .live-copy :is(input:not([type='radio']), select) { width: 100%; min-width: 0; min-height: 42px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); padding: 9px 11px; color: var(--ink); font-size: .72rem; outline: 0; }
+  .live-copy .live-input-shell input { padding-left: 36px; }
+  .live-copy :is(input:not([type='radio']), select):focus { border-color: rgb(217 69 26 / 62%); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .live-input-shell:focus-within > svg { color: var(--accent); }
+  .live-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+  .live-submit { display: inline-flex; min-height: 42px; width: fit-content; cursor: pointer; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); padding: 8px 16px; color: var(--ink); font-size: 13px; font-weight: 600; line-height: 20px; box-shadow: none; transition: border-color .18s ease, background-color .18s ease; }
+  .live-submit:hover { border-color: rgb(23 20 15 / 22%); background: var(--surface-muted); box-shadow: none; }
+  .live-submit:disabled { cursor: wait; opacity: .55; transform: none; }
+  .live-docs-link { display: inline-flex; min-height: 38px; align-items: center; gap: 6px; padding: 7px 2px; color: var(--ink-muted); font-size: 13px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+  .live-docs-link:hover { color: var(--accent); text-decoration-color: currentColor; }
+  .live-mode-tabs { display: flex; width: fit-content; max-width: 100%; flex-wrap: nowrap; gap: 0; margin-bottom: 10px; overflow-x: auto; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-muted); padding: 2px; scrollbar-width: none; }
+  .live-mode-tabs::-webkit-scrollbar { display: none; }
+  .live-mode-tabs button { display: inline-flex; min-height: 27px; flex: 0 0 auto; cursor: pointer; align-items: center; gap: 5px; border: 0; border-radius: 999px; background: transparent; padding: 4px 9px; color: var(--ink-muted); font-size: .68rem; font-weight: 500; }
+  .live-mode-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .live-mode-tabs button[aria-pressed='true'] svg :global(path) { stroke-width: 2.5; }
+  .live-format { display: inline-flex; justify-self: start; flex-wrap: nowrap; align-items: center; gap: 0; margin: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-muted); padding: 2px; }
+  .live-format label { position: relative; display: inline-flex; min-height: 25px; cursor: pointer; align-items: center; justify-content: center; border-radius: 999px; padding: 4px 8px; color: var(--ink-muted); font-size: .58rem; font-weight: 500; line-height: 1; }
+  :is(.live-mode-tabs, .live-format) { border-color: var(--line); background: var(--surface-muted); }
+  :is(.live-mode-tabs button, .live-format label) { color: var(--ink-muted); font-weight: 500; }
+  :is(.live-mode-tabs button[aria-pressed='true'], .live-format label:has(input:checked)) { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .live-format label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .live-format input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+  .live-result-format { position: absolute; top: 12px; right: 12px; z-index: 2; box-shadow: none; }
+  .live-result { display: flex; width: 100%; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; border: 1px solid rgb(23 20 15 / 13%); border-radius: 10px; background: rgb(253 252 250 / 62%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 34%); backdrop-filter: blur(16px) saturate(115%); -webkit-backdrop-filter: blur(16px) saturate(115%); }
+  .live-result__header { display: flex; min-height: 38px; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--code-line); background: rgb(231 226 216 / 78%); padding: 8px 11px; color: var(--ink-muted); font-family: var(--font-mono); font-size: .54rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+  .live-result__title { display: inline-flex; align-items: center; gap: 8px; }
+  .live-indicator { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 999px; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); animation: live-indicator-pulse 1.4s ease-in-out infinite; }
+  .live-result__header :is(button, a) { display: inline-flex; cursor: pointer; align-items: center; gap: 5px; border: 0; background: transparent; padding: 0; color: inherit; font: inherit; text-decoration: none; }
+  .live-result__body { position: relative; display: flex; min-height: 0; flex: 1; overflow: hidden; }
+  .live-result pre { min-height: 0; max-height: none; flex: 1; margin: 0; overflow: auto; border: 0 !important; border-radius: 0 !important; background: rgb(239 235 227 / 78%) !important; padding: 18px; font-size: .7rem; line-height: 1.58; box-shadow: none !important; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .live-result[data-state='error'] { border-color: rgb(217 69 26 / 42%); }
+  :global(html[data-theme='dark']) .live-result { border-color: rgb(246 243 238 / 14%); background: rgb(33 29 23 / 62%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%); }
+  :global(html[data-theme='dark']) .live-result__header { background: rgb(55 49 40 / 78%); }
+  :global(html[data-theme='dark']) .live-result pre { background: rgb(44 39 31 / 78%) !important; }
+
+  @media (max-width: 899px) {
+    .live-card,
+    .live-card--reverse { position: relative; top: auto; grid-template-columns: 1fr; height: auto; min-height: 0; margin-bottom: 20px; }
+    .live-copy { order: 1; }
+    .live-stage,
+    .live-card--reverse .live-stage { order: 2; height: 360px; min-height: 360px; margin: 0 10px 10px; }
+    .live-card-stack { padding-bottom: 8px; }
+  }
+  @media (max-width: 560px) {
+    .live-card { border-radius: 16px; }
+    .live-copy { padding: 34px 22px 28px; }
+    .live-stage,
+    .live-card--reverse .live-stage { height: 330px; min-height: 330px; padding: 14px; }
+    .live-copy h3 { white-space: normal; }
+    .live-mode-tabs button { gap: 4px; padding-inline: 7px; font-size: .64rem; }
+    .live-control-row--finance { grid-template-columns: minmax(80px, 1fr) 100px; }
+    .live-actions { flex-wrap: nowrap; gap: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .live-card,
+    .live-card--reverse { position: relative; top: auto; }
+    .live-submit { transition: none; }
+    .live-indicator { animation: none; }
+  }
+
+  @keyframes live-indicator-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .35; transform: scale(.72); }
+  }
+</style>

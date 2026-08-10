@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import {
   ExtractionError,
+  isCanonicalResultRequest,
   normalizeCountryCode,
   normalizeChoice,
   normalizeLanguageTag,
@@ -9,6 +10,7 @@ import {
   normalizeVideoCreator,
   runPublicVideoSearch,
   toExtractionError,
+  toPublicJsonExtractionResult,
   type OutputFormat,
   type VideoPlatform,
   type VideoSort,
@@ -20,11 +22,11 @@ function successHeaders(ttl: number, contentType: string): Headers {
   return new Headers({
     'Access-Control-Allow-Origin': '*',
     'Cache-Control': 'public, max-age=0, must-revalidate',
-    'Cache-Tag': 'extractor-api',
+    'Cache-Tag': 'webstractor-api',
     'Content-Type': contentType,
     'X-Content-Type-Options': 'nosniff',
     'X-Robots-Tag': 'noindex',
-    'X-Extractor-Cache-TTL': String(ttl),
+    'X-Webstractor-Cache-TTL': String(ttl),
   });
 }
 
@@ -90,7 +92,7 @@ export const GET: APIRoute = async ({ request, url }) => {
 
   const format = formatValue as OutputFormat;
   const clientKey = request.headers.get('cf-connecting-ip') || 'local-development';
-  const resultUrl = new URL('/api/videos', 'https://extractor.sh');
+  const resultUrl = new URL('/api/videos', 'https://webstractor.com');
   resultUrl.searchParams.set('q', normalizedQuery);
   if (limit !== undefined) resultUrl.searchParams.set('limit', String(limit));
   if (language !== 'en-US') resultUrl.searchParams.set('language', language);
@@ -115,7 +117,7 @@ export const GET: APIRoute = async ({ request, url }) => {
         headers: successHeaders(search.ttl, 'text/markdown; charset=utf-8'),
       });
     }
-    return new Response(JSON.stringify(search.result), {
+    return new Response(JSON.stringify(isCanonicalResultRequest(request) ? search.result : toPublicJsonExtractionResult(search.result)), {
       headers: successHeaders(search.ttl, 'application/json; charset=utf-8'),
     });
   } catch (error) {

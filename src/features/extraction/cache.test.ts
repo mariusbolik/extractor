@@ -1,23 +1,84 @@
 import { describe, expect, it } from 'vitest';
-import { apiCacheKey, cacheTtlForResponse } from './cache';
+import {
+  apiCacheKey,
+  cacheTtlForResponse,
+  canonicalResultResponse,
+  canonicalRouteRequest,
+  publicResultRepresentation,
+  readCanonicalResult,
+} from './cache';
+import type { PublicExtractionResult } from '@webstractor/core';
+
+const article: PublicExtractionResult = {
+  schemaVersion: 1,
+  type: 'article',
+  source: 'web',
+  id: null,
+  url: 'https://example.com/article',
+  title: 'Example article',
+  author: null,
+  publishedAt: null,
+  content: '# Example article\n\nReadable body.',
+  media: [],
+  attributes: {},
+};
 
 describe('apiCacheKey', () => {
   it('versions internal cache keys without changing the public request', () => {
     const request = new Request('https://extractor.test/api/extract?url=https%3A%2F%2Fexample.com&format=json');
     const key = apiCacheKey(request);
 
-    expect(new URL(key.url).searchParams.get('__extractor_cache')).toBe('2026-08-rendered-roots-v15');
-    expect(new URL(request.url).searchParams.has('__extractor_cache')).toBe(false);
+    expect(new URL(key.url).searchParams.get('__webstractor_cache')).toBe('2026-08-extract-content-json-v20');
+    expect(new URL(request.url).searchParams.has('__webstractor_cache')).toBe(false);
+  });
+
+  it('shares one canonical cache key across JSON and Markdown for every GET API', () => {
+    const requests = [
+      '/api/extract?url=https%3A%2F%2Fexample.com',
+      '/api/search?q=clean+web+data',
+      '/api/news?q=AI',
+      '/api/images?q=coral',
+      '/api/videos?q=workers',
+      '/api/places?q=Berlin',
+      '/api/finance?symbol=AAPL',
+      '/api/finance/search?q=Apple',
+      '/api/finance/movers?list=gainers',
+    ];
+    for (const path of requests) {
+      const separator = path.includes('?') ? '&' : '?';
+      const json = apiCacheKey(new Request(`https://extractor.test${path}${separator}format=json`));
+      const markdown = apiCacheKey(new Request(`https://extractor.test${path}${separator}format=markdown`));
+      expect(markdown.url, path).toBe(json.url);
+      expect(new URL(json.url).searchParams.has('format'), path).toBe(false);
+    }
+  });
+
+  it('renders both public representations from one validated canonical entity', async () => {
+    const stored = canonicalResultResponse(article, 3_600);
+    await expect(readCanonicalResult(stored.clone())).resolves.toEqual(article);
+
+    const extractionJson = publicResultRepresentation(article, '/api/extract', 'json');
+    expect(JSON.parse(extractionJson.text)).toMatchObject({ content: article.content });
+    const searchJson = publicResultRepresentation(article, '/api/search', 'json');
+    expect(JSON.parse(searchJson.text)).not.toHaveProperty('content');
+    expect(publicResultRepresentation(article, '/api/search', 'markdown')).toMatchObject({
+      text: article.content,
+      contentType: 'text/markdown; charset=utf-8',
+    });
+
+    const internal = canonicalRouteRequest(new Request('https://extractor.test/api/search?q=test&format=markdown'));
+    expect(new URL(internal.url).searchParams.get('format')).toBe('json');
+    expect(internal.headers.get('X-Webstractor-Canonical-Result')).toBe('1');
   });
 
   it('never caches error responses even when they accidentally carry a TTL', () => {
     const blocked = new Response(JSON.stringify({ error: { code: 'source_blocked' } }), {
       status: 502,
-      headers: { 'X-Extractor-Cache-TTL': '2592000' },
+      headers: { 'X-Webstractor-Cache-TTL': '2592000' },
     });
     const success = new Response('{}', {
       status: 200,
-      headers: { 'X-Extractor-Cache-TTL': '3600' },
+      headers: { 'X-Webstractor-Cache-TTL': '3600' },
     });
 
     expect(cacheTtlForResponse(blocked)).toBeNull();
@@ -30,12 +91,15 @@ describe('apiCacheKey', () => {
     const explicit = apiCacheKey(new Request('https://extractor.test/api/search?q=%20clean%20%20web%0Adata%20&format=json&limit=10'));
 
     expect(concise.url).toBe(explicit.url);
-    expect(new URL(concise.url).searchParams.get('__extractor_cache')).toBe('2026-08-search-context-v11');
+    expect(new URL(concise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-direct-safe-search-v17');
     const siteRestricted = apiCacheKey(new Request('https://extractor.test/api/search?q=clean+web+data&site=%20LinkedIn.com.%20&unknown=1'));
     expect(new URL(siteRestricted.url).searchParams.get('site')).toBe('linkedin.com');
     expect(new URL(siteRestricted.url).searchParams.has('unknown')).toBe(false);
     expect(siteRestricted.url).not.toBe(concise.url);
     expect(apiCacheKey(new Request('https://extractor.test/api/search?q=clean+web+data&site=')).url).not.toBe(concise.url);
+    const pdfOnly = apiCacheKey(new Request('https://extractor.test/api/search?q=clean+web+data&filetype=pdf'));
+    expect(new URL(pdfOnly.url).searchParams.get('filetype')).toBe('pdf');
+    expect(pdfOnly.url).not.toBe(concise.url);
   });
 
   it('canonicalizes and independently versions news search keys', () => {
@@ -43,19 +107,19 @@ describe('apiCacheKey', () => {
     const explicit = apiCacheKey(new Request('https://extractor.test/api/news?q=%20AI%20%20infrastructure%20&format=json&limit=10'));
 
     expect(concise.url).toBe(explicit.url);
-    expect(new URL(concise.url).searchParams.get('__extractor_cache')).toBe('2026-08-news-locales-timeframe-v3');
+    expect(new URL(concise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-hashed-id-v4');
   });
 
   it('canonicalizes image, video, and place searches with their own defaults', () => {
     const imageConcise = apiCacheKey(new Request('https://extractor.test/api/images?q=coral+reef'));
     const imageExplicit = apiCacheKey(new Request('https://extractor.test/api/images?q=%20coral%20%20reef%20&format=json&limit=10'));
     expect(imageConcise.url).toBe(imageExplicit.url);
-    expect(new URL(imageConcise.url).searchParams.get('__extractor_cache')).toBe('2026-08-image-filters-v2');
+    expect(new URL(imageConcise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-hashed-id-v3');
 
     const videoConcise = apiCacheKey(new Request('https://extractor.test/api/videos?q=cloudflare+workers'));
     const videoExplicit = apiCacheKey(new Request('https://extractor.test/api/videos?q=%20cloudflare%20%20workers%20&format=json&limit=10&language=en-US&country=us&platform=any&sort=relevance&junk=1'));
     expect(videoConcise.url).toBe(videoExplicit.url);
-    expect(new URL(videoConcise.url).searchParams.get('__extractor_cache')).toBe('2026-08-video-search-v7');
+    expect(new URL(videoConcise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-hashed-id-v8');
     expect(new URL(videoExplicit.url).searchParams.has('junk')).toBe(false);
     const youtubeVideo = apiCacheKey(new Request('https://extractor.test/api/videos?q=cloudflare+workers&platform=youtube'));
     expect(youtubeVideo.url).not.toBe(videoConcise.url);
@@ -69,13 +133,13 @@ describe('apiCacheKey', () => {
     const placeConcise = apiCacheKey(new Request('https://extractor.test/api/places?q=Brandenburg+Gate'));
     const placeExplicit = apiCacheKey(new Request('https://extractor.test/api/places?q=%20Brandenburg%20%20Gate%20&format=json&limit=5'));
     expect(placeConcise.url).toBe(placeExplicit.url);
-    expect(new URL(placeConcise.url).searchParams.get('__extractor_cache')).toBe('2026-08-place-filters-v3');
+    expect(new URL(placeConcise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-hashed-id-v4');
 
     const mapConcise = apiCacheKey(new Request('https://extractor.test/api/maps?q=coffee+Berlin'));
     const mapExplicit = apiCacheKey(new Request('https://extractor.test/api/maps?q=%20coffee%20%20Berlin%20&format=json&limit=5&language=en&type=any&ignored=1'));
     expect(mapConcise.url).toBe(mapExplicit.url);
     expect(new URL(mapConcise.url).pathname).toBe('/api/places');
-    expect(new URL(mapConcise.url).searchParams.get('__extractor_cache')).toBe('2026-08-place-filters-v3');
+    expect(new URL(mapConcise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-hashed-id-v4');
     expect(new URL(mapExplicit.url).searchParams.has('ignored')).toBe(false);
 
     const canonicalMapQuery = apiCacheKey(new Request('https://extractor.test/api/places?q=coffee+Berlin'));
@@ -107,7 +171,7 @@ describe('apiCacheKey', () => {
     const financeDefault = apiCacheKey(new Request('https://extractor.test/api/finance?symbol=aapl'));
     const financeExplicit = apiCacheKey(new Request('https://extractor.test/api/finance?symbol=AAPL&timeframe=1mo&format=json&unused=1'));
     expect(financeDefault.url).toBe(financeExplicit.url);
-    expect(new URL(financeDefault.url).searchParams.get('__extractor_cache')).toBe('2026-08-finance-quote-v2');
+    expect(new URL(financeDefault.url).searchParams.get('__webstractor_cache')).toBe('2026-08-content-free-json-v3');
 
     const financeEur = apiCacheKey(new Request('https://extractor.test/api/finance?symbol=aapl&quote=eur&unknown=1'));
     const financeEurExplicit = apiCacheKey(new Request('https://extractor.test/api/finance?symbol=AAPL&quote=EUR&timeframe=1mo&format=json'));
@@ -118,7 +182,7 @@ describe('apiCacheKey', () => {
     const stocksDefault = apiCacheKey(new Request('https://extractor.test/api/finance/search?q=Apple'));
     const stocksExplicit = apiCacheKey(new Request('https://extractor.test/api/finance/search?q=%20Apple%20&limit=10&instrument=equity&format=json&junk=1'));
     expect(stocksDefault.url).toBe(stocksExplicit.url);
-    expect(new URL(stocksDefault.url).searchParams.get('__extractor_cache')).toBe('2026-08-finance-search-v2');
+    expect(new URL(stocksDefault.url).searchParams.get('__webstractor_cache')).toBe('2026-08-hashed-id-v3');
     const crypto = apiCacheKey(new Request('https://extractor.test/api/finance/search?q=Apple&instrument=crypto'));
     expect(crypto.url).not.toBe(stocksDefault.url);
   });

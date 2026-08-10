@@ -12,7 +12,7 @@ export function getStaticPaths() {
 interface Props { alternative: AlternativePage }
 const { alternative } = Astro.props;
 const path = `/alternatives/${alternative.slug}/`;
-const title = `${alternative.provider} alternative for AI and RAG — extractor.sh`;
+const title = `${alternative.provider} alternative for AI and RAG — Webstractor`;
 const description = alternative.description;
 const buildDate = new Date().toISOString().slice(0, 10);
 const schema = {
@@ -21,11 +21,11 @@ const schema = {
   headline: `A simpler ${alternative.provider} alternative`,
   description,
   dateModified: buildDate,
-  author: { '@type': 'Organization', name: 'extractor.sh' },
-  publisher: { '@type': 'Organization', name: 'extractor.sh' },
+  author: { '@type': 'Organization', name: 'webstractor.com' },
+  publisher: { '@type': 'Organization', name: 'webstractor.com' },
   mainEntityOfPage: new URL(path, Astro.site).toString(),
   about: [
-    { '@type': 'SoftwareApplication', name: 'extractor.sh' },
+    { '@type': 'SoftwareApplication', name: 'webstractor.com' },
     { '@type': 'SoftwareApplication', name: alternative.provider },
   ],
   keywords: alternative.keywords.join(', '),
@@ -33,57 +33,83 @@ const schema = {
 ---
 
 <BaseLayout {title} {description} keywords={alternative.keywords} {path} pageType="article" {schema}>
-  <article>
-    <header class="pb-8">
-      <a class="mb-6 inline-flex items-center gap-2 font-mono text-[0.76rem] font-extrabold uppercase tracking-[0.12em]" href="/alternatives/"><Icon class="size-4" name="heroicons:arrow-left" /> All Alternatives</a>
-      <p class="mb-4 font-mono text-[0.8rem] font-extrabold uppercase tracking-[0.14em]">{alternative.provider} alternative for AI and RAG</p>
-      <h1 class="mb-6 max-w-[900px] font-heading text-[clamp(2.1rem,4.8vw,3.9rem)] font-normal leading-[1.02] tracking-[-0.045em]">A simpler {alternative.provider} alternative.</h1>
-      <p class="mb-0 max-w-[820px] text-[clamp(1.02rem,1.8vw,1.2rem)] leading-[1.65]">Looking for a {alternative.provider} alternative? extractor.sh provides focused GET endpoints for public-page extraction plus web, news, image, and place search. It returns AI-ready Markdown or provider-neutral schema-v1 JSON.</p>
+  <article class="alternative-shell">
+    <header class="alternative-header">
+      <a class="back-link" href="/alternatives/"><Icon class="size-4" name="heroicons:arrow-left" /> All comparisons</a>
+      <p>{alternative.provider} alternative for AI and RAG</p>
+      <h1>A simpler <em>{alternative.provider}</em> alternative.</h1>
+      <p class="alternative-deck">Looking for a {alternative.provider} alternative? webstractor.com provides focused GET endpoints for public-page extraction plus web, news, image, and place search. It returns AI-ready Markdown or provider-neutral schema-v1 JSON.</p>
     </header>
 
-    <section class="mt-8 border-2 border-black bg-white p-[clamp(24px,4vw,42px)] shadow-[8px_8px_0_#000] max-[660px]:shadow-[5px_5px_0_#000]" aria-labelledby="comparison-heading">
-      <p class="mb-4 font-mono text-[0.76rem] font-extrabold uppercase tracking-[0.13em]">{alternative.provider} vs. extractor.sh</p>
-      <h2 class="mb-5 font-heading text-[clamp(1.5rem,2.8vw,2.1rem)] font-normal leading-[1.06] tracking-[-0.04em]" id="comparison-heading">What is the difference?</h2>
-      <p class="mb-8 max-w-[820px] leading-[1.7]">{alternative.providerStrength} extractor.sh solves a narrower problem: extract a known public URL or run a focused search and receive content that is immediately useful to software and AI.</p>
+    <section class="comparison-panel" aria-labelledby="comparison-heading">
+      <div class="comparison-panel__intro"><div><p>{alternative.provider} vs. webstractor.com</p><h2 id="comparison-heading">What is the difference?</h2></div><p>{alternative.providerStrength} webstractor.com solves a narrower problem: extract a known public URL or run a focused search and receive content that is immediately useful to software and AI.</p></div>
 
-      <div class="grid gap-[2px] bg-black p-[2px] lg:grid-cols-2">
-        <section class="bg-black p-[clamp(22px,3vw,32px)] text-white" data-extractor-choice>
-          <h3 class="mb-5 font-heading text-[clamp(1.3rem,2.2vw,1.7rem)] font-normal leading-[1.08]">Choose extractor.sh when</h3>
-          <ul class="list-[square] space-y-3 pl-5 leading-[1.65]">
+      <div class="choice-grid">
+        <section data-extractor-choice>
+          <span>01</span><h3>Choose webstractor.com when</h3>
+          <ul>
             {alternative.chooseExtractor.map((item) => <li>{item}</li>)}
           </ul>
         </section>
-        <section class="bg-white p-[clamp(22px,3vw,32px)]" data-provider-choice>
-          <h3 class="mb-5 font-heading text-[clamp(1.3rem,2.2vw,1.7rem)] font-normal leading-[1.08]">Choose {alternative.provider} when</h3>
-          <ul class="list-[square] space-y-3 pl-5 leading-[1.65]">
+        <section data-provider-choice>
+          <span>02</span><h3>Choose {alternative.provider} when</h3>
+          <ul>
             {alternative.chooseProvider.map((item) => <li>{item}</li>)}
           </ul>
         </section>
       </div>
 
-      <h2 class="mt-10 mb-6 font-heading text-[clamp(1.4rem,2.5vw,1.85rem)] font-normal leading-[1.08] tracking-[-0.035em]" id="advantages-heading">Why is extractor.sh a strong {alternative.provider} alternative?</h2>
-      <div class="grid gap-6 sm:grid-cols-3">
-        <div class="border-t-2 border-black pt-4">
-          <h3 class="mb-2 font-heading text-[1.05rem] font-normal">Simple GET API</h3>
-          <p class="text-[0.9rem] leading-[1.6]">No SDK, POST body, job queue, or polling loop.</p>
+      <h2 class="advantages-title" id="advantages-heading">Why is webstractor.com a strong {alternative.provider} alternative?</h2>
+      <div class="advantages-grid">
+        <div><span>01</span><h3>Simple GET API</h3>
+          <p>No SDK, POST body, job queue, or polling loop.</p>
         </div>
-        <div class="border-t-2 border-black pt-4">
-          <h3 class="mb-2 font-heading text-[1.05rem] font-normal">AI-ready output</h3>
-          <p class="text-[0.9rem] leading-[1.6]">Raw Markdown or consistent, typed JSON across supported sources.</p>
+        <div><span>02</span><h3>AI-ready output</h3>
+          <p>Raw Markdown or consistent, typed JSON across supported sources.</p>
         </div>
-        <div class="border-t-2 border-black pt-4">
-          <h3 class="mb-2 font-heading text-[1.05rem] font-normal">Cache-first</h3>
-          <p class="text-[0.9rem] leading-[1.6]">Successful responses are cached at the edge. Cache hits are not billed.</p>
+        <div><span>03</span><h3>Cache-first</h3>
+          <p>Successful responses are cached at the edge. Cache hits are not billed.</p>
         </div>
       </div>
     </section>
 
-    <section class="mt-8 flex flex-wrap items-center justify-between gap-6 border-2 border-black bg-white p-[clamp(22px,3vw,32px)]">
+    <section class="alternative-cta">
       <div>
-        <p class="mb-2 font-mono text-[0.74rem] font-extrabold uppercase tracking-[0.12em]">Try this {alternative.provider} alternative</p>
-        <h2 class="font-heading text-[clamp(1.3rem,2.3vw,1.7rem)] font-normal leading-[1.08]">Start with a public URL. No account needed.</h2>
+        <p>Try this {alternative.provider} alternative</p>
+        <h2>Start with a public URL. No account needed.</h2>
       </div>
-      <a class="inline-flex items-center gap-3 border-[2px_5px_5px_2px] border-black bg-white px-5 py-3 font-extrabold no-underline hover:translate-x-[2px] hover:translate-y-[2px] hover:border-[4px_3px_3px_4px]" href="/">Try extractor.sh <Icon class="size-5" name="heroicons:arrow-right" /></a>
+      <a href="/">Try webstractor.com <Icon class="size-4" name="heroicons:arrow-up-right" /></a>
     </section>
   </article>
 </BaseLayout>
+
+<style>
+  .alternative-shell { max-width: 1040px; margin: 0 auto; }
+  .alternative-header { max-width: 900px; padding: 10px 0 clamp(58px, 8vw, 90px); }
+  .back-link { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 42px; color: var(--ink-faint); font-family: var(--font-mono); font-size: .63rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; }
+  .alternative-header > p:not(.alternative-deck), .comparison-panel__intro > div p, .alternative-cta p { color: var(--accent); font-family: var(--font-mono); font-size: .66rem; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; }
+  .alternative-header h1 { max-width: 780px; margin: 18px 0 26px; font-family: var(--font-heading); font-size: clamp(3.5rem, 7vw, 6.2rem); font-weight: 400; line-height: .92; letter-spacing: -.052em; text-wrap: balance; }
+  .alternative-header h1 em { color: var(--accent); font-weight: 400; }
+  .alternative-deck { max-width: 730px; color: var(--ink-muted); font-size: 1.08rem; line-height: 1.72; }
+  .comparison-panel { padding: clamp(28px, 5vw, 54px); border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-md); }
+  .comparison-panel__intro { display: grid; grid-template-columns: .7fr 1.3fr; gap: clamp(28px, 6vw, 76px); padding-bottom: 42px; }
+  .comparison-panel__intro h2, .advantages-title, .alternative-cta h2 { margin: 13px 0 0; font-family: var(--font-heading); font-size: clamp(2rem, 4vw, 3rem); font-weight: 400; line-height: 1; letter-spacing: -.035em; }
+  .comparison-panel__intro > p { margin: 0; color: var(--ink-muted); line-height: 1.72; }
+  .choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .choice-grid section { position: relative; padding: clamp(28px, 4vw, 42px); border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: var(--shadow-sm); }
+  .choice-grid section[data-extractor-choice] { background: var(--surface-muted); color: var(--ink); }
+  .choice-grid section > span, .advantages-grid span { color: var(--ink-faint); font-family: var(--font-mono); font-size: .61rem; }
+  .choice-grid h3 { max-width: 14ch; margin: 26px 0 24px; font-family: var(--font-heading); font-size: clamp(1.65rem, 3vw, 2.2rem); font-weight: 400; line-height: 1; }
+  .choice-grid ul { margin: 0; padding: 0; list-style: none; }
+  .choice-grid li { position: relative; padding: 12px 0 12px 20px; border-top: 1px solid var(--line); font-size: .92rem; line-height: 1.55; }
+  .choice-grid li::before { position: absolute; left: 0; color: var(--accent); content: '↳'; }
+  .advantages-title { max-width: 700px; margin: 54px 0 28px; }
+  .advantages-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; overflow: hidden; border-block: 1px solid var(--line); background: var(--line); }
+  .advantages-grid > div { padding: 26px; background: var(--surface); }
+  .advantages-grid h3 { margin: 20px 0 8px; font-family: var(--font-heading); font-size: 1.35rem; font-weight: 400; }
+  .advantages-grid p { margin: 0; color: var(--ink-muted); font-size: .88rem; line-height: 1.62; }
+  .alternative-cta { display: flex; align-items: center; justify-content: space-between; gap: 30px; margin-top: 22px; padding: clamp(28px, 4vw, 42px); border-radius: 18px; background: var(--ink); box-shadow: var(--shadow-lg); color: var(--paper); }
+  .alternative-cta h2 { max-width: 16ch; font-size: clamp(1.8rem, 3.4vw, 2.65rem); }
+  .alternative-cta > a { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 999px; background: var(--paper); color: #17140f; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  @media (max-width: 700px) { .comparison-panel__intro, .choice-grid, .advantages-grid { grid-template-columns: 1fr; } .alternative-header h1 { font-size: clamp(3.1rem, 15vw, 4.7rem); } .alternative-cta { align-items: flex-start; flex-direction: column; } }
+</style>

@@ -5,6 +5,7 @@ import { escapeMarkdown } from './markdown';
 import { normalizeChoice } from './options';
 import { normalizeSearchQuery } from './search';
 import type { ExtractedItem, ExtractionResult, ImageOrientation, ImageSearchDependencies, ImageUsage } from './types';
+import { stableSearchId } from './identity';
 
 const MAX_RESULTS = 20;
 const IMAGE_USAGES = ['all', 'commercial', 'modify', 'commercial-and-modify'] as const;
@@ -273,6 +274,7 @@ function parseWikimedia(body: string): ExtractedItem[] {
 }
 
 function resultFeed(
+  id: string,
   query: string,
   resultUrl: string,
   items: ExtractedItem[],
@@ -284,7 +286,7 @@ function resultFeed(
   return {
     type: 'feed',
     source: 'image-search',
-    id: query,
+    id,
     url: resultUrl,
     title,
     author: null,
@@ -331,7 +333,10 @@ export async function searchImages(
   const usage = normalizeChoice(dependencies.usage, IMAGE_USAGES, 'all', 'Usage');
   const orientation = normalizeChoice(dependencies.orientation, IMAGE_ORIENTATIONS, 'any', 'Orientation');
   const resultUrl = publicHttpUrl(dependencies.resultUrl)
-    ?? `https://extractor.sh/api/images?q=${encodeURIComponent(query)}`;
+    ?? `https://webstractor.com/api/images?q=${encodeURIComponent(query)}`;
+  const id = await stableSearchId('image-search', {
+    query: query.toLocaleLowerCase('en-US'), limit, usage, orientation,
+  });
   let primaryWasValid = false;
 
   try {
@@ -345,7 +350,7 @@ export async function searchImages(
     }
     const items = parseOpenverse(response.body).filter((item) => matchesFilters(item, usage, orientation)).slice(0, limit);
     primaryWasValid = true;
-    if (items.length > 0) return resultFeed(query, resultUrl, items, 'image-search-openverse', usage, orientation);
+    if (items.length > 0) return resultFeed(id, query, resultUrl, items, 'image-search-openverse', usage, orientation);
   } catch {
     // A second independent, public image catalog provides a cheap fallback.
   }
@@ -360,6 +365,7 @@ export async function searchImages(
       throw new ExtractionError('upstream_error', 'Image search returned an unexpected response.', 502);
     }
     return resultFeed(
+      id,
       query,
       resultUrl,
       parseWikimedia(response.body).filter((item) => matchesFilters(item, usage, orientation)).slice(0, limit),
@@ -369,7 +375,7 @@ export async function searchImages(
     );
   } catch {
     if (primaryWasValid) {
-      return resultFeed(query, resultUrl, [], 'image-search-openverse', usage, orientation);
+      return resultFeed(id, query, resultUrl, [], 'image-search-openverse', usage, orientation);
     }
     throw new ExtractionError('upstream_error', 'Image search is temporarily unavailable.', 502);
   }

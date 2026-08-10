@@ -2,8 +2,8 @@
 import DocsLayout from '../../layouts/DocsLayout.astro';
 
 export const prerender = true;
-const title = 'JSON response schema — extractor.sh docs';
-const description = 'The versioned extractor.sh JSON entity schema, including common fields, semantic types, product prices, media, attributes, and collection items.';
+const title = 'JSON response schema — Webstractor docs';
+const description = 'The versioned webstractor.com JSON entity schema, including common fields, semantic types, product prices, media, attributes, and collection items.';
 ---
 
 <DocsLayout {title} {description} path="/docs/schema/">
@@ -19,12 +19,12 @@ const description = 'The versioned extractor.sh JSON entity schema, including co
         <tr><td><code>schemaVersion</code></td><td><code>1</code></td><td>The response contract version.</td></tr>
         <tr><td><code>type</code></td><td>enum</td><td><code>document</code>, <code>article</code>, <code>product</code>, <code>post</code>, <code>profile</code>, <code>video</code>, <code>audio</code>, or <code>feed</code>.</td></tr>
         <tr><td><code>source</code></td><td>enum</td><td>The recognized platform, <code>web</code>, or a provider-neutral capability such as <code>web-search</code>, <code>image-search</code>, <code>video-search</code>, <code>place-search</code>, or <code>finance</code>.</td></tr>
-        <tr><td><code>id</code></td><td>string or null</td><td>A stable source identifier when one is available.</td></tr>
+        <tr><td><code>id</code></td><td>string or null</td><td>A stable source identifier when available. Search feeds use an opaque SHA-256 identity derived from the normalized query and effective controls.</td></tr>
         <tr><td><code>url</code></td><td>URL</td><td>The canonical or submitted public URL.</td></tr>
         <tr><td><code>title</code></td><td>string or null</td><td>The entity title or display label.</td></tr>
         <tr><td><code>author</code></td><td>string or null</td><td>The public author, publisher, or creator name.</td></tr>
         <tr><td><code>publishedAt</code></td><td>ISO date or null</td><td>The publication timestamp when the source exposes one.</td></tr>
-        <tr><td><code>content</code></td><td>string</td><td>The primary content represented as Markdown.</td></tr>
+        <tr><td><code>content</code></td><td>string</td><td>Extracted Markdown on <code>/api/extract</code> JSON responses. Discovery and finance JSON omit it.</td></tr>
         <tr><td><code>media</code></td><td>array</td><td>Typed public image, video, or audio references.</td></tr>
         <tr><td><code>attributes</code></td><td>object</td><td>Fields specific to the selected entity type.</td></tr>
       </tbody>
@@ -41,7 +41,7 @@ const description = 'The versioned extractor.sh JSON entity schema, including co
   "title": "Example product",
   "author": null,
   "publishedAt": null,
-  "content": "# Example product\\n\\nPublic product details.",
+  "content": "# Example product\n\nReadable product details.",
   "media": [],
   "attributes": {
     "price": 1999,
@@ -58,13 +58,13 @@ const description = 'The versioned extractor.sh JSON entity schema, including co
   <p>Each history point contains an ISO <code>timestamp</code> and available <code>open</code>, <code>high</code>, <code>low</code>, <code>close</code>, <code>adjustedClose</code>, and integer <code>volume</code> values. Market prices are decimal quote values; the integer minor-unit rule applies only to product prices.</p>
 
   <h2>Webpage and image attributes</h2>
-  <p>Generic webpage documents and articles can expose <code>language</code>, <code>modifiedAt</code>, and computed <code>wordCount</code>. Image-search documents can expose <code>creatorUrl</code>, <code>fileType</code>, <code>tags</code>, and computed <code>orientation</code> in addition to dimensions and license metadata.</p>
+  <p>Generic webpage documents and articles can expose <code>language</code>, <code>modifiedAt</code>, and computed <code>wordCount</code>. Articles can additionally expose license name and URL when the public source provides them. Image-search documents can expose <code>creatorUrl</code>, <code>fileType</code>, <code>tags</code>, and computed <code>orientation</code> in addition to dimensions and license metadata.</p>
 
   <h2>Post attributes</h2>
   <p>Posts can expose <code>handle</code>, <code>authorImageUrl</code>, <code>language</code>, <code>verified</code>, <code>edited</code>, <code>sensitive</code>, reply and quoted-post URLs, <code>coauthors</code>, <code>locationName</code>, <code>sponsored</code>, <code>contentWarning</code>, <code>mediaType</code>, <code>durationSeconds</code>, <code>hashtags</code>, and available non-negative engagement counts such as likes, replies, reposts, shares, quotes, and views.</p>
 
   <h2>Feeds and profiles</h2>
-  <p><code>feed</code> and <code>profile</code> responses include an <code>items</code> array. Each item uses the same entity shape and can be an article, product, post, video, or another supported type. Other response types omit <code>items</code>.</p>
+  <p><code>feed</code> and <code>profile</code> responses include an <code>items</code> array. On <code>/api/extract</code>, the root entity and nested items include <code>content</code>. Discovery and finance endpoints keep their root entities and items content-free. Other response types omit <code>items</code>.</p>
   <p>Profiles can expose <code>verified</code>, <code>pronouns</code>, follower, following, post, and total-like counts when the public page provides them.</p>
   <p>Web search returns a <code>feed</code> whose ordered <code>document</code> items contain result titles, URLs, and snippets. Item order represents relevance rank.</p>
   <p>News search returns a <code>google-news</code> <code>feed</code> whose <code>article</code> items can include publishers, publication dates, summaries, and public links.</p>
@@ -75,21 +75,21 @@ const description = 'The versioned extractor.sh JSON entity schema, including co
   "schemaVersion": 1,
   "type": "feed",
   "source": "google-news",
-  "id": null,
+  "id": "news-search:sha256:…",
   "url": "https://news.google.com/search?q=Cloudflare",
   "title": "Google News: Cloudflare",
   "author": null,
   "publishedAt": null,
-  "content": "# Google News: Cloudflare",
   "media": [],
   "attributes": { "feedType": "search", "query": "Cloudflare" },
   "items": [
-    { "type": "article", "source": "google-news", "id": "…", "url": "https://…", "title": "…", "author": "…", "publishedAt": "2026-08-01T10:00:00.000Z", "content": "…", "media": [], "attributes": {} }
+    { "type": "article", "source": "google-news", "id": "…", "url": "https://…", "title": "…", "author": "…", "publishedAt": "2026-08-01T10:00:00.000Z", "media": [], "attributes": {} }
   ]
 }`}</code></pre>
 
   <h2>Nulls and omitted fields</h2>
   <p>Shared nullable fields are always present and use <code>null</code> when the source does not provide a value. Optional type-specific details inside <code>attributes</code> and optional media details are omitted when unavailable.</p>
+  <p><code>/api/extract?format=json</code> includes readable Markdown in <code>content</code>. Search, news, image, video, place, and finance JSON remain content-free; their Markdown formats provide readable summaries or snippets.</p>
 
   <h2>Machine-readable definitions</h2>
   <ul>

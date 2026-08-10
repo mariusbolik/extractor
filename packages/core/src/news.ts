@@ -4,6 +4,7 @@ import { escapeMarkdown } from './markdown';
 import { normalizeChoice, normalizeCountryCode, normalizeLanguageTag } from './options';
 import { normalizeSearchQuery } from './search';
 import type { ExtractedItem, ExtractionDependencies, ExtractionResult, NewsTimeframe } from './types';
+import { stableSearchId } from './identity';
 
 const DEFAULT_NEWS_RESULTS = 10;
 const MAX_NEWS_RESULTS = 50;
@@ -16,7 +17,7 @@ const TIMEFRAME_MILLISECONDS: Record<Exclude<NewsTimeframe, 'any'>, number> = {
 };
 
 export interface NewsDependencies extends ExtractionDependencies {
-  /** Public extractor.sh URL represented by the returned feed. */
+  /** Public webstractor.com URL represented by the returned feed. */
   resultUrl?: string;
   /** Maximum number of current article entities to return. */
   limit?: number;
@@ -46,7 +47,7 @@ function publicResultUrl(value: string | undefined, query: string, limit: number
       // Fall through to the stable public endpoint below.
     }
   }
-  const url = new URL('/api/news', 'https://extractor.sh');
+  const url = new URL('/api/news', 'https://webstractor.com');
   url.searchParams.set('q', query);
   url.searchParams.set('limit', String(limit));
   return url.toString();
@@ -67,7 +68,7 @@ function newsMarkdown(query: string, items: ExtractedItem[]): string {
  * Search current public news through the existing Google News adapter.
  *
  * This wrapper turns a plain query into the ordinary public News search URL,
- * then reshapes the adapter output around extractor.sh's stable `/api/news`
+ * then reshapes the adapter output around webstractor.com's stable `/api/news`
  * request. The adapter retains its cost order: RSS first, ordinary HTML second,
  * and an optional host-provided browser only after both cheap requests fail.
  */
@@ -97,10 +98,17 @@ export async function searchNews(
     })
     .slice(0, limit);
   const title = `News results for ${query}`;
+  const id = await stableSearchId('news-search', {
+    query: query.toLocaleLowerCase('en-US'),
+    limit,
+    language: language.toLowerCase(),
+    country: country.toLowerCase(),
+    timeframe,
+  });
 
   return {
     ...extracted,
-    id: query,
+    id,
     url: publicResultUrl(dependencies.resultUrl, query, limit),
     title,
     publishedAt: items[0]?.publishedAt ?? null,

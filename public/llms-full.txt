@@ -1,16 +1,16 @@
-# extractor.sh agent documentation
+# webstractor.com agent documentation
 
-> extractor.sh searches webpages, current news, openly licensed images, public videos, places, and market data, then converts known public URLs into reusable Markdown or normalized JSON through cacheable HTTP GET endpoints.
+> webstractor.com searches webpages and PDF sources, then converts known public URLs or bounded PDF uploads into reusable Markdown or normalized JSON.
 
-Base URL: `https://extractor.sh`
+Base URL: `https://webstractor.com`
 
-No account is required for 10 successful uncached operations per IP each UTC day. New accounts receive a one-time welcome bonus of 1,000 non-expiring credits. Signed-in homepage and platform-playground requests use the account balance automatically. External integrations use that same balance with `Authorization: Bearer ext_live_…`. One credit is committed only when a cache miss succeeds. Cache hits and errors are free. Do not put credentials, cookies, private URLs, or non-public data in request parameters.
+No account is required for 10 successful uncached operations per IP each UTC day. New accounts receive a one-time welcome bonus of 1,000 non-expiring credits. Signed-in homepage and platform-playground requests use the account balance automatically. External integrations use that same balance with `Authorization: Bearer ext_live_…`. One credit is committed only when a cache miss succeeds. Cache hits and errors are free. JSON and Markdown requests with the same effective inputs share one canonical cached result, including across HTTP and MCP, so switching representation does not contact the source or consume another credit. Do not put credentials, cookies, private URLs, or non-public data in request parameters.
 
 ## Hosted MCP server
 
 Connect an MCP-compatible client to the stateless Streamable HTTP endpoint:
 
-`https://extractor.sh/mcp`
+`https://webstractor.com/mcp`
 
 The server exposes nine read-only tools: `extract_public_url`, `search_web`, `search_news`, `search_images`, `search_videos`, `search_places`, `search_stocks`, `get_market_movers`, and `get_market_data`. MCP and GET requests share their corresponding cache entries, anonymous allowance, prepaid metering, and rate limits. MCP clients may forward the optional Bearer key. `search_web` can restrict discovery to one hostname. `search_videos` accepts an exact creator constraint. `search_places` handles addresses, businesses, landmarks, and local categories with optional coordinate bias. `search_stocks` keeps its stable name while resolving equity or crypto asset names into market symbols. `get_market_movers` returns daily gainers, losers, or most-active equities. `get_market_data` accepts an optional quote currency, returns the public schema-v1 entity as structured content, and links a bundled line-chart resource for MCP Apps-capable chats. Other clients receive the same ordinary JSON or Markdown fallback, and the chart does not make a separate market-data request.
 
@@ -27,10 +27,19 @@ Query parameters:
 Example Markdown request:
 
 ```sh
-curl --get 'https://extractor.sh/api/extract' \
+curl --get 'https://webstractor.com/api/extract' \
   --data-urlencode 'url=https://example.com/article' \
   --data-urlencode 'format=markdown'
 ```
+
+Remote PDF URLs use the same GET request. To upload a local PDF of up to 5 MB and 100 pages, send multipart form data. Uploads are parsed in memory, never stored, and never edge-cached:
+
+```sh
+curl 'https://webstractor.com/api/extract?format=markdown' \
+  --form 'file=@report.pdf;type=application/pdf'
+```
+
+Image-only PDFs require OCR and are not supported. JSON returns PDF metadata without readable text; request Markdown for the extracted text.
 
 ## Search endpoint
 
@@ -42,9 +51,10 @@ curl --get 'https://extractor.sh/api/extract' \
 - `language` — Optional canonical BCP 47 tag. Default: `en-US`.
 - `country` — Optional two-letter country. Default: `US`.
 - `site` — Optional hostname restriction such as `linkedin.com`; omit the scheme and path.
+- `filetype` — Optional `any` (default) or `pdf`; PDF mode returns only direct PDF document URLs.
 
 ```sh
-curl --get 'https://extractor.sh/api/search' \
+curl --get 'https://webstractor.com/api/search' \
   --data-urlencode 'q=Cloudflare Workers documentation' \
   --data-urlencode 'format=json'
 ```
@@ -62,7 +72,7 @@ Search JSON is a schema-v1 `web-search` feed. Its ordered `document` items conta
 - `timeframe` — Optional `any`, `1h`, `1d`, `7d`, or `30d`.
 
 ```sh
-curl --get 'https://extractor.sh/api/news' \
+curl --get 'https://webstractor.com/api/news' \
   --data-urlencode 'q=AI infrastructure' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'format=json'
@@ -139,7 +149,7 @@ Market movers returns one already-ranked daily equity list with available price,
 Example JSON extraction request:
 
 ```sh
-curl --get 'https://extractor.sh/api/extract' \
+curl --get 'https://webstractor.com/api/extract' \
   --data-urlencode 'url=https://example.com/article' \
   --data-urlencode 'format=json'
 ```
@@ -151,23 +161,23 @@ Successful JSON responses contain:
 - `schemaVersion` — Currently `1`.
 - `type` — One of `document`, `article`, `product`, `post`, `profile`, `video`, `audio`, or `feed`.
 - `source` — A recognized platform or provider-neutral capability such as `web`, `web-search`, `image-search`, `video-search`, `place-search`, or `finance`.
-- `id` — Stable source identifier when available, otherwise `null`.
+- `id` — Stable source identifier when available, otherwise `null`. Search feeds use an opaque SHA-256 identity derived from the normalized query and effective controls.
 - `url` — Canonical source URL.
 - `title` — Extracted title or `null`.
 - `author` — Extracted author or `null`.
 - `publishedAt` — ISO timestamp when available, otherwise `null`.
-- `content` — Clean Markdown content.
+- `content` — Extracted Markdown on `/api/extract` JSON responses. Discovery and finance JSON omit this field.
 - `media` — Public image, video, or audio references.
 - `attributes` — Fields specific to the semantic entity type.
 - `items` — Present for feed and profile responses; omitted for individual entities.
 
-Each item follows the same entity shape. Product and variant `price` fields are non-negative integers in the currency's minor unit; for example, `1999` with `EUR` means €19.99. Use `priceDisplay` for presentation. Products and variants can expose SKU, GTIN, seller, category, specifications, stock state, variants, and multiple images when present. Shared nullable fields are present with `null`, while unavailable optional attributes are omitted.
+Items follow the same endpoint-specific entity shape: `/api/extract` includes Markdown `content` on the root entity and nested items, while discovery and finance JSON remain content-free. Product and variant `price` fields are non-negative integers in the currency's minor unit; for example, `1999` with `EUR` means €19.99. Use `priceDisplay` for presentation. Products and variants can expose SKU, GTIN, seller, category, specifications, stock state, variants, and multiple images when present. Shared nullable fields are present with `null`, while unavailable optional attributes are omitted. Select `format=markdown` when you want the readable body, summary, snippets, or feed text without JSON metadata.
 
 Software products can additionally include `softwareVersion`, `operatingSystem`, `contentRating`, and `developerUrl` attributes.
 
 Finance documents can include `tickerSymbol`, exchange, effective `currency`, `listingCurrency`, `quoteCurrency`, `exchangeRate`, `exchangeRateTimestamp`, quote fields, `marketState`, `historyTimeframe`, `historyInterval`, bounded `history`, and dividend or split `events`. Finance search feeds contain equity or crypto documents with the available exchange, listing currency, sector, and industry fields. Generic webpages can include `language`, `modifiedAt`, and `wordCount`; video feeds expose effective `videoPlatform` and `videoSort`, while video items can expose `publishedAtDisplay`; images, products, variants, posts, places, and feeds expose the additional optional fields documented by the JSON Schema.
 
-Machine-readable JSON Schema: `https://extractor.sh/schemas/extraction-v1.json`
+Machine-readable JSON Schema: `https://webstractor.com/schemas/extraction-v1.json`
 
 ## Markdown response
 
@@ -179,7 +189,7 @@ The public website pages also support HTTP content negotiation. Send `Accept: te
 
 ### Web
 
-Public HTTP and HTTPS articles, documentation, blogs, and other content pages. Submit the ordinary public page URL; extractor.sh handles supported pages automatically and returns a consistent response shape.
+Public HTTP and HTTPS articles, documentation, blogs, and other content pages. Submit the ordinary public page URL; webstractor.com handles supported pages automatically and returns a consistent response shape.
 
 ### Amazon
 
@@ -231,13 +241,25 @@ Public Reddit post pages, subreddit and community pages, and public user profile
 
 Example: `https://www.reddit.com/r/CloudFlare/`
 
+### WeChat Official Accounts
+
+Exact public Official Account article URLs return one article with the exposed title, account name, publication time, body, code blocks, and inline image references when available. Account pages, search, albums, drafts, comments, media downloads, private content, and articles requiring verification or authentication are unsupported.
+
+Examples: `https://mp.weixin.qq.com/s/oBz-oik0i9YM2Uia_aadjw` and `https://mp.weixin.qq.com/s?__biz=EXAMPLE&mid=123&idx=1&sn=EXAMPLE`
+
+### Wikipedia
+
+Public article URLs on language Wikipedia sites return one article with the canonical title, visible article content, available revision time, and license information. Submit the normal `/wiki/...` article URL. Search results, edit and history views, special pages, talk pages, account pages, and non-public content are unsupported.
+
+Example: `https://en.wikipedia.org/wiki/Alan_Turing`
+
 ### Shopify
 
 Public Shopify product pages return one product entity. Public storefront and collection pages return a feed with up to 50 product entities. Submit the ordinary public storefront page. Protected or unavailable storefront data may produce an incomplete result or an error.
 
 Example: `https://store.example/products/black-shirt`
 
-### [WooCommerce](https://extractor.sh/woocommerce/)
+### [WooCommerce](https://webstractor.com/woocommerce/)
 
 Public WooCommerce product pages return one product entity. Supported shop, product-search, storefront, and product-category pages return feeds with up to 50 product entities. Results can include integer minor-unit prices, availability, ratings, categories, brands, attributes, and images.
 
@@ -271,7 +293,7 @@ Example: `https://vimeo.com/286898202`
 
 Public `x.com` and legacy `twitter.com` status URLs. Private, deleted, and age-gated posts are unsupported.
 
-### [Yahoo Finance](https://extractor.sh/yahoo-finance/)
+### [Yahoo Finance](https://webstractor.com/yahoo-finance/)
 
 The finance API provides company-name stock search, configurable bounded history, and optional requested quote currencies. Ordinary quote and price-history URLs submitted to extraction retain a one-month daily-history default and native listing currency. Market values may be delayed or unavailable.
 
@@ -306,23 +328,23 @@ When a source blocks extraction or returns an upstream failure, the error messag
 
 ## Discovery
 
-- OpenAPI: `https://extractor.sh/openapi.json`
-- JSON Schema: `https://extractor.sh/schemas/extraction-v1.json`
-- API catalog: `https://extractor.sh/.well-known/api-catalog`
-- llms.txt: `https://extractor.sh/llms.txt`
-- Developer docs: `https://extractor.sh/docs/`
-- Web search docs: `https://extractor.sh/docs/search/`
-- News search docs: `https://extractor.sh/docs/news/`
-- Image search docs: `https://extractor.sh/docs/images/`
-- Places docs: `https://extractor.sh/docs/places/`
-- Authentication: `https://extractor.sh/auth.md`
-- Agent Skills index: `https://extractor.sh/.well-known/agent-skills/index.json`
-- Hosted MCP server: `https://extractor.sh/mcp`
-- MCP Server Card: `https://extractor.sh/.well-known/mcp/server-card.json`
-- Limitations: `https://extractor.sh/docs/limitations/`
-- Sitemap: `https://extractor.sh/sitemap.xml`
-- Alternatives: `https://extractor.sh/alternatives/`
-- Blog: `https://extractor.sh/blog/`
+- OpenAPI: `https://webstractor.com/openapi.json`
+- JSON Schema: `https://webstractor.com/schemas/extraction-v1.json`
+- API catalog: `https://webstractor.com/.well-known/api-catalog`
+- llms.txt: `https://webstractor.com/llms.txt`
+- Developer docs: `https://webstractor.com/docs/`
+- Web search docs: `https://webstractor.com/docs/search/`
+- News search docs: `https://webstractor.com/docs/news/`
+- Image search docs: `https://webstractor.com/docs/images/`
+- Places docs: `https://webstractor.com/docs/places/`
+- Authentication: `https://webstractor.com/auth.md`
+- Agent Skills index: `https://webstractor.com/.well-known/agent-skills/index.json`
+- Hosted MCP server: `https://webstractor.com/mcp`
+- MCP Server Card: `https://webstractor.com/.well-known/mcp/server-card.json`
+- Limitations: `https://webstractor.com/docs/limitations/`
+- Sitemap: `https://webstractor.com/sitemap.xml`
+- Alternatives: `https://webstractor.com/alternatives/`
+- Blog: `https://webstractor.com/blog/`
 
 ## Pricing
 

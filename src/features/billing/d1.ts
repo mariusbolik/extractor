@@ -82,7 +82,7 @@ export async function createApiKey(db: D1Database, userId: string, name: string)
   await ensureAccount(db, userId);
   const existing = await db.prepare('SELECT COUNT(*) AS count FROM api_keys WHERE hanko_user_id = ? AND revoked_at IS NULL')
     .bind(userId).first<{ count: number }>();
-  if ((existing?.count ?? 0) >= MAX_ACTIVE_API_KEYS) throw new Error('You can have at most two active API keys.');
+  if ((existing?.count ?? 0) >= MAX_ACTIVE_API_KEYS) throw new Error(`You can have at most ${MAX_ACTIVE_API_KEYS} active API keys.`);
   const apiKey = generateApiKey();
   const keyHash = await hashApiKey(apiKey);
   const keyHint = `${apiKey.slice(0, 13)}…${apiKey.slice(-4)}`;

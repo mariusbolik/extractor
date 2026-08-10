@@ -4,7 +4,7 @@ import {
   toPublicExtractionResult,
   type NewsDependencies,
   type PublicExtractionResult,
-} from '@extractor/core';
+} from '@webstractor/core';
 import { renderPageHtml } from './browser';
 
 type NewsRuntime = Pick<Env, 'BROWSER_RATE_LIMITER' | 'EXTRACT_RATE_LIMITER'> & {

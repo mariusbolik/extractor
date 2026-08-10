@@ -4,12 +4,12 @@ import { Icon } from 'astro-icon/components';
 
 <section class="mb-12 border-2 border-black bg-white shadow-[10px_10px_0_#000] max-[660px]:shadow-[6px_6px_0_#000]" aria-label="Web extraction, search, and finance">
   <div class="grid lg:grid-cols-[218px_minmax(0,1fr)]">
-    <aside class="border-b-2 border-black bg-white p-3 text-black lg:border-r-2 lg:border-b-0" aria-label="Live API examples">
-      <div class="px-2 pt-2 pb-4">
-        <p class="mb-2 font-mono text-[0.7rem] font-extrabold uppercase tracking-[0.14em] text-black/60">Live examples</p>
-        <p class="text-[0.82rem] leading-[1.5] text-black/70">Choose a capability. Its example runs instantly.</p>
+    <aside class="border-b-2 border-black bg-white p-3 text-black lg:border-r-2 lg:border-b-0" aria-label="Live API examples" data-live-examples>
+      <div class="px-2 pt-2 pb-5">
+        <p class="mb-2 font-mono text-[0.68rem] font-semibold uppercase tracking-[0.15em]" data-live-examples-label>Live examples</p>
+        <p class="text-[0.8rem] leading-[1.5]" data-live-examples-description>Choose a capability. Its example runs instantly.</p>
       </div>
-      <div class="grid gap-2 max-lg:grid-cols-2 max-[520px]:grid-cols-1" aria-label="Choose an action">
+      <div class="grid gap-1.5 max-lg:grid-cols-2" aria-label="Choose an action">
         <button class="group inline-flex min-h-[50px] w-full items-center gap-3 border-2 border-black bg-white px-3 py-2.5 text-left text-[0.85rem] font-extrabold text-black aria-pressed:bg-black aria-pressed:text-white" type="button" data-form-mode="search" aria-pressed="true">
           <Icon class="size-[18px] shrink-0" name="heroicons:magnifying-glass" aria-hidden="true" /> <span class="flex-1">Web Search</span><Icon class="size-4 shrink-0 opacity-0 group-aria-pressed:opacity-100" name="heroicons:arrow-right" aria-hidden="true" />
         </button>
@@ -138,7 +138,7 @@ import { Icon } from 'astro-icon/components';
             <a class="inline-flex items-center gap-[5px]" id="raw-result" target="_blank" rel="noopener">Open raw <Icon class="size-[18px] shrink-0" name="heroicons:arrow-top-right-on-square" aria-hidden="true" /></a>
           </div>
         </div>
-        <div id="result-content" class="result-content mt-3 h-[min(52vh,520px)] min-h-[300px] overflow-auto border-2 border-black bg-black p-[clamp(16px,2.5vw,26px)] font-mono text-[0.82rem] leading-[1.65] text-white [&_.shiki]:!bg-black [&_pre]:m-0 [&_pre]:min-w-max [&_pre]:rounded-[3px] [&_pre]:!bg-black [&_pre]:text-white [&_pre]:whitespace-pre">
+        <div id="result-content" class="result-content mt-3 h-[min(52vh,520px)] min-h-[300px] overflow-auto border-2 border-black bg-black p-[clamp(16px,2.5vw,26px)] font-mono text-[0.82rem] leading-[1.65] text-white [&_pre]:m-0 [&_pre]:min-w-max [&_pre]:rounded-[3px] [&_pre]:whitespace-pre">
           <p class="animate-pulse">Loading. Please wait.</p>
         </div>
       </div>
@@ -320,17 +320,18 @@ import { Icon } from 'astro-icon/components';
     if (countryInput && country) countryInput.value = country;
   });
 
-  // Shiki is only needed after a successful JSON request. Keeping its single
-  // grammar and light theme in a lazy chunk avoids slowing the initial form.
+  // Shiki is only needed after a successful JSON request. Keeping its grammar
+  // and paired themes in a lazy chunk avoids slowing the initial form.
   async function createJsonHighlighter() {
-    const [{ createHighlighterCore }, { createJavaScriptRegexEngine }, { default: json }, { default: githubDark }] = await Promise.all([
+    const [{ createHighlighterCore }, { createJavaScriptRegexEngine }, { default: json }, { default: githubLight }, { default: githubDark }] = await Promise.all([
       import('shiki/core'),
       import('shiki/engine/javascript'),
       import('shiki/langs/json.mjs'),
+      import('shiki/themes/github-light-default.mjs'),
       import('shiki/themes/github-dark-default.mjs'),
     ]);
     return createHighlighterCore({
-      themes: [githubDark],
+      themes: [githubLight, githubDark],
       langs: [json],
       engine: createJavaScriptRegexEngine(),
     });
@@ -369,7 +370,7 @@ import { Icon } from 'astro-icon/components';
     try {
       const response = await fetch(endpoint, {
         credentials: 'same-origin',
-        headers: { 'X-Extractor-Web-Client': '1' },
+        headers: { 'X-Webstractor-Web-Client': '1' },
         signal: activeRequest.signal,
       });
       if (currentRequestId !== requestId) return;
@@ -388,7 +389,11 @@ import { Icon } from 'astro-icon/components';
         if (currentRequestId !== requestId) return;
         resultContent.innerHTML = highlighter.codeToHtml(copyValue, {
           lang: 'json',
-          theme: 'github-dark-default',
+          themes: {
+            light: 'github-light-default',
+            dark: 'github-dark-default',
+          },
+          defaultColor: false,
         });
         resultLabel.textContent = 'JSON result';
       } else {

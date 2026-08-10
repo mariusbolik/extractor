@@ -88,10 +88,10 @@ export async function submitContact(
 
   try {
     await bindings.email.send({
-      to: { name: 'extractor.sh', email: CONTACT_DESTINATION },
-      from: { name: 'extractor.sh contact', email: CONTACT_SENDER },
+      to: { name: 'webstractor.com', email: CONTACT_DESTINATION },
+      from: { name: 'webstractor.com contact', email: CONTACT_SENDER },
       replyTo: { name: submission.name || submission.email, email: submission.email },
-      subject: `[extractor.sh] ${label}`,
+      subject: `[webstractor.com] ${label}`,
       text,
     });
   } catch {

@@ -171,7 +171,7 @@ export async function fetchGoogleNewsRssWithSocket(
         `Host: ${GOOGLE_NEWS_HOST}`,
         `Accept: ${request.headers.get('accept') ?? 'application/rss+xml, application/xml, text/xml;q=0.9'}`,
         'Accept-Encoding: identity',
-        `User-Agent: ${request.headers.get('user-agent') ?? 'extractor.sh/1.0 (+https://extractor.sh)'}`,
+        `User-Agent: ${request.headers.get('user-agent') ?? 'webstractor.com/1.0 (+https://webstractor.com)'}`,
         'Connection: close',
         '',
         '',

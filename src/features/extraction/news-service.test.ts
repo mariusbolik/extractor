@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ExtractionResponseSchema } from '@extractor/core';
+import { ExtractionResponseSchema } from '@webstractor/core';
 import { runPublicNewsSearch } from './news-service';
 
 const rss = `<?xml version="1.0"?><rss><channel>
@@ -23,7 +23,7 @@ describe('runPublicNewsSearch', () => {
       BROWSER_RATE_LIMITER: { limit: browserLimit } as unknown as RateLimit,
     }, {
       fetcher: async () => new Response(rss, { headers: { 'Content-Type': 'application/rss+xml' } }),
-      resultUrl: 'https://extractor.sh/api/news?q=AI&format=json',
+      resultUrl: 'https://webstractor.com/api/news?q=AI&format=json',
     });
 
     expect(standardLimit).toHaveBeenCalledOnce();

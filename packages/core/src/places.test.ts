@@ -46,7 +46,7 @@ describe('place search', () => {
     const result = toPublicExtractionResult(await searchPlaces('Brandenburg Gate Berlin', {
       fetcher,
       limit: 3,
-      resultUrl: 'https://extractor.sh/api/places?q=Brandenburg+Gate+Berlin&limit=3&format=json',
+      resultUrl: 'https://webstractor.com/api/places?q=Brandenburg+Gate+Berlin&limit=3&format=json',
     }));
 
     expect(ExtractionResponseSchema.parse(result)).toEqual(result);

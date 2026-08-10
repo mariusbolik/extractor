@@ -1,7 +1,8 @@
 import { CURRENT_YEAR, alternativePages, platformArticles } from '../marketing/content';
+import { isIntegrationArticle } from '../marketing/generated/types';
 import { platformPageList } from '../marketing/platform-pages';
 
-const ORIGIN = 'https://extractor.sh';
+const ORIGIN = 'https://webstractor.com';
 
 const apiExample = `~~~sh
 curl --get '${ORIGIN}/api/extract' \\
@@ -59,13 +60,13 @@ curl --get '${ORIGIN}/api/finance/search' \\
 ~~~`;
 
 const pages: Record<string, string> = {
-  '/': `# extractor.sh
+  '/': `# webstractor.com
 
-> Search the public web and turn known URLs into clean Markdown or normalized JSON through cacheable GET requests.
+> Search the public web and PDF sources, then turn known URLs or bounded PDF uploads into clean Markdown or normalized JSON.
 
 ## Search the public web
 
-Call \`GET ${ORIGIN}/api/search\` with a required \`q\`, optional \`limit\` from 1 to 10, and \`format=markdown\` or \`format=json\`.
+Call \`GET ${ORIGIN}/api/search\` with a required \`q\`, optional \`limit\` from 1 to 10, optional \`filetype=pdf\`, and \`format=markdown\` or \`format=json\`.
 
 ${searchExample}
 
@@ -121,6 +122,8 @@ ${apiExample}
 - [Instagram](${ORIGIN}/instagram/): Public posts, reels, profiles, and recent profile posts.
 - [Mastodon](${ORIGIN}/mastodon/): Public statuses from compatible federated instances.
 - [Reddit](${ORIGIN}/reddit/): Public posts, communities, and user profiles.
+- WeChat Official Accounts: Exact public shared article URLs return one article with exposed text and inline image references.
+- Wikipedia: Public article URLs from language sites return canonical content with available revision time and license information.
 - [Shopify](${ORIGIN}/shopify/): Public products, collections, and storefront catalogs.
 - [WooCommerce](${ORIGIN}/woocommerce/): Public product pages, shops, product-search result pages, and product categories.
 - [SoundCloud](${ORIGIN}/soundcloud/): Public tracks, playlists, sets, and creator profiles.
@@ -149,7 +152,7 @@ ${apiExample}
 - [Pricing](${ORIGIN}/pricing/)
 - [Contact](${ORIGIN}/contact/)
 `,
-  '/docs/': `# extractor.sh developer documentation
+  '/docs/': `# webstractor.com developer documentation
 
 > Search the public web or send a known page URL and receive Markdown or normalized JSON.
 
@@ -173,9 +176,9 @@ ${apiExample}
 - [Limits and caching](${ORIGIN}/docs/limits/)
 - [Limitations](${ORIGIN}/docs/limitations/)
 `,
-  '/docs/authentication/': `# extractor.sh API keys
+  '/docs/authentication/': `# webstractor.com API keys
 
-The public APIs provide 10 successful uncached operations per IP each UTC day without an account. New free accounts receive a one-time bonus of 1,000 non-expiring credits. The homepage and platform playgrounds use a valid Hanko session automatically. For external integrations, create up to two active keys in the private dashboard and send the key only as:
+The public APIs provide 10 successful uncached operations per IP each UTC day without an account. New free accounts receive a one-time bonus of 1,000 non-expiring credits. The homepage and platform playgrounds use a valid Hanko session automatically. For external integrations, create up to three active keys in the private dashboard and send the key only as:
 
 \`Authorization: Bearer ext_live_…\`
 
@@ -185,25 +188,27 @@ See [billing and credits](${ORIGIN}/docs/billing/) and the [API reference](${ORI
 
 Example endpoint: \`GET ${ORIGIN}/api/extract\`.
 `,
-  '/docs/billing/': `# extractor.sh billing and credits
+  '/docs/billing/': `# webstractor.com billing and credits
 
 Prepaid credits cost $0.49 per 1,000 successful uncached operations and never expire. Exact purchases from $10.00 through $4,900.00 grant \`floor(amount_cents × 1,000 / 49)\` credits; $100 grants 204,081 credits.
 
 Add prepaid credits in the dashboard through Dodo Payments' hosted checkout. Manual top-ups are one-time purchases. Optional automatic funding is off by default and requires a separate hosted mandate approval, a balance threshold, a top-up amount, and a maximum pre-tax subtotal per UTC calendar month. There is no postpaid usage.
 
-Dodo Payments acts as merchant of record. Credits are granted only after a successful signed payment webhook. Failed charges create no credits or debt. extractor.sh sends billing-address alerts at 80%, 90%, and 100% usage with a direct top-up link. Refunds and disputes reverse the complete original grant and can make a balance negative, blocking paid cache misses until replenished.
+Dodo Payments acts as merchant of record. Credits are granted only after a successful signed payment webhook. Failed charges create no credits or debt. webstractor.com sends billing-address alerts at 80%, 90%, and 100% usage with a direct top-up link. Refunds and disputes reverse the complete original grant and can make a balance negative, blocking paid cache misses until replenished.
 
 Prepaid keys apply to \`GET ${ORIGIN}/api/extract\` and the other public GET APIs.
 `,
-  '/docs/quickstart/': `# extractor.sh quickstart
+  '/docs/quickstart/': `# webstractor.com quickstart
 
 Call \`GET ${ORIGIN}/api/extract\` with a required public \`url\` and optional \`format\` of \`json\` or \`markdown\`.
 
 ${apiExample}
 
 Always submit an ordinary public page URL a person could open in a browser.
+
+Remote PDF URLs are supported. Local PDF files up to 5 MB and 100 pages can be sent to \`POST ${ORIGIN}/api/extract?format=markdown\` in the multipart \`file\` field. Uploads are parsed in memory, never stored, and never edge-cached. Image-only PDFs require OCR and are not supported.
 `,
-  '/docs/search/': `# extractor.sh web search
+  '/docs/search/': `# webstractor.com web search
 
 Call \`GET ${ORIGIN}/api/search\` to discover public pages when no exact URL is known.
 
@@ -212,12 +217,14 @@ Call \`GET ${ORIGIN}/api/search\` to discover public pages when no exact URL is 
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 - \`language\`: optional canonical BCP 47 tag; default \`en-US\`.
 - \`country\`: optional two-letter country; default \`US\`.
+- \`site\`: optional hostname restriction.
+- \`filetype\`: optional \`any\` (default) or \`pdf\` for direct PDF links only.
 
 ${searchExample}
 
 JSON uses schema version 1 with a \`web-search\` feed containing ordered \`document\` items. Each item has a title, URL, and short snippet. Safe search remains strict. Call \`GET ${ORIGIN}/api/extract\` on selected URLs for full page content.
 `,
-  '/docs/news/': `# extractor.sh news search
+  '/docs/news/': `# webstractor.com news search
 
 Call \`GET ${ORIGIN}/api/news\` for current public news coverage.
 
@@ -232,7 +239,7 @@ ${newsExample}
 
 JSON uses schema version 1 with a \`google-news\` feed containing \`article\` items. A recent timeframe excludes undated and older articles. Complete publisher bodies, personalized feeds, and pagination are not included.
 `,
-  '/docs/images/': `# extractor.sh image search
+  '/docs/images/': `# webstractor.com image search
 
 Call \`GET ${ORIGIN}/api/images\` to find openly licensed public images.
 
@@ -246,7 +253,7 @@ ${imageExample}
 
 JSON uses schema version 1 with an \`image-search\` feed. Document items include public source pages and image media, plus creator, dimensions, description, and license metadata when available. Always follow the returned license requirements. Successful searches may be cached for up to one hour.
 `,
-  '/docs/videos/': `# extractor.sh video search
+  '/docs/videos/': `# webstractor.com video search
 
 Call GET ${ORIGIN}/api/videos to find public video pages.
 
@@ -262,7 +269,7 @@ ${videoExample}
 
 JSON uses schema version 1 with a video-search feed containing semantic video items. Public source-page links and available creator, publication time, displayed relative upload time, description, duration, exact view count, and thumbnail metadata are returned. For “latest video of Taylor Swift,” send q=Taylor Swift official, platform=youtube, and sort=date; the first item is the newest matching artist upload. Omit official when the user wants any recent video about the subject. Safe search remains strict, direct streams are not returned, and successful searches may be cached for up to one hour.
 `,
-  '/docs/places/': `# extractor.sh place search
+  '/docs/places/': `# webstractor.com place search
 
 Call \`GET ${ORIGIN}/api/places\` to resolve an address, business, landmark, or local-category query.
 
@@ -278,7 +285,7 @@ ${placeExample}
 
 JSON uses schema version 1 with a \`place-search\` feed. Document items can include latitude, longitude, address, category, country code, website, phone, opening hours, and a canonical map link. This is a submitted search rather than autocomplete. Results are bounded and ranked, not an exhaustive business directory. Unavailable ratings and reviews are omitted. Results contain OpenStreetMap data and its required attribution. Successful searches may be cached for up to one hour.
 `,
-  '/docs/finance/': `# extractor.sh finance API
+  '/docs/finance/': `# webstractor.com finance API
 
 Call \`GET ${ORIGIN}/api/finance\` with a required \`symbol\`, optional \`timeframe\`, optional three-letter \`quote\` currency, and \`format=json|markdown\`.
 
@@ -288,7 +295,7 @@ Symbols are canonicalized to uppercase and contain at most 32 supported characte
 
 Use \`GET ${ORIGIN}/api/finance/search?q=Apple&limit=10&format=json\` to resolve company names or partial tickers into equity listings. Successful stock searches may be cached for one hour.
 `,
-  '/docs/mcp/': `# extractor.sh hosted MCP server
+  '/docs/mcp/': `# webstractor.com hosted MCP server
 
 Connect an MCP-compatible client to the public stateless Streamable HTTP endpoint at \`${ORIGIN}/mcp\`. No account, API key, or OAuth flow is required.
 
@@ -297,6 +304,10 @@ Connect an MCP-compatible client to the public stateless Streamable HTTP endpoin
 - \`url\`: required absolute public HTTP or HTTPS page URL.
 - \`format\`: optional \`markdown\` (default) or \`json\`.
 - \`focus\`: optional short topic such as \`pricing\`, \`features\`, or \`FAQ\`.
+
+Exact public WeChat Official Account article URLs are supported. Account pages, article search, drafts, comments, media downloads, and verification-required articles are unavailable.
+
+Public article URLs on language Wikipedia sites are supported. Submit the normal \`/wiki/...\` article URL; search, edit, history, special, talk, and account pages are unavailable.
 
 ## Tool: search_web
 
@@ -347,12 +358,12 @@ Connect an MCP-compatible client to the public stateless Streamable HTTP endpoin
 - \`limit\`: optional integer from 1 to 10.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 
-Use search for discovery, then extract selected result URLs for full content. Markdown is best for reading and summarizing. JSON follows extractor.sh schema version 1. MCP calls share cache entries and limits with \`GET ${ORIGIN}/api/search\` and \`GET ${ORIGIN}/api/extract\`. Do not send credentials, cookies, private URLs, or private data.
+Use search for discovery, then extract selected result URLs for full content. Markdown is best for reading and summarizing. JSON follows webstractor.com schema version 1. MCP calls share cache entries and limits with \`GET ${ORIGIN}/api/search\` and \`GET ${ORIGIN}/api/extract\`. Do not send credentials, cookies, private URLs, or private data.
 
 - [MCP Server Card](${ORIGIN}/.well-known/mcp/server-card.json)
 - [Limits and caching](${ORIGIN}/docs/limits/)
 `,
-  '/docs/api/': `# extractor.sh API reference
+  '/docs/api/': `# webstractor.com API reference
 
 ## GET /api/extract
 
@@ -360,11 +371,18 @@ Use search for discovery, then extract selected result URLs for full content. Ma
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 - \`focus\`: optional topic from 1 to 80 characters.
 
+## POST /api/extract
+
+- Multipart \`file\`: required PDF up to 5 MB and 100 pages.
+- \`format\`: optional \`json\` (default) or \`markdown\`.
+- Uploads are parsed in memory and are never stored or cached.
+
 ## GET /api/search
 
 - \`q\`: required query, up to 200 characters.
 - \`limit\`: optional integer from 1 to 10.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
+- \`filetype\`: optional \`any\` (default) or \`pdf\`.
 
 ## GET /api/news
 
@@ -409,7 +427,7 @@ JSON responses use schema version \`1\` and contain the shared fields \`type\`, 
 
 See the [schema guide](${ORIGIN}/docs/schema/), [JSON Schema](${ORIGIN}/schemas/extraction-v1.json), and [OpenAPI 3.1 document](${ORIGIN}/openapi.json) for the machine-readable contracts.
 `,
-  '/docs/schema/': `# extractor.sh JSON response schema
+  '/docs/schema/': `# webstractor.com JSON response schema
 
 Every successful JSON response uses \`schemaVersion: 1\` and a semantic \`type\`: \`document\`, \`article\`, \`product\`, \`post\`, \`profile\`, \`video\`, \`audio\`, or \`feed\`.
 
@@ -424,7 +442,7 @@ Finance document attributes can include \`tickerSymbol\`, \`exchange\`, effectiv
 - [JSON Schema Draft 2020-12](${ORIGIN}/schemas/extraction-v1.json)
 - [OpenAPI 3.1](${ORIGIN}/openapi.json)
 `,
-  '/docs/sources/': `# Supported extractor.sh sources
+  '/docs/sources/': `# Supported webstractor.com sources
 
 Submit normal public browser URLs to \`GET ${ORIGIN}/api/extract\`.
 
@@ -437,6 +455,8 @@ Submit normal public browser URLs to \`GET ${ORIGIN}/api/extract\`.
 - Instagram: public post, reel, and profile pages with exposed carousel media, profile details, and recent posts when available.
 - Mastodon: public status pages on compatible instances.
 - Shopify: public product pages, collections, and storefront homepages. Submit the normal storefront URL; catalog feeds contain up to 50 products.
+- WeChat Official Accounts: exact public shared article URLs with exposed title, account name, article text, and inline image references.
+- Wikipedia: public article URLs from language sites with canonical title, article content, available revision time, and license information.
 - WooCommerce: public product pages, shop and storefront pages, product-search result pages, and supported product-category pages. Results use product entities with integer minor-unit prices.
 - SoundCloud: public tracks, playlists, sets, and creator profiles.
 - Spotify: public tracks, albums, artists, playlists, podcast shows, and episodes.
@@ -449,9 +469,9 @@ Submit normal public browser URLs to \`GET ${ORIGIN}/api/extract\`.
 
 Private sources, credentials, stories, transcripts, media downloads, Bluesky reply threads, and complete Reddit comment trees are not supported.
 `,
-  '/docs/limits/': `# extractor.sh limits and caching
+  '/docs/limits/': `# webstractor.com limits and caching
 
-The public \`GET ${ORIGIN}/api/search\`, \`/api/news\`, \`/api/images\`, \`/api/videos\`, \`/api/places\`, \`/api/finance\`, \`/api/finance/search\`, and \`/api/extract\` APIs allow 60 uncached requests per client per 60 seconds. Extraction and news search additionally share the limit of at most 5 high-cost requests per client per 60 seconds when a high-cost request is required.
+The public \`GET ${ORIGIN}/api/search\`, \`GET ${ORIGIN}/api/extract\`, and related search APIs, plus PDF uploads to \`POST ${ORIGIN}/api/extract\`, allow 60 uncached requests per client per 60 seconds. Extraction and news search additionally share the limit of at most 5 high-cost requests per client per 60 seconds when a high-cost request is required.
 
 - Single entities and pages may be cached at the edge for up to 30 days.
 - Products, profiles, and feeds may be cached for up to 1 hour.
@@ -464,11 +484,12 @@ The public \`GET ${ORIGIN}/api/search\`, \`/api/news\`, \`/api/images\`, \`/api/
 - Errors are not cached.
 - URLs may contain up to 2,048 characters.
 - Extracted results may contain up to 2 MB.
+- PDF uploads may contain up to 5 MB and 100 pages. They are never cached.
 - Only public HTTP and HTTPS URLs are accepted.
 `,
-  '/docs/limitations/': `# extractor.sh limitations
+  '/docs/limitations/': `# webstractor.com limitations
 
-extractor.sh is designed for straightforward extraction of public content through \`GET ${ORIGIN}/api/extract\`.
+webstractor.com is designed for straightforward extraction of public content through \`GET ${ORIGIN}/api/extract\`.
 
 - CAPTCHAs are not bypassed or solved.
 - Login walls, private pages, paywalls, age gates, and other access controls are not bypassed.
@@ -477,7 +498,7 @@ extractor.sh is designed for straightforward extraction of public content throug
 - Highly interactive, protected, or region-locked pages may return incomplete content or fail.
 - Reddit comment trees, YouTube transcripts or media, and private or deleted X posts are not provided.
 `,
-  '/pricing/': `# extractor.sh pricing
+  '/pricing/': `# webstractor.com pricing
 
 > Simple prepaid pricing: $0.49 / 1,000 credits.
 
@@ -494,13 +515,13 @@ Credits never expire and form the hard usage cap. New accounts receive 1,000 wel
 - **Is there a monthly plan?** No scheduled monthly plan is required. Funding uses one-time pay-as-you-go top-ups, with optional capped automatic funding triggered by a low balance.
 - **What are the rate limits?** The standard limit is 60 uncached requests per client per minute, with 5 high-cost extraction requests per minute.
 - **Why do I see tax, and which payment methods are accepted?** Dodo Payments applies tax under the transaction details and local rules, and displays the available payment methods in checkout.
-- **Are startup or nonprofit discounts available?** There is no standard program; contact extractor.sh when the public pricing does not fit the use case.
+- **Are startup or nonprofit discounts available?** There is no standard program; contact webstractor.com when the public pricing does not fit the use case.
 - **Are there extra fees for complex pages?** No. Every supported successful uncached account operation has the same one-credit cost.
 - **Do all endpoints and features cost the same?** Yes. Every supported successful uncached API or MCP operation uses one allowance slot or credit, regardless of endpoint or extraction method. Failed requests and cache hits are free.
 `,
-  '/contact/': `# Contact extractor.sh
+  '/contact/': `# Contact webstractor.com
 
-> Ask a question or get help evaluating extractor.sh for a specific public URL.
+> Ask a question or get help evaluating webstractor.com for a specific public URL.
 
 Use the contact form at ${ORIGIN}/contact/. Include a public example URL and describe the Markdown or JSON result you need. Do not send credentials, private URLs, or sensitive data.
 
@@ -531,7 +552,7 @@ Call \`GET ${ORIGIN}/api/extract\` with an ordinary public ${platform.platform} 
 `;
 }
 
-pages['/blog/'] = `# extractor.sh blog
+pages['/blog/'] = `# webstractor.com blog
 
 > ${CURRENT_YEAR} guides for extracting public pages, searching the web, and giving AI agents source-linked Markdown or normalized JSON.
 
@@ -545,6 +566,30 @@ for (const article of platformArticles) {
   const apiExample = article.apiExample ?? `curl --get '${ORIGIN}/api/extract' \\
   --data-urlencode 'url=${article.exampleUrl}' \\
   --data-urlencode 'format=json'`;
+  const integration = isIntegrationArticle(article) ? article : undefined;
+  const integrationMarkdown = integration ? `
+## Connect Webstractor
+
+MCP endpoint: \`${ORIGIN}/mcp\`
+
+### Prerequisites
+
+${integration.prerequisites.map((item) => `- ${item}`).join('\n')}
+
+### Setup
+
+${integration.steps.map((step, index) => `${index + 1}. **${step.title}.** ${step.body}${step.code ? `\n\n~~~${step.code.language}\n${step.code.code}\n~~~` : ''}`).join('\n\n')}
+
+${integration.sections.map((section) => `## ${section.heading}\n\n${section.paragraphs.join('\n\n')}${section.bullets ? `\n\n${section.bullets.map((item) => `- ${item}`).join('\n')}` : ''}${section.code ? `\n\n~~~${section.code.language}\n${section.code.code}\n~~~` : ''}`).join('\n\n')}
+
+## Frequently asked questions
+
+${integration.faq.map((item) => `### ${item.question}\n\n${item.answer}`).join('\n\n')}
+
+## Official references
+
+${integration.references.map((reference) => `- [${reference.label}](${reference.url})`).join('\n')}
+` : '';
   pages[`/blog/${article.slug}/`] = `# ${headline}
 
 > ${article.description}
@@ -559,6 +604,8 @@ ${article.extracts.map((item) => `- ${item}`).join('\n')}
 
 ${article.boundaries.map((item) => `- ${item}`).join('\n')}
 
+${integrationMarkdown}
+
 ## Example
 
 \`\`\`
@@ -567,11 +614,11 @@ ${apiExample}
 `;
 }
 
-pages['/alternatives/'] = `# extractor.sh alternatives
+pages['/alternatives/'] = `# webstractor.com alternatives
 
 > Compare focused extraction and search APIs with broader search, proxy, browser, crawling, and automation providers.
 
-${alternativePages.map((page) => `- [extractor.sh vs. ${page.provider}](${ORIGIN}/alternatives/${page.slug}/): ${page.description}`).join('\n')}
+${alternativePages.map((page) => `- [webstractor.com vs. ${page.provider}](${ORIGIN}/alternatives/${page.slug}/): ${page.description}`).join('\n')}
 
 Try the public \`GET ${ORIGIN}/api/extract\` endpoint without an account or API key.
 `;
@@ -581,9 +628,9 @@ for (const alternative of alternativePages) {
 
 > Skip the scraping stack when you already have a public URL and need clean Markdown or normalized JSON.
 
-extractor.sh gives applications and AI agents focused GET endpoints for public-page extraction plus web, news, image, and place search without proxy configuration, browser-session management, crawl jobs, or result polling.
+webstractor.com gives applications and AI agents focused GET endpoints for public-page extraction plus web, news, image, and place search without proxy configuration, browser-session management, crawl jobs, or result polling.
 
-## Where extractor.sh wins
+## Where webstractor.com wins
 
 ${alternative.chooseExtractor.map((item) => `- ${item}`).join('\n')}
 

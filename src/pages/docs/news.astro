@@ -2,7 +2,7 @@
 import DocsLayout from '../../layouts/DocsLayout.astro';
 
 export const prerender = true;
-const title = 'News search API — extractor.sh docs';
+const title = 'News search API — Webstractor docs';
 const description = 'Find current public news coverage for AI agents through a cacheable GET endpoint returning Markdown or normalized JSON.';
 ---
 
@@ -12,7 +12,7 @@ const description = 'Find current public news coverage for AI agents through a c
   <p class="text-[1.08rem]">Search current public news with one cacheable GET request. Results are normalized article entities with titles, publishers, publication dates, summaries, and public article links when available.</p>
 
   <h2>Request</h2>
-  <pre><code>curl --get 'https://extractor.sh/api/news' \
+  <pre><code>curl --get 'https://webstractor.com/api/news' \
   --data-urlencode 'q=AI infrastructure' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'format=json'</code></pre>
@@ -37,12 +37,11 @@ const description = 'Find current public news coverage for AI agents through a c
   "schemaVersion": 1,
   "type": "feed",
   "source": "google-news",
-  "id": "AI infrastructure",
-  "url": "https://extractor.sh/api/news?q=AI+infrastructure&limit=10&format=json",
+  "id": "news-search:sha256:…",
+  "url": "https://webstractor.com/api/news?q=AI+infrastructure&limit=10&format=json",
   "title": "News results for AI infrastructure",
   "author": null,
   "publishedAt": "2026-08-02T10:00:00.000Z",
-  "content": "# News results for AI infrastructure\\n\\n...",
   "media": [],
   "attributes": {
     "feedType": "news-search",
@@ -61,7 +60,6 @@ const description = 'Find current public news coverage for AI agents through a c
       "title": "…",
       "author": "Example Publisher",
       "publishedAt": "2026-08-02T10:00:00.000Z",
-      "content": "Public article summary…",
       "media": [],
       "attributes": { "publisher": "Example Publisher" }
     }

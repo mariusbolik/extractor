@@ -2,7 +2,11 @@ export {
   ExtractionEntitySchema,
   ExtractionError,
   ExtractionResponseSchema,
+  PublicJsonExtractionEntitySchema,
+  PublicJsonExtractionResponseSchema,
+  contentFreeExtractionJsonSchema,
   extractUrl,
+  extractPdfBytes,
   getMarketData,
   getMarketMovers,
   normalizeFinanceQuoteCurrency,
@@ -23,9 +27,13 @@ export {
   searchWeb,
   extractionJsonSchema,
   extractionTtl,
+  isPdfBytes,
+  MAX_PDF_BYTES,
+  MAX_PDF_PAGES,
   toExtractionError,
   toPublicExtractionResult,
-} from '@extractor/core';
+  toPublicJsonExtractionResult,
+} from '@webstractor/core';
 export type {
   ExtractedItem,
   ExtractedMedia,
@@ -37,6 +45,8 @@ export type {
   ExtractionSource,
   OutputFormat,
   PublicExtractionResult,
+  PublicJsonExtractedItem,
+  PublicJsonExtractionResult,
   NewsDependencies,
   ImageSearchDependencies,
   ImageOrientation,
@@ -55,9 +65,18 @@ export type {
   PlaceType,
   NewsTimeframe,
   SearchDependencies,
-} from '@extractor/core';
-export { apiCacheKey, cacheTtlForResponse } from './cache';
-export { runPublicExtraction } from './service';
+} from '@webstractor/core';
+export {
+  apiCacheKey,
+  cacheTtlForResponse,
+  canonicalResultResponse,
+  canonicalRouteRequest,
+  isCanonicalResultRequest,
+  publicResultRepresentation,
+  readCanonicalResult,
+  renderCanonicalResponse,
+} from './cache';
+export { runPublicExtraction, runPublicPdfExtraction } from './service';
 export { runPublicNewsSearch } from './news-service';
 export { runPublicSearch } from './search-service';
 export { runPublicImageSearch } from './image-search-service';

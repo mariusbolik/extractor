@@ -1,7 +1,7 @@
 import { dodoCustomerEmail, type DodoEnvironment } from './dodo';
 
-const ALERT_SENDER = 'billing@extractor.sh';
-const TOP_UP_URL = 'https://extractor.sh/dashboard/?topup=1#add-credits';
+const ALERT_SENDER = 'billing@webstractor.com';
+const TOP_UP_URL = 'https://webstractor.com/dashboard/?topup=1#add-credits';
 
 export async function sendUsageAlert(input: {
   db: D1Database;
@@ -35,11 +35,11 @@ export async function sendUsageAlert(input: {
     const destination = await dodoCustomerEmail(input.dodoApiKey, input.dodoEnvironment, account.dodo_customer_id);
     const exhausted = input.percent === 100;
     await input.email.send({
-      to: { name: 'extractor.sh customer', email: destination },
-      from: { name: 'extractor.sh billing', email: ALERT_SENDER },
-      subject: exhausted ? 'Your extractor.sh credits are exhausted' : `${input.percent}% of your extractor.sh credits are used`,
+      to: { name: 'webstractor.com customer', email: destination },
+      from: { name: 'webstractor.com billing', email: ALERT_SENDER },
+      subject: exhausted ? 'Your webstractor.com credits are exhausted' : `${input.percent}% of your webstractor.com credits are used`,
       text: exhausted
-        ? `Your prepaid extractor.sh balance has reached zero. Paid cache misses will stop until you add credits. Cache hits remain free.\n\nTop up: ${TOP_UP_URL}`
+        ? `Your prepaid webstractor.com balance has reached zero. Paid cache misses will stop until you add credits. Cache hits remain free.\n\nTop up: ${TOP_UP_URL}`
         : `${input.percent}% of the credits available after your latest funding event have been used. ${input.remaining.toLocaleString('en-US')} credits remain.\n\nTop up: ${TOP_UP_URL}`,
     });
     await input.db.prepare(`UPDATE usage_alerts SET status = 'sent', sent_at = ? WHERE id = ?`)

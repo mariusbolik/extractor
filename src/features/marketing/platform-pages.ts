@@ -33,7 +33,7 @@ const commonKeywords = (platform: string) => [
 export const platformPageList: PlatformPageConfig[] = [
   {
     slug: 'amazon', platform: 'Amazon', eyebrow: 'Amazon extraction API',
-    title: 'Free Amazon Scraper API – Products, Search & Lists | extractor.sh',
+    title: 'Free Amazon Scraper API – Products, Search & Lists | Webstractor',
     headline: 'Amazon Scraper - Extract Products, Search & Lists',
     description: 'Extract public Amazon product details, search results, storefronts, and shared lists into clean Markdown or schema-versioned JSON.',
     outcome: 'One normalized product or a capped product feed.', brandIcon: 'amazon',
@@ -48,7 +48,7 @@ export const platformPageList: PlatformPageConfig[] = [
   },
   {
     slug: 'app-store', platform: 'Apple App Store', eyebrow: 'App Store extraction API',
-    title: 'Free Apple App Store Scraper API | extractor.sh',
+    title: 'Free Apple App Store Scraper API | Webstractor',
     headline: 'App Store Scraper - Extract iOS App Data',
     description: 'Turn a public Apple App Store listing into clean Markdown or normalized software-product JSON with pricing, ratings, releases, icons, and screenshots.',
     outcome: 'A software product with stable app identity and current public metadata.', icon: 'logos:apple-app-store',
@@ -63,7 +63,7 @@ export const platformPageList: PlatformPageConfig[] = [
   },
   {
     slug: 'bluesky', platform: 'Bluesky', eyebrow: 'Bluesky extraction API',
-    title: 'Free Bluesky Profile & Post Scraper API | extractor.sh',
+    title: 'Free Bluesky Profile & Post Scraper API | Webstractor',
     headline: 'Bluesky Scraper - Extract Profiles & Posts',
     description: 'Extract public Bluesky profiles and individual posts into clean Markdown or schema-versioned profile and post JSON.',
     outcome: 'A profile with recent posts or one source-linked post.', icon: 'logos:bluesky',
@@ -77,7 +77,7 @@ export const platformPageList: PlatformPageConfig[] = [
   },
   {
     slug: 'google-news', platform: 'Google News', eyebrow: 'Google News extraction API',
-    title: 'Free Google News Scraper API for AI | extractor.sh',
+    title: 'Free Google News Scraper API for AI | Webstractor',
     headline: 'Google News Scraper - Extract News Results',
     description: 'Convert public Google News searches, topics, and top stories into a normalized article feed for research agents, monitoring, and RAG.',
     outcome: 'Up to 50 current article entities with publishers and source links.', icon: 'logos:google-icon',
@@ -92,7 +92,7 @@ export const platformPageList: PlatformPageConfig[] = [
   },
   {
     slug: 'google-play', platform: 'Google Play', eyebrow: 'Google Play extraction API',
-    title: 'Free Google Play Store Scraper API | extractor.sh',
+    title: 'Free Google Play Store Scraper API | Webstractor',
     headline: 'Google Play Scraper - Extract Android App Data',
     description: 'Extract public Android app listings into clean Markdown or normalized software-product JSON with prices, ratings, icons, and screenshots.',
     outcome: 'A software product keyed by its stable Android package ID.', icon: 'logos:google-play-icon',
@@ -107,7 +107,7 @@ export const platformPageList: PlatformPageConfig[] = [
   },
   {
     slug: 'instagram', platform: 'Instagram', eyebrow: 'Instagram extraction API',
-    title: 'Free Instagram Post & Profile Scraper API | extractor.sh',
+    title: 'Free Instagram Post & Profile Scraper API | Webstractor',
     headline: 'Instagram Scraper - Extract Posts, Reels & Profiles',
     description: 'Convert public Instagram posts, reels, and profiles into clean Markdown or normalized JSON for agents and content research.',
     outcome: 'One post or a profile with recent public post items.', brandIcon: 'instagram',
@@ -121,7 +121,7 @@ export const platformPageList: PlatformPageConfig[] = [
   },
   {
     slug: 'mastodon', platform: 'Mastodon', eyebrow: 'Mastodon extraction API',
-    title: 'Free Mastodon Post Scraper API | extractor.sh',
+    title: 'Free Mastodon Post Scraper API | Webstractor',
     headline: 'Mastodon Scraper - Extract Public Posts',
     description: 'Extract public Mastodon statuses from compatible instances into clean Markdown or normalized post JSON.',
     outcome: 'One source-linked post from a compatible public instance.', icon: 'logos:mastodon-icon',
@@ -134,7 +134,7 @@ export const platformPageList: PlatformPageConfig[] = [
   },
   {
     slug: 'reddit', platform: 'Reddit', eyebrow: 'Reddit extraction API',
-    title: 'Free Reddit Post & Subreddit Scraper API | extractor.sh',
+    title: 'Free Reddit Post & Subreddit Scraper API | Webstractor',
     headline: 'Reddit Scraper - Extract Posts & Communities',
     description: 'Turn public Reddit posts, communities, and profiles into clean Markdown or normalized feeds and post JSON.',
     outcome: 'One post or an ordered feed for a community or profile.', icon: 'logos:reddit-icon',
@@ -149,7 +149,7 @@ export const platformPageList: PlatformPageConfig[] = [
   },
   {
     slug: 'shopify', platform: 'Shopify', eyebrow: 'Shopify extraction API',
-    title: 'Free Shopify Product & Catalog Scraper API | extractor.sh',
+    title: 'Free Shopify Product & Catalog Scraper API | Webstractor',
     headline: 'Shopify Scraper - Extract Product & Catalog Data',
     description: 'Extract public Shopify products, collections, and storefront catalogs into clean Markdown or normalized commerce JSON.',
     outcome: 'One product or a feed containing up to 50 products.', icon: 'logos:shopify',
@@ -164,7 +164,7 @@ export const platformPageList: PlatformPageConfig[] = [
   },
   {
     slug: 'woocommerce', platform: 'WooCommerce', eyebrow: 'WooCommerce extraction API',
-    title: 'Free WooCommerce Product Scraper API | extractor.sh',
+    title: 'Free WooCommerce Product Scraper API | Webstractor',
     headline: 'WooCommerce Scraper - Extract Product & Store Data',
     description: 'Extract public WooCommerce product pages, shops, categories, and store-scoped searches into clean Markdown or normalized commerce JSON.',
     outcome: 'One product or a capped feed of public store products.', brandIcon: 'woocommerce',
@@ -179,7 +179,7 @@ export const platformPageList: PlatformPageConfig[] = [
   },
   {
     slug: 'soundcloud', platform: 'SoundCloud', eyebrow: 'SoundCloud extraction API',
-    title: 'Free SoundCloud Track & Profile Scraper API | extractor.sh',
+    title: 'Free SoundCloud Track & Profile Scraper API | Webstractor',
     headline: 'SoundCloud Scraper - Extract Track & Profile Data',
     description: 'Extract public SoundCloud tracks, playlists, sets, and creator profiles into clean Markdown or normalized JSON.',
     outcome: 'A normalized audio item or creator profile.', icon: 'logos:soundcloud',
@@ -194,7 +194,7 @@ export const platformPageList: PlatformPageConfig[] = [
   },
   {
     slug: 'spotify', platform: 'Spotify', eyebrow: 'Spotify extraction API',
-    title: 'Free Spotify Music & Podcast Scraper API | extractor.sh',
+    title: 'Free Spotify Music & Podcast Scraper API | Webstractor',
     headline: 'Spotify Scraper - Extract Music & Podcast Data',
     description: 'Normalize public Spotify tracks, albums, artists, playlists, shows, and podcast episodes as clean Markdown or JSON.',
     outcome: 'A clean audio entity or public artist profile.', icon: 'logos:spotify-icon',
@@ -208,7 +208,7 @@ export const platformPageList: PlatformPageConfig[] = [
   },
   {
     slug: 'tiktok', platform: 'TikTok', eyebrow: 'TikTok extraction API',
-    title: 'Free TikTok Video & Profile Scraper API | extractor.sh',
+    title: 'Free TikTok Video & Profile Scraper API | Webstractor',
     headline: 'TikTok Scraper - Extract Videos & Profiles',
     description: 'Turn public TikTok videos, photo posts, profiles, and supported short links into clean Markdown or normalized JSON.',
     outcome: 'One public post or a creator profile with up to ten recent posts.', icon: 'logos:tiktok-icon',
@@ -223,7 +223,7 @@ export const platformPageList: PlatformPageConfig[] = [
   },
   {
     slug: 'vimeo', platform: 'Vimeo', eyebrow: 'Vimeo extraction API',
-    title: 'Free Vimeo Video Metadata Scraper API | extractor.sh',
+    title: 'Free Vimeo Video Metadata Scraper API | Webstractor',
     headline: 'Vimeo Scraper - Extract Video Metadata',
     description: 'Extract public Vimeo video metadata into clean Markdown or normalized video JSON without player markup.',
     outcome: 'One source-linked video entity with public metadata.', icon: 'logos:vimeo-icon',
@@ -237,7 +237,7 @@ export const platformPageList: PlatformPageConfig[] = [
   },
   {
     slug: 'x', platform: 'X', eyebrow: 'X post extraction API',
-    title: 'Free X / Twitter Post Scraper API | extractor.sh',
+    title: 'Free X / Twitter Post Scraper API | Webstractor',
     headline: 'X / Twitter Scraper - Extract Public Posts',
     description: 'Convert a public X or legacy Twitter status URL into clean Markdown or normalized post JSON through one cacheable GET request.',
     outcome: 'One normalized post with author, text, media, and source URL.', icon: 'logos:x',
@@ -250,7 +250,7 @@ export const platformPageList: PlatformPageConfig[] = [
   },
   {
     slug: 'yahoo-finance', platform: 'Yahoo Finance', eyebrow: 'Yahoo Finance extraction API',
-    title: 'Free Yahoo Finance Stock Scraper API | extractor.sh',
+    title: 'Free Yahoo Finance Stock Scraper API | Webstractor',
     headline: 'Yahoo Finance Scraper - Extract Stock Market Data',
     description: 'Get a market snapshot and configurable price history by symbol, while ordinary public Yahoo Finance quote URLs remain supported by the generic extractor.',
     outcome: 'One normalized market document in the native or requested quote currency with bounded OHLCV history.', brandIcon: 'yahoo',
@@ -264,7 +264,7 @@ export const platformPageList: PlatformPageConfig[] = [
   },
   {
     slug: 'youtube', platform: 'YouTube', eyebrow: 'YouTube extraction API',
-    title: 'Free YouTube Video & Channel Scraper API | extractor.sh',
+    title: 'Free YouTube Video & Channel Scraper API | Webstractor',
     headline: 'YouTube Scraper - Extract Videos & Channels',
     description: 'Extract public YouTube video metadata, channels, and playlists into clean Markdown or normalized JSON for agents and RAG.',
     outcome: 'One video entity or an ordered feed for a channel or playlist.', icon: 'logos:youtube-icon',
@@ -286,7 +286,7 @@ export const platformPages = Object.fromEntries(
 export function platformFaq(page: PlatformPageConfig) {
   return [
     {
-      question: `What ${page.platform} URLs can extractor.sh process?`,
+      question: `What ${page.platform} URLs can webstractor.com process?`,
       answer: page.capabilities.map((capability) => capability.name).join(', ') + '. Use an ordinary public URL from the platform.',
     },
     {
@@ -301,7 +301,7 @@ export function platformFaq(page: PlatformPageConfig) {
 }
 
 export function platformPageSchema(page: PlatformPageConfig) {
-  const url = `https://extractor.sh/${page.slug}/`;
+  const url = `https://webstractor.com/${page.slug}/`;
   const faq = platformFaq(page);
   return {
     '@context': 'https://schema.org',
@@ -311,7 +311,7 @@ export function platformPageSchema(page: PlatformPageConfig) {
         description: page.description, about: { '@type': 'Thing', name: page.platform },
       },
       {
-        '@type': 'SoftwareApplication', '@id': `${url}#software`, name: `extractor.sh for ${page.platform}`,
+        '@type': 'SoftwareApplication', '@id': `${url}#software`, name: `webstractor.com for ${page.platform}`,
         applicationCategory: 'DeveloperApplication', operatingSystem: 'Web', url,
         description: page.description, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       },
@@ -334,7 +334,7 @@ export function platformPageSchema(page: PlatformPageConfig) {
       {
         '@type': 'BreadcrumbList', '@id': `${url}#breadcrumbs`,
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'extractor.sh', item: 'https://extractor.sh/' },
+          { '@type': 'ListItem', position: 1, name: 'webstractor.com', item: 'https://webstractor.com/' },
           { '@type': 'ListItem', position: 2, name: page.platform, item: url },
         ],
       },

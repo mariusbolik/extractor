@@ -4,7 +4,7 @@ import {
   toPublicExtractionResult,
   type PlaceSearchDependencies,
   type PublicExtractionResult,
-} from '@extractor/core';
+} from '@webstractor/core';
 
 type SearchRuntime = Pick<Env, 'EXTRACT_RATE_LIMITER'>;
 

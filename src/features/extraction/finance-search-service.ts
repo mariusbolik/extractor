@@ -4,7 +4,7 @@ import {
   toPublicExtractionResult,
   type FinanceSearchDependencies,
   type PublicExtractionResult,
-} from '@extractor/core';
+} from '@webstractor/core';
 
 type FinanceSearchRuntime = Pick<Env, 'EXTRACT_RATE_LIMITER'>;
 

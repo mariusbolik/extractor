@@ -5,7 +5,7 @@ export const MAX_AUTO_TOP_UP_MONTHLY_CENTS = 490_000;
 export const PURCHASE_PRESETS_CENTS = [1_000, 2_000, 5_000, 10_000, 20_000] as const;
 export const ANONYMOUS_DAILY_LIMIT = 10;
 export const WELCOME_CREDIT_GRANT = 1_000;
-export const MAX_ACTIVE_API_KEYS = 2;
+export const MAX_ACTIVE_API_KEYS = 3;
 export const RESERVATION_TTL_MS = 15 * 60 * 1_000;
 
 export function creditsForAmount(amountCents: number): number {

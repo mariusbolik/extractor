@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { extractionJsonSchema } from '@extractor/core';
+import { extractionJsonSchema } from '@webstractor/core';
 
 export const prerender = true;
 

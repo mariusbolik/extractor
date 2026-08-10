@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ExtractionResponseSchema } from '@extractor/core';
+import { ExtractionResponseSchema } from '@webstractor/core';
 import { runPublicStockSearch } from './finance-search-service';
 
 describe('runPublicStockSearch', () => {

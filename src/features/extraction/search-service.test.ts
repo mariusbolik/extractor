@@ -16,7 +16,7 @@ describe('runPublicSearch', () => {
 
     const search = await runPublicSearch('example search', 'client-1', {
       EXTRACT_RATE_LIMITER: { limit } as unknown as RateLimit,
-    }, { fetcher, resultUrl: 'https://extractor.sh/api/search?q=example+search' });
+    }, { fetcher, resultUrl: 'https://webstractor.com/api/search?q=example+search' });
 
     expect(limit).toHaveBeenCalledOnce();
     expect(fetcher).toHaveBeenCalledOnce();

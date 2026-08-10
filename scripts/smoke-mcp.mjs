@@ -31,8 +31,8 @@ try {
     'extract_public_url', 'search_images', 'search_videos', 'search_places', 'search_web',
     'search_news', 'search_stocks', 'get_market_movers', 'get_market_data',
   ]);
-  assert.equal(financeTool._meta?.ui?.resourceUri, 'ui://extractor.sh/finance/price-chart-v1.html');
-  assert.equal(financeTool._meta?.['ui/resourceUri'], 'ui://extractor.sh/finance/price-chart-v1.html');
+  assert.equal(financeTool._meta?.ui?.resourceUri, 'ui://webstractor.com/finance/price-chart-v1.html');
+  assert.equal(financeTool._meta?.['ui/resourceUri'], 'ui://webstractor.com/finance/price-chart-v1.html');
 
   const resources = await client.listResources();
   const financeResource = resources.resources.find((resource) => resource.uri === financeTool._meta.ui.resourceUri);

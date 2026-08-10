@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { inflateRawSync } from 'node:zlib';
 
-const DEFAULT_BASE_URL = 'https://extractor.sh';
+const DEFAULT_BASE_URL = 'https://webstractor.com';
 const TRANCO_URL = 'https://tranco-list.eu/top-1m.csv.zip';
 const DEFAULT_COUNT = 100;
 const DEFAULT_DELAY_MS = 2_200;
@@ -18,7 +18,7 @@ const TWO_LEVEL_PUBLIC_SUFFIXES = new Set([
 ]);
 
 function usage() {
-  return `Production smoke test for extractor.sh
+  return `Production smoke test for webstractor.com
 
 Usage:
   bun run test:smoke:prod -- [options]
@@ -218,7 +218,7 @@ async function targetsFromFile(path, count) {
 
 const extractionSources = new Set([
   'web', 'web-search', 'image-search', 'video-search', 'place-search', 'finance', 'amazon', 'app-store', 'bluesky', 'google-news', 'google-play',
-  'instagram', 'mastodon', 'reddit', 'shopify', 'woocommerce', 'soundcloud', 'spotify', 'tiktok', 'vimeo', 'x', 'yahoo-finance', 'youtube',
+  'instagram', 'mastodon', 'reddit', 'shopify', 'wechat', 'wikipedia', 'woocommerce', 'soundcloud', 'spotify', 'tiktok', 'vimeo', 'x', 'yahoo-finance', 'youtube',
 ]);
 const entityTypes = new Set(['document', 'article', 'product', 'post', 'profile', 'video', 'audio', 'feed']);
 
@@ -270,7 +270,7 @@ async function testTarget(target, options) {
     const response = await fetch(requestUrl, {
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'extractor.sh-production-smoke/1.0',
+        'User-Agent': 'webstractor.com-production-smoke/1.0',
         ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
         ...(serviceSubject ? { 'X-Extractr-Service-Subject': serviceSubject } : {}),
       },
@@ -422,7 +422,7 @@ async function runContractProbes(results, options) {
       jsonCache: null,
       markdownInitial: null,
       markdownRepeat: null,
-      checks: { jsonCacheHit: false, markdownResponse: false, markdownCacheHit: false },
+      checks: { jsonCacheHit: false, markdownResponse: false, crossFormatCacheHit: false, markdownCacheHit: false },
     };
   }
 
@@ -438,6 +438,7 @@ async function runContractProbes(results, options) {
     markdownResponse: markdownInitial.status === 200
       && markdownInitial.contentType?.toLowerCase().includes('text/markdown')
       && markdownInitial.contentLength > 0,
+    crossFormatCacheHit: markdownInitial.status === 200 && markdownInitial.cacheStatus === 'HIT',
     markdownCacheHit: markdownRepeat.status === 200 && markdownRepeat.cacheStatus === 'HIT',
   };
   console.log(`Contract probes: ${JSON.stringify(checks)}`);
@@ -496,7 +497,7 @@ function markdownReport(report) {
     .map((result) => `| ${result.rank ?? '–'} | ${result.status ?? '–'} | ${result.outcome} | ${result.url} | ${(result.errorMessage || '').replaceAll('|', '\\|')} |`)
     .join('\n') || '| – | – | – | None | – |';
 
-  return `# extractor.sh production smoke report
+  return `# webstractor.com production smoke report
 
 - Started: ${report.startedAt}
 - Finished: ${report.finishedAt}
@@ -509,6 +510,7 @@ function markdownReport(report) {
 - Latency: p50 ${report.summary.latencyMs.p50} ms; p95 ${report.summary.latencyMs.p95} ms; max ${report.summary.latencyMs.maximum} ms
 - JSON cache probe: ${report.contract.checks.jsonCacheHit ? 'PASS' : 'FAIL'}
 - Markdown response probe: ${report.contract.checks.markdownResponse ? 'PASS' : 'FAIL'}
+- JSON → Markdown shared-cache probe: ${report.contract.checks.crossFormatCacheHit ? 'PASS' : 'FAIL'}
 - Markdown cache probe: ${report.contract.checks.markdownCacheHit ? 'PASS' : 'FAIL'}
 
 ## Error groups

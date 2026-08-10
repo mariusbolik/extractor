@@ -31,10 +31,10 @@ describe('contact submissions', () => {
 
     expect(mock.send).toHaveBeenCalledOnce();
     expect(mock.send).toHaveBeenCalledWith(expect.objectContaining({
-      to: { name: 'extractor.sh', email: 'marius@eyloo.com' },
-      from: { name: 'extractor.sh contact', email: 'contact@extractor.eyloo.com' },
+      to: { name: 'webstractor.com', email: 'marius@eyloo.com' },
+      from: { name: 'webstractor.com contact', email: 'contact@extractor.eyloo.com' },
       replyTo: { name: 'Ada Lovelace', email: 'ada@example.com' },
-      subject: '[extractor.sh] Extraction help',
+      subject: '[webstractor.com] Extraction help',
     }));
     expect(mock.send.mock.calls[0][0].text).toContain(valid.message);
     expect(mock.value.rateLimiter.limit).toHaveBeenCalledWith({ key: 'contact:198.51.100.1' });

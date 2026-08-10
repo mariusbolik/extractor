@@ -1,11 +1,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "extractor",
+  "name": "webstractor",
   "account_id": "f525f4afbff19582070c39b3ed311771",
   "main": "./src/worker.ts",
   "compatibility_date": "2026-07-31",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
+  "routes": [
+    { "pattern": "webstractor.com", "custom_domain": true },
+    { "pattern": "www.webstractor.com", "custom_domain": true }
+  ],
   "cache": {
     "enabled": false
   },
@@ -16,7 +20,7 @@
     "binding": "BROWSER"
   },
   "vars": {
-    "HANKO_AUTH_DOMAIN": "https://auth.extractor.sh",
+    "HANKO_AUTH_DOMAIN": "https://auth.webstractor.com",
     "BILLING_ENABLED": "true",
     "DODOPAYMENTS_ENVIRONMENT": "live_mode",
     "DODOPAYMENTS_ONE_TIME_PRODUCT_ID": "pdt_0NkfoXx7VzaIB8nxSDPdy",
@@ -38,8 +42,11 @@
   },
   "migrations": [
     {
-      "tag": "billing-v1",
-      "new_sqlite_classes": ["AccountCredits", "AnonymousQuota"]
+      "tag": "billing-transfer-v1",
+      "transferred_classes": [
+        { "from": "AccountCredits", "from_script": "extractor", "to": "AccountCredits" },
+        { "from": "AnonymousQuota", "from_script": "extractor", "to": "AnonymousQuota" }
+      ]
     }
   ],
   "ratelimits": [
@@ -75,7 +82,7 @@
     },
     {
       "name": "ACCOUNT_EMAIL",
-      "allowed_sender_addresses": ["billing@extractor.sh"]
+      "allowed_sender_addresses": ["billing@webstractor.com"]
     }
   ],
   "observability": {

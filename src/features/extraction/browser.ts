@@ -4,7 +4,7 @@ import {
   ExtractionError,
   sourceResponseError,
   validateTargetUrl,
-} from '@extractor/core';
+} from '@webstractor/core';
 
 const BROWSER_TIMEOUT_MS = 12_000;
 const NETWORK_SETTLE_TIMEOUT_MS = 2_000;

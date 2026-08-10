@@ -33,7 +33,7 @@ function errorResponse(request: Request, error: ContactError): Response {
 export const POST: APIRoute = async ({ request }) => {
   const origin = request.headers.get('origin');
   if (origin && origin !== new URL(request.url).origin) {
-    return errorResponse(request, new ContactError('invalid_request', 'This form must be submitted from extractor.sh.', 403));
+    return errorResponse(request, new ContactError('invalid_request', 'This form must be submitted from webstractor.com.', 403));
   }
 
   const contentLength = Number(request.headers.get('content-length') || 0);

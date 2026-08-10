@@ -2,7 +2,7 @@
 import DocsLayout from '../../layouts/DocsLayout.astro';
 
 export const prerender = true;
-const title = 'Places API — extractor.sh docs';
+const title = 'Places API — Webstractor docs';
 const description = 'Resolve addresses, businesses, landmarks, and local categories through one cacheable, provider-neutral GET endpoint.';
 ---
 
@@ -12,7 +12,7 @@ const description = 'Resolve addresses, businesses, landmarks, and local categor
   <p class="text-[1.08rem]">Resolve addresses, businesses, landmarks, and local-category queries with <code>/api/places</code>. Results include normalized coordinates, address fields, categories, and canonical map links when available.</p>
 
   <h2>Request</h2>
-  <pre><code>curl --get 'https://extractor.sh/api/places' \
+  <pre><code>curl --get 'https://webstractor.com/api/places' \
   --data-urlencode 'q=Brandenburg Gate Berlin' \
   --data-urlencode 'limit=5' \
   --data-urlencode 'format=json'</code></pre>

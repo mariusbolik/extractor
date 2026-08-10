@@ -2,6 +2,7 @@
 import { Icon } from 'astro-icon/components';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { CURRENT_YEAR, platformArticles, type PlatformArticle } from '../../features/marketing/content';
+import { isIntegrationArticle, type IntegrationArticle } from '../../features/marketing/generated/types';
 
 export const prerender = true;
 
@@ -13,75 +14,284 @@ interface Props { article: PlatformArticle }
 const { article } = Astro.props;
 const path = `/blog/${article.slug}/`;
 const headline = article.headline ?? `How to scrape data from ${article.platform} in ${CURRENT_YEAR}`;
-const title = `${headline} — extractor.sh`;
+const title = `${headline} — Webstractor`;
 const description = article.description;
-const apiExample = article.apiExample ?? `curl --get 'https://extractor.sh/api/extract' \\
+const apiExample = article.apiExample ?? `curl --get 'https://webstractor.com/api/extract' \\
   --data-urlencode 'url=${article.exampleUrl}' \\
   --data-urlencode 'format=json'`;
 const ctaPath = article.ctaPath ?? `/?example=${encodeURIComponent(article.exampleUrl)}`;
 const ctaLabel = article.ctaLabel ?? 'Try this URL';
 const sourceLinkLabel = article.sourceLinkLabel ?? `See supported ${article.platform} URLs`;
+const integrationArticle = isIntegrationArticle(article) ? article : undefined;
+const integrationWordCount = integrationArticle
+  ? [
+      article.description,
+      article.introduction,
+      article.quickAnswer,
+      ...integrationArticle.prerequisites,
+      ...integrationArticle.steps.flatMap((step) => [step.title, step.body, step.code?.code ?? '']),
+      ...integrationArticle.sections.flatMap((section) => [section.heading, ...section.paragraphs, ...(section.bullets ?? []), section.code?.code ?? '']),
+      ...article.extracts,
+      ...article.aiUseCases,
+      ...article.boundaries,
+      ...integrationArticle.faq.flatMap((item) => [item.question, item.answer]),
+    ].join(' ').trim().split(/\s+/).length
+  : undefined;
+const readTime = integrationWordCount ? `${Math.max(4, Math.ceil(integrationWordCount / 180))} min read` : '7 min read';
+const relatedArticles = integrationArticle
+  ? platformArticles
+      .filter((item): item is IntegrationArticle => item.slug !== article.slug && isIntegrationArticle(item))
+      .sort((left, right) => {
+        const leftScore = Number(left.platform === article.platform) * 2 + Number(left.integrationType === integrationArticle.integrationType);
+        const rightScore = Number(right.platform === article.platform) * 2 + Number(right.integrationType === integrationArticle.integrationType);
+        return rightScore - leftScore;
+      })
+      .slice(0, 3)
+  : platformArticles.filter((item) => item.slug !== article.slug).slice(0, 3);
 const buildDate = new Date().toISOString().slice(0, 10);
-const schema = {
-  '@context': 'https://schema.org',
+const articleSchema = {
   '@type': 'TechArticle',
   headline,
   description,
   datePublished: buildDate,
   dateModified: buildDate,
-  author: { '@type': 'Organization', name: 'extractor.sh' },
-  publisher: { '@type': 'Organization', name: 'extractor.sh' },
+  author: { '@type': 'Organization', name: 'webstractor.com' },
+  publisher: { '@type': 'Organization', name: 'webstractor.com' },
   mainEntityOfPage: new URL(path, Astro.site).toString(),
   keywords: article.keywords.join(', '),
+  ...(integrationWordCount ? { wordCount: integrationWordCount, timeRequired: `PT${Math.max(4, Math.ceil(integrationWordCount / 180))}M` } : {}),
+  ...(integrationArticle ? { citation: integrationArticle.references.map((reference) => reference.url) } : {}),
 };
+const schema = integrationArticle ? {
+  '@context': 'https://schema.org',
+  '@graph': [
+    articleSchema,
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Blog', item: new URL('/blog/', Astro.site).toString() },
+        { '@type': 'ListItem', position: 2, name: article.platform, item: new URL(path, Astro.site).toString() },
+      ],
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: integrationArticle.faq.map((item) => ({
+        '@type': 'Question',
+        name: item.question,
+        acceptedAnswer: { '@type': 'Answer', text: item.answer },
+      })),
+    },
+  ],
+} : { '@context': 'https://schema.org', ...articleSchema };
+const codeLanguage = (language: string) => language;
 ---
 
 <BaseLayout {title} {description} keywords={article.keywords} {path} pageType="article" {schema}>
-  <article class="mx-auto max-w-[900px]">
-    <header class="border-b-2 border-black pb-10">
-      <a class="mb-5 inline-flex items-center gap-2 font-mono text-[0.76rem] font-extrabold uppercase tracking-[0.12em]" href="/blog/"><Icon class="size-4" name="heroicons:arrow-left" /> All guides</a>
-      <p class="mb-4 font-mono text-[0.8rem] font-extrabold uppercase tracking-[0.14em]">{article.eyebrow ?? `${article.platform} extraction / ${CURRENT_YEAR}`}</p>
-      <h1 class="mb-6 font-heading text-[clamp(2.1rem,5vw,4.2rem)] font-normal leading-[1.03] tracking-[-0.045em]">{headline}</h1>
-      <p class="mb-0 max-w-[760px] text-[clamp(1.05rem,2vw,1.25rem)] leading-[1.7]">{article.introduction}</p>
+  <article class="article-shell">
+    <header class="article-header">
+      <nav class="article-breadcrumbs" aria-label="Breadcrumb">
+        <a href="/blog/">Blog</a><span aria-hidden="true">/</span><span>{article.platform}</span>
+      </nav>
+      <p class="article-category"><span></span>{article.eyebrow ?? `${article.platform} guide`}</p>
+      <h1>{headline}</h1>
+      <p class="article-intro">{article.introduction}</p>
+      <div class="article-meta" aria-label="Article details">
+        <span>{CURRENT_YEAR}</span><span>{readTime}</span><span>For agent builders</span>
+      </div>
     </header>
 
-    <section class="py-10 [&_p]:leading-[1.75]">
-      <p class="mb-4 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.13em]">Quick answer</p>
-      <h2 class="mb-6 font-heading text-[clamp(1.5rem,3vw,2.2rem)] font-normal leading-[1.08] tracking-[-0.035em]">{article.quickAnswerTitle ?? 'Use the public page URL you already have.'}</h2>
-      <p>{article.quickAnswer ?? `Send the ordinary public ${article.platform} URL to extractor.sh. Choose JSON for stable fields or Markdown when an AI model will read the result directly. The API uses GET, so an identical successful request can be served from Cloudflare’s edge cache.`}</p>
-      <pre class="mt-6 max-w-full overflow-auto rounded-[3px] border-2 border-black bg-black p-5 font-mono text-[0.8rem] leading-[1.6] text-white"><code>{apiExample}</code></pre>
+    <section class="article-prose article-prose--lead">
+      <p class="section-label">Quick answer</p>
+      <h2>{article.quickAnswerTitle ?? 'Use the public page URL you already have.'}</h2>
+      <p>{article.quickAnswer ?? `Send the ordinary public ${article.platform} URL to webstractor.com. Choose JSON for stable fields or Markdown when an AI model will read the result directly. The API uses GET, so an identical successful request can be served from Cloudflare’s edge cache.`}</p>
+      <div class="code-window">
+        <div class="code-window__bar"><b>{integrationArticle ? 'MCP configuration' : 'Request · curl'}</b></div>
+        <pre data-language={integrationArticle ? undefined : 'bash'}><code>{apiExample}</code></pre>
+      </div>
     </section>
 
-    <div class="grid grid-cols-2 gap-6 max-[760px]:grid-cols-1">
-      <section class="border-2 border-black bg-white p-[clamp(24px,4vw,42px)]">
-        <p class="mb-4 font-mono text-[0.76rem] font-extrabold uppercase tracking-[0.12em]">Available data</p>
-        <h2 class="mb-5 font-heading text-[1.45rem] font-normal leading-[1.08] tracking-[-0.035em]">What you can extract</h2>
-        <ul class="list-[square] space-y-3 pl-5 leading-[1.7]">{article.extracts.map((item) => <li>{item}</li>)}</ul>
+    {integrationArticle && (
+      <>
+        <section class="article-prose integration-prerequisites">
+          <p class="section-label">Before you begin</p>
+          <h2>What you need</h2>
+          <ul>{integrationArticle.prerequisites.map((item) => <li>{item}</li>)}</ul>
+        </section>
+
+        <section class="integration-steps" aria-labelledby="setup-heading">
+          <p class="section-label">Step-by-step setup</p>
+          <h2 id="setup-heading">Connect Webstractor to {article.platform}</h2>
+          <div class="integration-steps__list">
+            {integrationArticle.steps.map((step, index) => (
+              <section class="integration-step">
+                <span class="integration-step__number">{String(index + 1).padStart(2, '0')}</span>
+                <div>
+                  <h3>{step.title}</h3>
+                  <p>{step.body}</p>
+                  {step.code && (
+                    <div class="code-window code-window--step">
+                      <div class="code-window__bar"><b>{step.code.title}</b></div>
+                      <pre data-language={codeLanguage(step.code.language)}><code>{step.code.code}</code></pre>
+                    </div>
+                  )}
+                </div>
+              </section>
+            ))}
+          </div>
+        </section>
+
+        {integrationArticle.sections.map((section) => (
+          <section class="article-prose integration-section">
+            {section.eyebrow && <p class="section-label">{section.eyebrow}</p>}
+            <h2>{section.heading}</h2>
+            {section.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+            {section.bullets && <ul>{section.bullets.map((item) => <li>{item}</li>)}</ul>}
+            {section.code && (
+              <div class="code-window">
+                <div class="code-window__bar"><b>{section.code.title}</b></div>
+                <pre data-language={codeLanguage(section.code.language)}><code>{section.code.code}</code></pre>
+              </div>
+            )}
+          </section>
+        ))}
+      </>
+    )}
+
+    <div class="article-card-grid">
+      <section class="article-card">
+        <span class="article-card__number">01</span>
+        <p class="section-label">Available data</p>
+        <h2>What you can extract</h2>
+        <ul>{article.extracts.map((item) => <li>{item}</li>)}</ul>
       </section>
-      <section class="border-2 border-black bg-white p-[clamp(24px,4vw,42px)]">
-        <p class="mb-4 font-mono text-[0.76rem] font-extrabold uppercase tracking-[0.12em]">AI workflows</p>
-        <h2 class="mb-5 font-heading text-[1.45rem] font-normal leading-[1.08] tracking-[-0.035em]">Where normalized data helps</h2>
-        <ul class="list-[square] space-y-3 pl-5 leading-[1.7]">{article.aiUseCases.map((item) => <li>{item}</li>)}</ul>
+      <section class="article-card">
+        <span class="article-card__number">02</span>
+        <p class="section-label">AI workflows</p>
+        <h2>Where normalized data helps</h2>
+        <ul>{article.aiUseCases.map((item) => <li>{item}</li>)}</ul>
       </section>
     </div>
 
-    <section class="py-10 [&_p]:leading-[1.75]">
-      <p class="mb-4 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.13em]">AI-ready output</p>
-      <h2 class="mb-6 font-heading text-[clamp(1.5rem,3vw,2.2rem)] font-normal leading-[1.08] tracking-[-0.035em]">Markdown for models. JSON for systems.</h2>
-      <p>Raw HTML consumes tokens on navigation, scripts, styling, and interface labels. Clean Markdown keeps the readable hierarchy for LLM prompts and RAG chunks. Normalized JSON is better when your application needs an explicit semantic type, source, author, publication date, media, attributes, and collection items.</p>
-      <p>Always retain the canonical URL from the response. AI-generated summaries should remain traceable to the public source, especially when the underlying page can change.</p>
+    {!integrationArticle && (
+      <section class="article-prose">
+        <p class="section-label">AI-ready output</p>
+        <h2>Markdown for models. JSON for systems.</h2>
+        <p>Raw HTML consumes tokens on navigation, scripts, styling, and interface labels. Clean Markdown keeps the readable hierarchy for LLM prompts and RAG chunks. Normalized JSON is better when your application needs an explicit semantic type, source, author, publication date, media, attributes, and collection items.</p>
+        <p>Always retain the canonical URL from the response. AI-generated summaries should remain traceable to the public source, especially when the underlying page can change.</p>
+      </section>
+    )}
+
+    <section class="boundary-card">
+      <div><p class="section-label">Boundaries</p><h2>Public data only</h2></div>
+      <div><ul>{article.boundaries.map((item) => <li>{item}</li>)}</ul>
+      <p>webstractor.com does not bypass CAPTCHAs, login walls, paywalls, access controls, or regional restrictions. Review the source’s terms and applicable law before collecting or reusing data.</p></div>
     </section>
 
-    <section class="border-2 border-black bg-white p-[clamp(24px,4vw,42px)]">
-      <p class="mb-4 font-mono text-[0.76rem] font-extrabold uppercase tracking-[0.12em]">Boundaries</p>
-      <h2 class="mb-5 font-heading text-[1.45rem] font-normal leading-[1.08] tracking-[-0.035em]">Public data only</h2>
-      <ul class="list-[square] space-y-3 pl-5 leading-[1.7]">{article.boundaries.map((item) => <li>{item}</li>)}</ul>
-      <p class="mt-6 mb-0 leading-[1.7]">extractor.sh does not bypass CAPTCHAs, login walls, paywalls, access controls, or regional restrictions. Review the source’s terms and applicable law before collecting or reusing data.</p>
+    {integrationArticle && (
+      <>
+        <section class="article-faq" aria-labelledby="faq-heading">
+          <p class="section-label">Common questions</p>
+          <h2 id="faq-heading">{article.platform} and Webstractor FAQ</h2>
+          <div>{integrationArticle.faq.map((item) => (
+            <details>
+              <summary>{item.question}</summary>
+              <p>{item.answer}</p>
+            </details>
+          ))}</div>
+        </section>
+
+        <aside class="article-references" aria-labelledby="references-heading">
+          <p class="section-label" id="references-heading">Official references</p>
+          <ul>{integrationArticle.references.map((reference) => (
+            <li><a href={reference.url} rel="noopener noreferrer">{reference.label}<Icon class="size-4" name="heroicons:arrow-up-right" /></a></li>
+          ))}</ul>
+        </aside>
+      </>
+    )}
+
+    <section class="article-cta">
+      <div><p class="section-label">Ready to try it?</p><h2>Turn a public URL into useful context.</h2></div>
+      <div class="article-cta__actions"><a class="primary-action" href={ctaPath}>{ctaLabel} <Icon class="size-4" name="heroicons:arrow-up-right" /></a><a href={article.sourcePath}>{sourceLinkLabel}</a></div>
     </section>
 
-    <footer class="mt-10 flex flex-wrap items-center justify-between gap-5 border-t-2 border-black pt-8">
-      <a class="inline-flex items-center gap-2 border-[2px_5px_5px_2px] border-black bg-white px-5 py-3 font-extrabold no-underline hover:translate-x-[2px] hover:translate-y-[2px] hover:border-[4px_3px_3px_4px]" href={ctaPath}>{ctaLabel} <Icon class="size-5" name="heroicons:arrow-right" /></a>
-      <a href={article.sourcePath}>{sourceLinkLabel}</a>
+    <footer class="keep-reading">
+      <p class="section-label">Keep reading</p>
+      <div>{relatedArticles.map((item) => <a href={`/blog/${item.slug}/`}><span>{item.platform}</span><strong>{item.headline ?? `How to scrape data from ${item.platform}`}</strong><Icon class="size-5" name="heroicons:arrow-up-right" /></a>)}</div>
     </footer>
   </article>
 </BaseLayout>
+
+<style>
+  .article-shell { max-width: 760px; margin: 0 auto; }
+  .article-header { padding: 0; }
+  .article-breadcrumbs { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 24px; color: var(--ink-faint); font-family: var(--font-mono); font-size: .6875rem; text-transform: uppercase; letter-spacing: .1em; }
+  .article-breadcrumbs a { color: var(--ink-muted); }
+  .article-category, .section-label, .article-meta { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .12em; }
+  .article-category { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 22px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-sm); color: var(--ink-muted); font-size: .625rem; font-weight: 500; }
+  .article-category span { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .section-label { color: var(--accent); font-size: .65rem; font-weight: 600; }
+  .article-header h1 { max-width: 20ch; margin: 0 0 12px; font-family: var(--font-heading); font-size: clamp(2.4rem, 5.2vw, 3.6rem); font-weight: 400; line-height: 1.02; letter-spacing: -.012em; text-wrap: balance; }
+  .article-intro { margin: 0 0 14px; color: var(--ink-muted); font-size: 1.05rem; line-height: 1.7; }
+  .article-meta { display: flex; flex-wrap: wrap; gap: 20px; margin: 0 0 42px; padding: 8px 0 22px; border-bottom: 1px solid var(--line); color: var(--ink-faint); font-size: .71875rem; font-weight: 400; letter-spacing: .05em; }
+  .article-prose { padding: 0; }
+  .article-prose + .article-prose { margin-top: 44px; }
+  .article-prose h2, .article-card h2, .boundary-card h2, .article-cta h2 { margin: 12px 0 14px; font-family: var(--font-heading); font-size: 1.9rem; font-weight: 400; line-height: 1.06; letter-spacing: -.012em; text-wrap: balance; }
+  .article-prose > p:not(.section-label), .boundary-card p { margin: 0 0 14px; color: var(--ink-muted); font-size: .9375rem; line-height: 1.75; }
+  .article-prose ul, .article-references ul { margin: 18px 0 0; padding: 0; list-style: none; }
+  .article-prose li { position: relative; margin-top: 10px; padding-left: 22px; color: var(--ink-muted); font-size: .9375rem; line-height: 1.7; }
+  .article-prose li::before { position: absolute; left: 0; color: var(--accent); content: '✓'; font-weight: 700; }
+  .code-window { margin: 24px 0 42px; overflow: hidden; border: 1px solid var(--code-line); border-radius: 12px; background: var(--code-surface); box-shadow: none; }
+  .code-window__bar { padding: 11px 16px; border-bottom: 1px solid var(--code-line); background: var(--code-surface-strong); }
+  .code-window__bar b { color: var(--ink-muted); font-family: var(--font-mono); font-size: .6875rem; font-weight: 400; text-transform: uppercase; letter-spacing: .1em; }
+  .code-window pre { margin: 0; padding: 18px 20px; overflow: auto; border: 0 !important; border-radius: 0 !important; background: var(--code-surface); box-shadow: none !important; color: var(--code-ink); font-size: .78rem; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
+  .code-window code { padding: 0; border: 0; background: transparent; color: inherit; }
+  .article-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 26px 0 44px; }
+  .integration-prerequisites { margin: 4px 0 48px; padding: 26px 28px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm); }
+  .integration-prerequisites h2 { margin-bottom: 10px; }
+  .integration-steps { margin: 48px 0; }
+  .integration-steps > h2, .article-faq > h2 { margin: 12px 0 26px; font-family: var(--font-heading); font-size: 2.35rem; font-weight: 400; line-height: 1.06; }
+  .integration-steps__list { border-top: 1px solid var(--line); }
+  .integration-step { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 18px; padding: 30px 0; border-bottom: 1px solid var(--line); }
+  .integration-step__number { padding-top: 5px; color: var(--accent); font-family: var(--font-mono); font-size: .7rem; font-weight: 600; }
+  .integration-step h3 { margin: 0 0 8px; font-family: var(--font-heading); font-size: 1.65rem; font-weight: 400; line-height: 1.12; }
+  .integration-step p { margin: 0; color: var(--ink-muted); font-size: .9375rem; line-height: 1.75; }
+  .code-window--step { margin-bottom: 0; }
+  .integration-section { margin-top: 50px; }
+  .article-faq { margin-top: 52px; }
+  .article-faq details { border-top: 1px solid var(--line); }
+  .article-faq details:last-child { border-bottom: 1px solid var(--line); }
+  .article-faq summary { position: relative; padding: 20px 34px 20px 0; cursor: pointer; font-weight: 600; line-height: 1.45; list-style: none; }
+  .article-faq summary::-webkit-details-marker { display: none; }
+  .article-faq summary::after { position: absolute; top: 20px; right: 4px; color: var(--accent); content: '+'; font-family: var(--font-mono); }
+  .article-faq details[open] summary::after { content: '−'; }
+  .article-faq details p { max-width: 66ch; margin: -4px 0 20px; color: var(--ink-muted); font-size: .906rem; line-height: 1.7; }
+  .article-references { margin-top: 42px; padding: 24px 26px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-muted); }
+  .article-references ul { display: grid; gap: 10px; }
+  .article-references a { display: inline-flex; align-items: center; gap: 7px; font-size: .875rem; font-weight: 600; }
+  .article-card { position: relative; padding: 28px; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm); }
+  .article-card__number { position: absolute; top: 22px; right: 24px; color: var(--ink-faint); font-family: var(--font-mono); font-size: .62rem; }
+  .article-card h2 { max-width: 12ch; font-size: 1.55rem; }
+  .article-card ul, .boundary-card ul { margin: 0; padding: 0; list-style: none; }
+  .article-card li, .boundary-card li { position: relative; padding: 10px 0 10px 20px; color: var(--ink-muted); font-size: .906rem; line-height: 1.65; }
+  .article-card li::before, .boundary-card li::before { position: absolute; left: 0; color: var(--accent); content: '→'; }
+  .boundary-card { display: grid; grid-template-columns: .7fr 1.3fr; gap: 36px; margin: 44px 0; padding: 20px 22px; border: 1px solid var(--line); border-left: 2px solid var(--accent); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-sm); }
+  .boundary-card h2 { font-size: 1.55rem; }
+  .boundary-card p { margin: 14px 0 0; font-size: .875rem; line-height: 1.7; }
+  .article-cta { display: flex; align-items: center; justify-content: space-between; gap: 32px; margin-top: 54px; padding: 44px 0; border-block: 1px solid var(--line); }
+  .article-cta h2 { max-width: 13ch; margin-bottom: 0; font-size: 2.2rem; }
+  .article-cta__actions { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; color: var(--ink-muted); font-size: .82rem; }
+  .primary-action { display: inline-flex; align-items: center; gap: 8px; padding: 13px 20px; border-radius: 999px; background: #17140f; box-shadow: var(--shadow-sm); color: #f6f3ee; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .keep-reading { margin-top: 54px; }
+  .keep-reading > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 32px; }
+  .keep-reading a { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm); text-decoration: none; transition: box-shadow 220ms var(--ease-out); }
+  .keep-reading a:hover { box-shadow: var(--shadow-md); text-decoration: none; }
+  .keep-reading a > span { color: var(--accent); font-family: var(--font-mono); font-size: .61rem; text-transform: uppercase; letter-spacing: .1em; }
+  .keep-reading a > strong { font-family: var(--font-heading); font-size: 1.5rem; font-weight: 400; line-height: 1.12; }
+  .keep-reading a :global(svg) { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  @media (max-width: 700px) {
+    .article-card-grid, .boundary-card, .keep-reading > div { grid-template-columns: 1fr; }
+    .boundary-card { gap: 10px; }
+    .article-cta { align-items: flex-start; flex-direction: column; }
+    .article-cta__actions { align-items: flex-start; }
+  }
+</style>

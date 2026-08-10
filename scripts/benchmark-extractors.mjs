@@ -2,8 +2,8 @@ import { mkdir } from 'node:fs/promises';
 import { inflateRawSync } from 'node:zlib';
 import { Defuddle } from 'defuddle/node';
 import { parseHTML } from 'linkedom';
-import { fetchPublicPage } from '@extractor/core/fetch';
-import { extractMarkdownFromHtml } from '@extractor/core/markdown';
+import { fetchPublicPage } from '@webstractor/core/fetch';
+import { extractMarkdownFromHtml } from '@webstractor/core/markdown';
 
 const REPORT_DIRECTORY = '.benchmark-reports';
 const MIN_USEFUL_CONTENT = 80;

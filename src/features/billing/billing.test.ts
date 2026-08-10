@@ -6,6 +6,7 @@ import {
   creditsForAmount,
   isValidAutoTopUp,
   isValidPurchaseAmount,
+  MAX_ACTIVE_API_KEYS,
   MAX_PURCHASE_CENTS,
   MIN_PURCHASE_CENTS,
   PURCHASE_PRESETS_CENTS,
@@ -60,7 +61,7 @@ describe('Hanko Turnstile isolation gate', () => {
   it('accepts only an unexpired signed auth_access cookie', async () => {
     const now = Date.parse('2026-08-03T12:00:00Z');
     const cookie = await createAuthAccessCookie('turnstile-secret', now);
-    const request = new Request('https://extractor.sh/login/', { headers: { Cookie: cookie.split(';')[0]! } });
+    const request = new Request('https://webstractor.com/login/', { headers: { Cookie: cookie.split(';')[0]! } });
     expect(await hasAuthAccess(request, 'turnstile-secret', now + 9 * 60_000)).toBe(true);
     expect(await hasAuthAccess(request, 'wrong-secret', now + 9 * 60_000)).toBe(false);
     expect(await hasAuthAccess(request, 'turnstile-secret', now + 11 * 60_000)).toBe(false);
@@ -71,21 +72,22 @@ describe('Hanko Turnstile isolation gate', () => {
     const lockedBranch = source.match(/: \(\n\s*<div data-auth-gate>[\s\S]*?\n\s*\)\n\s*}/)?.[0] ?? '';
     expect(lockedBranch).not.toContain('hanko-auth');
     expect(lockedBranch).not.toContain('@teamhanko');
-    expect(lockedBranch).not.toContain('auth.extractor.sh');
+    expect(lockedBranch).not.toContain('auth.webstractor.com');
   });
 
-  it('submits Turnstile verification automatically and declares the neo-brutalist Hanko theme', () => {
+  it('submits Turnstile verification automatically and declares the editorial Hanko theme', () => {
     const login = readFileSync(new URL('../../pages/login.astro', import.meta.url), 'utf8');
     const globalStyles = readFileSync(new URL('../../styles/global.css', import.meta.url), 'utf8');
+    expect(login).toContain("const unlocked = import.meta.env.DEV || await hasAuthAccess");
     expect(login).toContain('data-callback="onAuthAccessVerified"');
     expect(login).toContain('window.onAuthAccessVerified = async (token) =>');
     expect(login).not.toContain('type="submit">Continue</button>');
     expect(login).not.toContain('>Sign in</h1>');
     expect(login).toContain('<SecurityCheckLoader id="auth-gate-status" />');
     expect(login).not.toContain('Checking automatically');
-    expect(login).toContain('border-width: 2px 5px 5px 2px !important');
-    expect(globalStyles).toContain('--border-radius: 0');
-    expect(globalStyles).toContain('--brand-color: #000');
+    expect(login).toContain('border-radius: 999px !important');
+    expect(globalStyles).toContain('--border-radius: 12px');
+    expect(globalStyles).toContain('--brand-color: var(--ink)');
     expect(globalStyles).toContain('button:not(:disabled)');
   });
 });
@@ -112,7 +114,7 @@ describe('dashboard loading', () => {
 describe('Dodo Payments contract', () => {
   it('creates a hosted one-time checkout with exact ad-hoc pricing', () => {
     const params = buildDodoCheckoutRequest({
-      userId: 'user_test', amountCents: 10_000, origin: 'https://extractor.sh',
+      userId: 'user_test', amountCents: 10_000, origin: 'https://webstractor.com',
       productId: 'prod_topup', intentId: 'checkout_test',
     });
     expect(params.product_cart).toEqual([{ product_id: 'prod_topup', quantity: 1, amount: 10_000 }]);
@@ -124,7 +126,7 @@ describe('Dodo Payments contract', () => {
   it('reuses an existing Dodo customer for a later PAYG top-up', () => {
     const params = buildDodoCheckoutRequest({
       userId: 'user_test', customerId: 'cus_test', amountCents: 2_000,
-      origin: 'https://extractor.sh', productId: 'prod_topup', intentId: 'checkout_topup',
+      origin: 'https://webstractor.com', productId: 'prod_topup', intentId: 'checkout_topup',
     });
     expect(params.customer).toEqual({ customer_id: 'cus_test' });
     expect(params.metadata).toMatchObject({ credits: 40_816, funding_kind: 'top_up' });
@@ -132,7 +134,7 @@ describe('Dodo Payments contract', () => {
 
   it('uses a hosted mandate checkout before any automatic charges', () => {
     const params = buildDodoAuthorizationRequest({
-      userId: 'user_test', customerId: 'cus_test', origin: 'https://extractor.sh',
+      userId: 'user_test', customerId: 'cus_test', origin: 'https://webstractor.com',
       productId: 'prod_on_demand', authorizationId: 'auto_auth_test',
     });
     expect(params.customer).toEqual({ customer_id: 'cus_test' });
@@ -157,19 +159,20 @@ describe('pricing tiers', () => {
     expect(pricing).toContain('1,000</p>');
     expect(pricing).toContain('welcome credits');
     expect(pricing).toContain('>No account</strong>');
-    expect(pricing).toContain('>Free account</strong>');
+    expect(pricing).toContain('>New users</strong>');
     expect(pricing).toContain('items-baseline gap-3 whitespace-nowrap');
     expect(pricing).toContain('/ 1,000 credits');
     expect(pricing).toContain('Each extraction, web search, news search, image search, video search, place or map search, or finance request counts as one credit.');
-    expect(pricing).toContain('<li>Extract data from any supported source</li>');
+    expect(pricing).toContain('<span>Extract data from any supported source</span>');
+    expect(pricing.match(/name="heroicons:check"/g)).toHaveLength(5);
     expect(pricing).not.toContain('/ 1,000 extractions');
-    expect(pricing).toContain('<li>Credits never expire</li>\n          <li>60 API calls per minute</li>\n        </ul>');
-    expect(pricing).toContain('Get started');
+    expect(pricing).toContain('<span>Credits never expire</span>');
+    expect(pricing).toContain('<span>60 API calls per minute</span>');
+    expect(pricing).toContain('Claim 1,000 free credits');
     expect(pricing).toContain('name="heroicons:arrow-up-right"');
     expect(pricing).toContain('[&_path]:[stroke-width:2.25]');
     expect(pricing).not.toMatch(/Top up exactly|Secure checkout|100 successful uncached operations/);
-    expect(pricing.indexOf('Get started')).toBeLessThan(pricing.indexOf('Please test extractor.sh'));
-    expect(pricing).toContain('Please test extractor.sh with your intended URLs before adding credits.');
+    expect(pricing).not.toContain('Please test webstractor.com with your intended URLs before adding credits.');
     expect(pricing).not.toContain('Contact us if you need help evaluating a specific use case.');
     expect(pricing).toContain('data-pricing-faq');
     expect(pricing).toContain('name="pricing-faq"');
@@ -206,7 +209,7 @@ describe('website and API caching', () => {
     expect(worker).toContain("decorated.headers.set('Cache-Control', 'no-store')");
     expect(worker).toContain('const cache = (caches as CacheStorage & { default: Cache }).default');
     expect(worker).toContain('const cached = await cache.match(cacheKey)');
-    expect(worker).toContain('context.waitUntil(cache.put(cacheKey, stored))');
+    expect(worker).toContain('await cache.put(cacheKey, stored)');
     expect(worker).toContain("if (url.pathname.startsWith('/api/'))");
     expect(worker).toContain("if (url.pathname === '/mcp')");
     expect(worker).toContain("decorated.headers.set('Cache-Control', 'private, no-store')");
@@ -219,19 +222,42 @@ describe('first-party account metering', () => {
     const platformPlayground = readFileSync(new URL('../../components/PlatformPlayground.astro', import.meta.url), 'utf8');
     const worker = readFileSync(new URL('../../worker.ts', import.meta.url), 'utf8');
     expect(homepageForm).toContain("credentials: 'same-origin'");
-    expect(homepageForm).toContain("'X-Extractor-Web-Client': '1'");
+    expect(homepageForm).toContain("'X-Webstractor-Web-Client': '1'");
     expect(platformPlayground).toContain("credentials: 'same-origin'");
-    expect(platformPlayground).toContain("'X-Extractor-Web-Client': '1'");
-    expect(worker).toContain("apiRequest.headers.get('X-Extractor-Web-Client') === '1'");
+    expect(platformPlayground).toContain("'X-Webstractor-Web-Client': '1'");
+    expect(worker).toContain("apiRequest.headers.get('X-Webstractor-Web-Client') === '1'");
     expect(worker).toContain('useWebsiteSession ? await validateHankoSession(apiRequest) : null');
     expect(worker).toContain('session?.userId ?? null');
+  });
+});
+
+describe('dashboard API-key controls', () => {
+  it('allows three keys and keeps the counter and disabled state synchronized', () => {
+    const dashboard = readFileSync(new URL('../../pages/dashboard.astro', import.meta.url), 'utf8');
+    const d1 = readFileSync(new URL('./d1.ts', import.meta.url), 'utf8');
+    expect(MAX_ACTIVE_API_KEYS).toBe(3);
+    expect(d1).toContain('at most ${MAX_ACTIVE_API_KEYS} active API keys');
+    expect(dashboard).toContain('data-key-count');
+    expect(dashboard).toContain('data-max-keys={MAX_ACTIVE_API_KEYS}');
+    expect(dashboard).toContain("createKeyButton.disabled = atLimit");
+    expect(dashboard).toContain("button.closest('[data-key-id]')?.remove()");
+    expect(dashboard).toContain('updateKeyControls();');
+    expect(dashboard).toContain('Three active keys is the account limit. Revoke one to create another.');
+  });
+
+  it('uses high-contrast Hanko controls in dark mode', () => {
+    const login = readFileSync(new URL('../../pages/login.astro', import.meta.url), 'utf8');
+    expect(login).toContain(":host-context(html[data-theme='dark']) .hanko_button");
+    expect(login).toContain('background: #f6f3ee !important');
+    expect(login).toContain(":host-context(html[data-theme='dark']) .hanko_input");
+    expect(login).toContain('border-color: rgba(246,243,238,.30) !important');
   });
 });
 
 describe('usage alert delivery', () => {
   it('uses the direct authenticated top-up link and all three thresholds', () => {
     const source = readFileSync(new URL('./email.ts', import.meta.url), 'utf8');
-    expect(source).toContain('https://extractor.sh/dashboard/?topup=1#add-credits');
+    expect(source).toContain('https://webstractor.com/dashboard/?topup=1#add-credits');
     expect(source).toContain("percent: 80 | 90 | 100");
     expect(source).toContain('input.email.send');
   });

@@ -9,6 +9,8 @@ const BLOCKED_HOSTS = new Set([
   'extractor.mcb-software.workers.dev',
   'extractor.sh',
   'www.extractor.sh',
+  'webstractor.com',
+  'www.webstractor.com',
 ]);
 
 const BLOCKED_SUFFIXES = ['.localhost', '.local', '.internal', '.home', '.lan'];
@@ -176,6 +178,48 @@ export function isInstagramUrl(url: URL): boolean {
 
   const profile = url.pathname.match(/^\/([A-Za-z0-9._]{1,30})\/?$/)?.[1]?.toLowerCase();
   return Boolean(profile && !INSTAGRAM_RESERVED_PATHS.has(profile));
+}
+
+/** Exact public WeChat Official Account article URLs, not account or admin pages. */
+export function isWeChatArticleUrl(url: URL): boolean {
+  if (url.hostname.toLowerCase() !== 'mp.weixin.qq.com') return false;
+
+  // Most shared articles use the compact opaque path. Keep it deliberately
+  // bounded so unrelated /s subpaths cannot opt into source-specific parsing.
+  const shortId = url.pathname.match(/^\/s\/([A-Za-z0-9_-]{6,128})\/?$/)?.[1] ?? null;
+  if (shortId) return true;
+
+  // Older canonical share links keep their signed article identity in query
+  // controls. All four are required to avoid treating generic /s URLs as an
+  // article, while allowing tracking controls to remain harmless.
+  return url.pathname === '/s'
+    && ['__biz', 'mid', 'idx', 'sn'].every((key) => Boolean(url.searchParams.get(key)?.trim()));
+}
+
+export interface WikipediaArticleInfo {
+  language: string;
+  title: string;
+}
+
+/**
+ * Normal desktop and mobile Wikipedia article URLs. The extracted title is
+ * decoded before it is placed into a fixed Wikimedia-hosted request path.
+ */
+export function wikipediaArticleInfo(url: URL): WikipediaArticleInfo | null {
+  const host = url.hostname.toLowerCase();
+  const match = host.match(/^([a-z][a-z0-9-]{0,31})(?:\.m)?\.wikipedia\.org$/);
+  if (!match) return null;
+
+  const rawTitle = url.pathname.match(/^\/wiki\/([^/].*)$/)?.[1];
+  if (!rawTitle) return null;
+
+  try {
+    const title = decodeURIComponent(rawTitle).replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!title || title.length > 512 || /[\u0000-\u001f\u007f]/.test(title)) return null;
+    return { language: match[1], title };
+  } catch {
+    return null;
+  }
 }
 
 export function amazonProductAsin(url: URL): string | null {

@@ -4,6 +4,7 @@ import { escapeMarkdown } from './markdown';
 import { normalizeFinanceSymbol } from './adapters/yahoo-finance';
 import { normalizeSearchQuery } from './search';
 import type { ExtractedItem, ExtractionResult, FinanceSearchDependencies } from './types';
+import { stableSearchId } from './identity';
 
 type JsonObject = Record<string, unknown>;
 
@@ -53,12 +54,12 @@ function publicResultUrl(query: string, limit: number, instrument: 'equity' | 'c
   if (candidate) {
     try {
       const url = new URL(candidate);
-      if ((url.protocol === 'http:' || url.protocol === 'https:') && url.hostname === 'extractor.sh') return url.toString();
+      if ((url.protocol === 'http:' || url.protocol === 'https:') && url.hostname === 'webstractor.com') return url.toString();
     } catch {
       // Fall through to the stable provider-neutral representation.
     }
   }
-  const url = new URL('/api/finance/search', 'https://extractor.sh');
+  const url = new URL('/api/finance/search', 'https://webstractor.com');
   url.searchParams.set('q', query);
   if (limit !== MAX_RESULTS) url.searchParams.set('limit', String(limit));
   if (instrument !== 'equity') url.searchParams.set('instrument', instrument);
@@ -88,7 +89,7 @@ function financeItem(value: unknown, instrument: 'equity' | 'crypto'): Extracted
   const industry = textValue(quote.industry);
   const marketPrice = numberValue(quote.regularMarketPrice);
   const publishedAt = isoFromUnix(quote.regularMarketTime);
-  const url = new URL('/api/finance', 'https://extractor.sh');
+  const url = new URL('/api/finance', 'https://webstractor.com');
   url.searchParams.set('symbol', symbol);
   url.searchParams.set('format', 'json');
   const lines = [
@@ -166,11 +167,14 @@ export async function searchStocks(
     return [item];
   }).slice(0, limit);
   const resultUrl = publicResultUrl(query, limit, instrument, dependencies.resultUrl);
+  const id = await stableSearchId('finance-search', {
+    query: query.toLocaleLowerCase('en-US'), limit, instrument,
+  });
 
   return {
     type: 'feed',
     source: 'finance',
-    id: `stock-search:${query.toLowerCase()}`,
+    id,
     url: resultUrl,
     title: `${instrument === 'crypto' ? 'Crypto' : 'Stock'} results for ${query}`,
     author: null,

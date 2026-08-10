@@ -2,9 +2,11 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import {
   ExtractionError,
+  isCanonicalResultRequest,
   normalizeChoice,
   runPublicMarketMovers,
   toExtractionError,
+  toPublicJsonExtractionResult,
   type FinanceMoverList,
   type OutputFormat,
 } from '../../../features/extraction';
@@ -15,11 +17,11 @@ function headers(ttl: number, contentType: string): Headers {
   return new Headers({
     'Access-Control-Allow-Origin': '*',
     'Cache-Control': 'public, max-age=0, must-revalidate',
-    'Cache-Tag': 'extractor-api',
+    'Cache-Tag': 'webstractor-api',
     'Content-Type': contentType,
     'X-Content-Type-Options': 'nosniff',
     'X-Robots-Tag': 'noindex',
-    'X-Extractor-Cache-TTL': String(ttl),
+    'X-Webstractor-Cache-TTL': String(ttl),
   });
 }
 
@@ -65,7 +67,7 @@ export const GET: APIRoute = async ({ request, url }) => {
   }
 
   const format = formatValue as OutputFormat;
-  const resultUrl = new URL('/api/finance/movers', 'https://extractor.sh');
+  const resultUrl = new URL('/api/finance/movers', 'https://webstractor.com');
   if (list !== 'gainers') resultUrl.searchParams.set('list', list);
   if (limit !== undefined) resultUrl.searchParams.set('limit', String(limit));
   resultUrl.searchParams.set('format', format);
@@ -76,7 +78,9 @@ export const GET: APIRoute = async ({ request, url }) => {
       env,
       { ...(limit === undefined ? {} : { limit }), list, resultUrl: resultUrl.toString() },
     );
-    const body = format === 'markdown' ? movers.result.content : JSON.stringify(movers.result);
+    const body = format === 'markdown'
+      ? movers.result.content
+      : JSON.stringify(isCanonicalResultRequest(request) ? movers.result : toPublicJsonExtractionResult(movers.result));
     return new Response(body, {
       headers: headers(movers.ttl, format === 'markdown' ? 'text/markdown; charset=utf-8' : 'application/json; charset=utf-8'),
     });

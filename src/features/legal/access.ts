@@ -2,7 +2,7 @@ const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverif
 const ACCESS_COOKIE = '__Host-extractor_legal_access';
 const ACCESS_SECONDS = 30 * 60;
 const TEST_SECRET = '1x0000000000000000000000000000000AA';
-const SIGNATURE_CONTEXT = 'extractor.sh/legal-access/v1';
+const SIGNATURE_CONTEXT = 'webstractor.com/legal-access/v1';
 
 const encoder = new TextEncoder();
 

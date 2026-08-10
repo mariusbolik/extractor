@@ -5,6 +5,7 @@ import { fetchPublicPage } from './fetch';
 import { escapeMarkdown } from './markdown';
 import { normalizeCountryCode, normalizeLanguageTag } from './options';
 import type { ExtractedItem, ExtractionResult, SearchDependencies } from './types';
+import { stableSearchId } from './identity';
 
 // Query length is intentionally much smaller than the extraction URL limit.
 // It bounds cache-key size and avoids turning a search request into an
@@ -16,6 +17,13 @@ const MAX_QUERY_LENGTH = 200;
 // reliability guarantee the upstream representation does not provide.
 const MAX_RESULTS = 10;
 
+// Search is an interactive, sequential discovery flow. The compact primary
+// representation should answer quickly; if it does not, yield to the next
+// source rather than making an agent wait through the generic page timeout.
+// HTML rescues receive slightly longer because they carry a larger response.
+const PRIMARY_SEARCH_TIMEOUT_MS = 2_500;
+const FALLBACK_SEARCH_TIMEOUT_MS = 4_000;
+
 // These words carry little ranking value by themselves. Removing them keeps a
 // natural-language query such as "what is llmbase" anchored to "llmbase"
 // instead of accepting a result merely because its snippet contains "is".
@@ -24,13 +32,6 @@ const QUERY_STOP_WORDS = new Set([
   'the', 'to', 'what', 'where', 'who', 'why', 'with',
   'das', 'der', 'die', 'ein', 'eine', 'ist', 'und', 'von', 'was', 'wer', 'wie',
   'wo', 'zu',
-]);
-
-const LEADING_ARTICLES = new Set([
-  'a', 'an', 'the',
-  'das', 'der', 'die',
-  'el', 'la', 'las', 'los',
-  'le', 'les',
 ]);
 
 const parser = new XMLParser({
@@ -116,6 +117,28 @@ function matchesSite(item: ExtractedItem, site: string | undefined): boolean {
   }
 }
 
+function isDirectPdfResult(item: ExtractedItem): boolean {
+  try {
+    const url = new URL(item.url);
+    return decodeURIComponent(url.pathname).toLowerCase().endsWith('.pdf');
+  } catch {
+    return false;
+  }
+}
+
+function filterResults(
+  items: ExtractedItem[],
+  site: string | undefined,
+  filetype: 'any' | 'pdf',
+): ExtractedItem[] {
+  return items
+    .filter((item) => matchesSite(item, site))
+    .filter((item) => filetype === 'any' || isDirectPdfResult(item))
+    .map((item) => filetype === 'pdf'
+      ? { ...item, attributes: { ...item.attributes, fileType: 'pdf' } }
+      : item);
+}
+
 function normalizedLimit(value: number | undefined): number {
   if (value === undefined) return MAX_RESULTS;
   if (!Number.isInteger(value) || value < 1 || value > MAX_RESULTS) {
@@ -156,7 +179,10 @@ function googleSearchEndpoint(query: string, language: string, country: string):
 }
 
 function braveSearchEndpoint(query: string, language: string, country: string): URL {
-  const endpoint = new URL('https://search.brave.com/search');
+  // Strict searches on the ordinary host redirect here. Requesting the final
+  // public representation directly avoids paying for an extra network round
+  // trip on every fallback while preserving the same safe-search behavior.
+  const endpoint = new URL('https://safe.search.brave.com/search');
   endpoint.searchParams.set('q', query);
   endpoint.searchParams.set('source', 'web');
   endpoint.searchParams.set('spellcheck', '0');
@@ -172,7 +198,7 @@ function queryTerms(query: string, language: string): string[] {
   return [...new Set(meaningful.length > 0 ? meaningful : words)];
 }
 
-function upstreamDiscoveryQuery(query: string, language: string, country: string): string {
+function upstreamDiscoveryQuery(query: string, language: string): string {
   const tokens = query.split(/\s+/);
   let firstMeaningful = 0;
   // Some indexes treat a leading article or question word as the dominant
@@ -185,25 +211,7 @@ function upstreamDiscoveryQuery(query: string, language: string, country: string
     if (!word || !QUERY_STOP_WORDS.has(word)) break;
     firstMeaningful += 1;
   }
-  const discovery = tokens.slice(firstMeaningful).join(' ');
-  const leadingWord = tokens[0]
-    ?.toLocaleLowerCase(language)
-    .match(/[\p{L}\p{N}]+/u)?.[0];
-
-  // A short name introduced by an article is commonly a landmark,
-  // institution, publication, or other named entity. Some regional search
-  // edges collapse these phrases to a single navigational result. Add the
-  // caller's existing country control as disambiguating context in the same
-  // request; the public query and relevance checks remain unchanged.
-  if (leadingWord && LEADING_ARTICLES.has(leadingWord) && tokens.length >= 3 && tokens.length <= 5) {
-    try {
-      const countryName = new Intl.DisplayNames([language], { type: 'region' }).of(country);
-      if (countryName) return `${countryName.toLocaleLowerCase(language)} ${discovery}`;
-    } catch {
-      return `${country.toLocaleLowerCase(language)} ${discovery}`;
-    }
-  }
-  return discovery;
+  return tokens.slice(firstMeaningful).join(' ');
 }
 
 function isRelevant(item: ExtractedItem, query: string, language: string): boolean {
@@ -217,10 +225,12 @@ function isRelevant(item: ExtractedItem, query: string, language: string): boole
   const haystack = new Set(words);
   const matched = terms.filter((term) => haystack.has(term)).length;
 
-  // One-term brand searches must contain that brand. Longer searches require
-  // a majority of their meaningful terms, which rejects wholly unrelated RSS
-  // pages while preserving normal phrase searches and spelling variations.
-  return matched >= Math.floor(terms.length / 2) + 1;
+  // One- and two-term searches stay strict so short brand queries cannot admit
+  // loosely related pages. Descriptive searches accept half their meaningful
+  // terms: a result titled "The White House" remains relevant to
+  // "White House Washington DC" even when the title omits the location.
+  const requiredMatches = terms.length <= 2 ? terms.length : Math.ceil(terms.length / 2);
+  return matched >= requiredMatches;
 }
 
 function parseItems(xml: string, query: string, language: string): ExtractedItem[] {
@@ -365,8 +375,10 @@ async function braveSearch(
     'text/html, application/xhtml+xml;q=0.9',
     {
       'Accept-Language': language,
-      'User-Agent': 'Mozilla/5.0 (compatible; extractor.sh/1.0; +https://extractor.sh)',
+      'User-Agent': 'Mozilla/5.0 (compatible; webstractor.com/1.0; +https://webstractor.com)',
     },
+    undefined,
+    FALLBACK_SEARCH_TIMEOUT_MS,
   );
   if (!/(?:text\/html|application\/xhtml\+xml)/i.test(response.contentType)) {
     throw new ExtractionError('upstream_error', 'The search index did not return search results.', 502);
@@ -389,6 +401,8 @@ async function googleSearch(
       'Accept-Language': `${language},${language.split('-')[0]};q=0.9`,
       'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64; rv:153.0) Gecko/20100101 Firefox/153.0',
     },
+    undefined,
+    FALLBACK_SEARCH_TIMEOUT_MS,
   );
   if (new URL(response.url).hostname === 'sorry.google.com'
     || (response.body.length < 5_000 && response.body.includes('/sorry/'))) {
@@ -433,8 +447,16 @@ export async function searchWeb(
   const language = normalizeLanguageTag(dependencies.language, 'en-US');
   const country = normalizeCountryCode(dependencies.country, 'US')!;
   const site = normalizeSearchSite(dependencies.site);
-  const upstreamQuery = upstreamDiscoveryQuery(query, language, country);
-  const discoveryQuery = site ? `${upstreamQuery} site:${site}` : upstreamQuery;
+  const filetype = dependencies.filetype ?? 'any';
+  if (filetype !== 'any' && filetype !== 'pdf') {
+    throw new ExtractionError('invalid_request', 'Filetype must be any or pdf.', 400);
+  }
+  const upstreamQuery = upstreamDiscoveryQuery(query, language);
+  const discoveryQuery = [
+    upstreamQuery,
+    ...(site ? [`site:${site}`] : []),
+    ...(filetype === 'pdf' ? ['filetype:pdf'] : []),
+  ].join(' ');
   const endpoint = searchEndpoint(discoveryQuery, language, country);
   let rssWasValid = false;
   let rssFailure: unknown;
@@ -447,12 +469,15 @@ export async function searchWeb(
       endpoint,
       dependencies.fetcher,
       'application/rss+xml, application/xml;q=0.9, text/xml;q=0.8',
+      {},
+      undefined,
+      PRIMARY_SEARCH_TIMEOUT_MS,
     );
     if (!/(?:rss|xml)/i.test(response.contentType)) {
       throw new ExtractionError('upstream_error', 'The search index did not return search results.', 502);
     }
     rssWasValid = true;
-    items = parseItems(response.body, query, language).filter((item) => matchesSite(item, site));
+    items = filterResults(parseItems(response.body, query, language), site, filetype);
   } catch (error) {
     rssFailure = error;
   }
@@ -461,8 +486,11 @@ export async function searchWeb(
   // when every cheaper path before it failed or yielded no relevant items.
   if (items.length === 0) {
     try {
-      const htmlItems = (await braveSearch(discoveryQuery, dependencies.fetcher, language, country, query))
-        .filter((item) => matchesSite(item, site));
+      const htmlItems = filterResults(
+        await braveSearch(discoveryQuery, dependencies.fetcher, language, country, query),
+        site,
+        filetype,
+      );
       fallbackWasValid = true;
       if (htmlItems.length > 0) {
         items = htmlItems;
@@ -475,8 +503,11 @@ export async function searchWeb(
   }
   if (items.length === 0) {
     try {
-      const htmlItems = (await googleSearch(discoveryQuery, dependencies.fetcher, language, country, query))
-        .filter((item) => matchesSite(item, site));
+      const htmlItems = filterResults(
+        await googleSearch(discoveryQuery, dependencies.fetcher, language, country, query),
+        site,
+        filetype,
+      );
       finalFallbackWasValid = true;
       if (htmlItems.length > 0) {
         items = htmlItems;
@@ -492,16 +523,24 @@ export async function searchWeb(
       : new ExtractionError('upstream_error', 'The search index did not return search results.', 502);
   }
   items = items.slice(0, limit);
-  // resultUrl represents extractor.sh's public request, never the private
+  // resultUrl represents webstractor.com's public request, never the private
   // upstream endpoint. This prevents implementation details leaking in JSON.
   const resultUrl = publicResultUrl(dependencies.resultUrl)
-    ?? `https://extractor.sh/api/search?q=${encodeURIComponent(query)}`;
+    ?? `https://webstractor.com/api/search?q=${encodeURIComponent(query)}`;
   const title = `Search results for ${query}`;
+  const id = await stableSearchId('web-search', {
+    query: query.toLocaleLowerCase('en-US'),
+    limit,
+    language: language.toLowerCase(),
+    country: country.toLowerCase(),
+    site: site?.toLowerCase(),
+    filetype,
+  });
 
   return {
     type: 'feed',
     source: 'web-search',
-    id: query,
+    id,
     url: resultUrl,
     title,
     author: null,
@@ -511,6 +550,7 @@ export async function searchWeb(
     attributes: {
       feedType: 'web-search', query, language, country,
       ...(site ? { site } : {}),
+      ...(filetype === 'pdf' ? { fileType: 'pdf' } : {}),
       resultCount: items.length,
     },
     items,

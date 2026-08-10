@@ -1,10 +1,16 @@
 import { ExtractionError } from './errors';
-import { entityTypes, extractionSources, ExtractionResponseSchema } from './schema';
+import {
+  entityTypes,
+  extractionSources,
+  ExtractionResponseSchema,
+  PublicJsonExtractionResponseSchema,
+} from './schema';
 
 export type ExtractionSource = typeof extractionSources[number];
 export type EntityType = typeof entityTypes[number];
 export type ExtractionMethod =
   | 'native-markdown'
+  | 'pdf-text'
   | 'linkedom'
   | 'metadata'
   | 'blog-list-html'
@@ -37,6 +43,8 @@ export type ExtractionMethod =
   | 'tiktok-profile-embed'
   | 'tiktok-oembed'
   | 'vimeo-oembed'
+  | 'wechat-html'
+  | 'wikipedia-rest'
   | 'x-oembed'
   | 'react-tweet'
   | 'finance-search-json'
@@ -163,6 +171,8 @@ export interface EntityAttributes {
   licenseUrl?: string;
   creatorUrl?: string;
   fileType?: string;
+  fileName?: string;
+  pageCount?: number;
   latitude?: number;
   longitude?: number;
   address?: string;
@@ -239,6 +249,14 @@ export interface PublicExtractionResult extends ExtractedItem {
   schemaVersion: 1;
 }
 
+export interface PublicJsonExtractedItem extends Omit<ExtractedItem, 'content' | 'items'> {
+  items?: PublicJsonExtractedItem[];
+}
+
+export interface PublicJsonExtractionResult extends PublicJsonExtractedItem {
+  schemaVersion: 1;
+}
+
 export function toPublicExtractionResult(result: ExtractionResult): PublicExtractionResult {
   const { method: _method, ...entity } = result;
   const parsed = ExtractionResponseSchema.safeParse({ schemaVersion: 1, ...entity });
@@ -249,6 +267,29 @@ export function toPublicExtractionResult(result: ExtractionResult): PublicExtrac
     throw new ExtractionError('extraction_failed', 'The extracted data did not match the response schema.', 500);
   }
   return parsed.data as PublicExtractionResult;
+}
+
+function withoutContent(item: ExtractedItem): PublicJsonExtractedItem {
+  const { content: _content, items, ...rest } = item;
+  return {
+    ...rest,
+    ...(items ? { items: items.map(withoutContent) } : {}),
+  };
+}
+
+/** Serialize schema-v1 JSON without readable content at any nesting depth. */
+export function toPublicJsonExtractionResult(result: PublicExtractionResult): PublicJsonExtractionResult {
+  const parsed = PublicJsonExtractionResponseSchema.safeParse({
+    schemaVersion: result.schemaVersion,
+    ...withoutContent(result),
+  });
+  if (!parsed.success) {
+    console.error('Public JSON result failed schema validation', {
+      issues: parsed.error.issues.map((issue) => ({ path: issue.path.join('.'), code: issue.code })),
+    });
+    throw new ExtractionError('extraction_failed', 'The extracted data did not match the JSON response schema.', 500);
+  }
+  return parsed.data as PublicJsonExtractionResult;
 }
 
 export interface ExtractionDependencies {
@@ -272,6 +313,8 @@ export interface SearchDependencies {
   country?: string;
   /** Optional hostname constraint such as linkedin.com. */
   site?: string;
+  /** Restrict discovery to direct PDF document links. */
+  filetype?: 'any' | 'pdf';
 }
 
 export interface ImageSearchDependencies {

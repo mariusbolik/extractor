@@ -9,7 +9,7 @@ describe('runPublicPlaceSearch', () => {
     }));
     const search = await runPublicPlaceSearch('Berlin', 'client-1', {
       EXTRACT_RATE_LIMITER: { limit } as unknown as RateLimit,
-    }, { fetcher, resultUrl: 'https://extractor.sh/api/places?q=Berlin' });
+    }, { fetcher, resultUrl: 'https://webstractor.com/api/places?q=Berlin' });
 
     expect(limit).toHaveBeenCalledOnce();
     expect(search.ttl).toBe(3_600);

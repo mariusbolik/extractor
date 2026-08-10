@@ -1,10 +1,11 @@
-# extractor.sh
+# webstractor.com
 
-A public, cache-first GET API and hosted MCP server that searches webpages, news, images, videos, and places, retrieves market data, and turns known public URLs into clean Markdown or normalized JSON.
+A public, cache-first API and hosted MCP server that searches webpages and PDF sources, extracts remote or uploaded PDFs, retrieves public data, and turns known public URLs into clean Markdown or normalized JSON.
 
 ## Supported sources
 
 - Generic public webpages, articles, product details, and repeated product listings.
+- Public PDF URLs plus bounded PDF file uploads with embedded text.
 - Public Amazon products, search results, storefronts, Idea Lists, and shared Wish Lists from supported country stores.
 - Public Bluesky profile feeds and individual posts.
 - Public Google News searches, topics, and top stories.
@@ -36,6 +37,8 @@ The API is available at:
 GET /api/extract?url=https%3A%2F%2Fexample.com&format=json
 GET /api/extract?url=https%3A%2F%2Fexample.com&format=markdown
 GET /api/search?q=Cloudflare%20Workers&limit=10&format=json
+GET /api/search?q=climate%20report&filetype=pdf&limit=10&format=json
+POST /api/extract?format=markdown (multipart field: file=@report.pdf)
 GET /api/news?q=AI%20infrastructure&limit=10&format=json
 GET /api/images?q=coral%20reef&limit=10&format=json
 GET /api/videos?q=Cloudflare%20Workers%20tutorial&limit=10&format=json
@@ -109,7 +112,7 @@ set +a
 CLOUDFLARE_API_TOKEN="$CLOUDFLARE_API_KEY" bun run deploy
 ```
 
-The Worker name is `extractor`, producing `https://extractor.sh` on the configured account.
+The Worker name is `webstractor`, producing `https://webstractor.com` on the configured account.
 
 Billing rollout is fail-closed. Apply D1 migrations before deploy, install `DODOPAYMENTS_API_KEY`, `DODOPAYMENTS_BUSINESS_ID`, `DODOPAYMENTS_WEBHOOK_KEY`, and `ANONYMOUS_QUOTA_HMAC_SECRET` with `wrangler secret put`, configure both Dodo Payments product IDs, and keep `BILLING_ENABLED` false until hosted checkout, signed webhook settlement, and automatic-funding authorization pass.
 
@@ -132,6 +135,8 @@ CLOUDFLARE_API_TOKEN="$CLOUDFLARE_API_KEY" bunx wrangler d1 migrations apply ext
 - New accounts: a one-time 1,000-credit welcome bonus shared by signed-in website tools and active Bearer keys.
 - Paid successful cache misses: 1 prepaid credit with a valid signed-in session or active Bearer key.
 - Rendered-page fallback: 5 launches per IP per minute.
+
+Each normalized GET operation has one canonical cached result. JSON and Markdown are rendered from that result, so switching `format` does not repeat source work or consume another credit. HTTP and MCP calls share the same entries. Uploaded PDFs remain uncached because they are caller-provided request bodies.
 
 These TTLs apply only to the internal API result cache. Website HTML, agent-readable representations, and static assets are returned with `Cache-Control: no-store`, and the Worker's front-cache is disabled so deployments become visible immediately.
 

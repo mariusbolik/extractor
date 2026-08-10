@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ExtractionResponseSchema } from '@extractor/core';
+import { ExtractionResponseSchema } from '@webstractor/core';
 import { runPublicMarketData } from './finance-service';
 
 const chart = {
@@ -33,7 +33,7 @@ describe('runPublicMarketData', () => {
     }, {
       fetcher,
       timeframe: '3mo',
-      resultUrl: 'https://extractor.sh/api/finance?symbol=SAP.DE&timeframe=3mo',
+      resultUrl: 'https://webstractor.com/api/finance?symbol=SAP.DE&timeframe=3mo',
     });
 
     expect(limit).toHaveBeenCalledOnce();

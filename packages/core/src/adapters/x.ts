@@ -103,7 +103,7 @@ async function extractOfficialOembed(
       signal: AbortSignal.timeout(5_000),
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'Mozilla/5.0 (compatible; extractor.sh/1.0; +https://extractor.sh)',
+        'User-Agent': 'Mozilla/5.0 (compatible; webstractor.com/1.0; +https://webstractor.com)',
       },
     });
     const tweet = syndication.data;
@@ -186,7 +186,7 @@ export async function extractTweet(
       signal: AbortSignal.timeout(10_000),
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'Mozilla/5.0 (compatible; extractor.sh/1.0; +https://extractor.sh)',
+        'User-Agent': 'Mozilla/5.0 (compatible; webstractor.com/1.0; +https://webstractor.com)',
       },
     });
     if (result.notFound || result.tombstone || !result.data) {

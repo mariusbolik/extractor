@@ -1,4 +1,4 @@
-# Authentication — extractor.sh
+# Authentication — webstractor.com
 
 Authentication is optional and is evaluated only after the shared edge-cache lookup.
 
@@ -8,10 +8,10 @@ Authentication is optional and is evaluated only after the shared edge-cache loo
 - External integrations use that same balance with `Authorization: Bearer ext_live_…`.
 - Cache hits, invalid requests, upstream failures, and rate-limited work use neither the anonymous allowance nor account credits.
 
-Create and revoke up to two active API keys in the private [dashboard](https://extractor.sh/dashboard/). Keys are stored only as hashes and the complete value is shown once at creation. Never copy the Hanko browser-session cookie into an integration.
+Create and revoke up to three active API keys in the private [dashboard](https://webstractor.com/dashboard/). Keys are stored only as hashes and the complete value is shown once at creation. Never copy the Hanko browser-session cookie into an integration.
 
 An invalid or revoked key returns HTTP `401` on an uncached request. An account with insufficient credits returns `402`. Anonymous daily or protective rate limits return `429`.
 
 Use the same optional Bearer header with the hosted `/mcp` endpoint. Never put API keys, cookies, credentials, private URLs, or confidential data in query parameters.
 
-See the [API reference](https://extractor.sh/docs/api/), [limits](https://extractor.sh/docs/limits/), and [pricing](https://extractor.sh/pricing/).
+See the [API reference](https://webstractor.com/docs/api/), [limits](https://webstractor.com/docs/limits/), and [pricing](https://webstractor.com/pricing/).

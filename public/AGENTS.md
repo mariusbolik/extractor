@@ -1,34 +1,38 @@
-# extractor.sh
+# webstractor.com
 
-Use extractor.sh when you need to discover public webpages, images, videos, or places, or read clean content from a known public URL.
+Use webstractor.com when you need to discover public webpages, images, videos, or places, or read clean content from a known public URL.
+
+Exact public WeChat Official Account article URLs on `mp.weixin.qq.com/s/...` are supported. Submit the ordinary shared article URL; account pages, search, albums, drafts, comments, media downloads, and verification-required articles are unavailable.
+
+Public article URLs on language Wikipedia sites are supported. Submit the ordinary `/wiki/...` article URL; edit, history, search, special, talk, and account pages are unavailable.
 
 ## Preferred interface
 
-Call `GET https://extractor.sh/api/extract` with:
+Call `GET https://webstractor.com/api/extract` with:
 
 - `url`: an absolute public HTTP or HTTPS URL
 - `format`: `json` or `markdown`
 - `focus`: optional topic from 1 to 80 characters for generic webpages
 
-Prefer `format=json` when you need stable fields. Prefer `format=markdown` when the content will be read or summarized directly.
+For `/api/extract`, prefer `format=json` when you need stable metadata, typed attributes, and the extracted Markdown in `content`; use `format=markdown` when you want only the readable body. Discovery and finance JSON omit `content` and expose their readable summaries or snippets through Markdown.
 
 For public LinkedIn discovery, call `search_web` with `site=linkedin.com`. This returns indexed public profile and company links as search metadata; native LinkedIn search and full LinkedIn page extraction are not supported.
 
-MCP clients can instead connect to `https://extractor.sh/mcp` and call the read-only `extract_public_url` tool. It accepts the same public URL and output formats, defaults to Markdown, and supports an optional short `focus` topic for a requested page section. Ordinary calls share the GET API cache; focused calls are cached separately. All calls share the same limits. See `/docs/mcp/` and `/.well-known/mcp/server-card.json`.
+MCP clients can instead connect to `https://webstractor.com/mcp` and call the read-only `extract_public_url` tool. It accepts the same public URL and output formats, defaults to Markdown, and supports an optional short `focus` topic for a requested page section. Ordinary calls share the GET API cache, and JSON and Markdown reuse the same canonical result; focused calls are cached separately. All calls share the same limits. See `/docs/mcp/` and `/.well-known/mcp/server-card.json`.
 
-For discovery, call `GET https://extractor.sh/api/search` with a required `q`, optional `limit`, canonical BCP 47 `language`, two-letter `country`, and `format=json|markdown`. MCP clients can call `search_web`. Safe search is always strict.
+For discovery, call `GET https://webstractor.com/api/search` with a required `q`, optional `limit`, canonical BCP 47 `language`, two-letter `country`, optional `filetype=pdf`, and `format=json|markdown`. MCP clients can call `search_web`. Safe search is always strict.
 
-For current coverage, call `GET https://extractor.sh/api/news` with a required `q`, optional locale, `timeframe=any|1h|1d|7d|30d`, limit, and format. MCP clients can call `search_news`.
+For current coverage, call `GET https://webstractor.com/api/news` with a required `q`, optional locale, `timeframe=any|1h|1d|7d|30d`, limit, and format. MCP clients can call `search_news`.
 
-For openly licensed images, call `GET https://extractor.sh/api/images` with a required `q`, optional `limit`, `usage`, `orientation`, and format. MCP clients can call `search_images`.
+For openly licensed images, call `GET https://webstractor.com/api/images` with a required `q`, optional `limit`, `usage`, `orientation`, and format. MCP clients can call `search_images`.
 
-For public videos, call `GET https://extractor.sh/api/videos` with a required `q`, optional `limit`, canonical BCP 47 `language`, two-letter `country`, optional `platform=any|youtube`, and format. MCP clients can call `search_videos`. Set `platform=youtube` whenever the user specifically asks for YouTube results. JSON returns semantic video items with creator, duration, publication time, description, and thumbnail metadata when available. Safe search is always strict.
+For public videos, call `GET https://webstractor.com/api/videos` with a required `q`, optional `limit`, canonical BCP 47 `language`, two-letter `country`, optional `platform=any|youtube`, and format. MCP clients can call `search_videos`. Set `platform=youtube` whenever the user specifically asks for YouTube results. JSON returns semantic video items with creator, duration, publication time, description, and thumbnail metadata when available. Safe search is always strict.
 
-For addresses, businesses, landmarks, and local-category discovery, call `GET https://extractor.sh/api/places` with a required `q`, optional language, country filter, paired lat/lon bias, type, limit, and format. MCP clients can call `search_places`. This is submitted lookup, not autocomplete. Results use a schema-v1 `place-search` feed with coordinates, normalized address data, categories, and canonical map links. Website, phone, and opening-hours fields appear only when available; ratings and reviews are not invented.
+For addresses, businesses, landmarks, and local-category discovery, call `GET https://webstractor.com/api/places` with a required `q`, optional language, country filter, paired lat/lon bias, type, limit, and format. MCP clients can call `search_places`. This is submitted lookup, not autocomplete. Results use a schema-v1 `place-search` feed with coordinates, normalized address data, categories, and canonical map links. Website, phone, and opening-hours fields appear only when available; ratings and reviews are not invented.
 
-For market data, call `GET https://extractor.sh/api/finance` with a required `symbol`, optional timeframe, optional three-letter `quote` currency, and format. MCP clients can call `get_market_data`. When a user requests EUR or another currency, pass it as `quote` in that same call instead of retrieving a currency pair separately. The tool returns schema-v1 structured content and MCP Apps-capable chats can render its bundled inline line chart; other clients keep the ordinary JSON or Markdown fallback. Without `quote`, values remain in the instrument listing currency. Converted responses retain listing-currency and exchange-rate metadata; history is bounded and data may be delayed.
+For market data, call `GET https://webstractor.com/api/finance` with a required `symbol`, optional timeframe, optional three-letter `quote` currency, and format. MCP clients can call `get_market_data`. When a user requests EUR or another currency, pass it as `quote` in that same call instead of retrieving a currency pair separately. The tool returns schema-v1 structured content and MCP Apps-capable chats can render its bundled inline line chart; other clients keep the ordinary JSON or Markdown fallback. Without `quote`, values remain in the instrument listing currency. Converted responses retain listing-currency and exchange-rate metadata; history is bounded and data may be delayed.
 
-When an equity or crypto asset name is known but its market symbol is not, call `GET https://extractor.sh/api/finance/search?q=<name>&instrument=equity|crypto` or MCP tool `search_stocks`, then pass the selected `tickerSymbol` to `get_market_data`. Equity is the default.
+When an equity or crypto asset name is known but its market symbol is not, call `GET https://webstractor.com/api/finance/search?q=<name>&instrument=equity|crypto` or MCP tool `search_stocks`, then pass the selected `tickerSymbol` to `get_market_data`. Equity is the default.
 
 Do not send credentials, cookies, private URLs, or personal data. New accounts receive a one-time 1,000-credit welcome bonus. An optional `Authorization: Bearer ext_live_…` key uses the account's non-expiring credit balance; omit it for the anonymous daily allowance.
 

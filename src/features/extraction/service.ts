@@ -1,11 +1,12 @@
 import {
   ExtractionError,
+  extractPdfBytes,
   extractUrl,
   extractionTtl,
   toPublicExtractionResult,
   type ExtractionDependencies,
   type PublicExtractionResult,
-} from '@extractor/core';
+} from '@webstractor/core';
 import { renderPageHtml } from './browser';
 
 type ExtractionRuntime = Pick<Env, 'BROWSER_RATE_LIMITER' | 'EXTRACT_RATE_LIMITER'> & {
@@ -15,6 +16,27 @@ type ExtractionRuntime = Pick<Env, 'BROWSER_RATE_LIMITER' | 'EXTRACT_RATE_LIMITE
 export interface PublicExtraction {
   result: PublicExtractionResult;
   ttl: number;
+}
+
+type PdfExtractionRuntime = Pick<Env, 'EXTRACT_RATE_LIMITER'>;
+
+/** Parse a caller-supplied PDF in memory. Uploaded files are never cached or stored. */
+export async function runPublicPdfExtraction(
+  bytes: Uint8Array,
+  fileName: string | undefined,
+  clientKey: string,
+  runtime: PdfExtractionRuntime,
+): Promise<PublicExtractionResult> {
+  const rate = await runtime.EXTRACT_RATE_LIMITER.limit({ key: clientKey });
+  if (!rate.success) {
+    throw new ExtractionError('rate_limited', 'Extraction rate limit exceeded.', 429, 60);
+  }
+
+  const extracted = await extractPdfBytes(bytes, {
+    url: 'https://webstractor.com/api/extract',
+    ...(fileName ? { fileName } : {}),
+  });
+  return toPublicExtractionResult(extracted);
 }
 
 const workerGoogleNewsFetcher: typeof fetch = async (input, init) => {

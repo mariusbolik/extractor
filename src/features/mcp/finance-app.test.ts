@@ -13,11 +13,10 @@ const publicMarketResult = {
   type: 'document' as const,
   source: 'finance' as const,
   id: 'AAPL',
-  url: 'https://extractor.sh/api/finance?symbol=AAPL&format=json',
+  url: 'https://webstractor.com/api/finance?symbol=AAPL&format=json',
   title: 'Apple Inc. (AAPL)',
   author: null,
   publishedAt: '2026-08-05T14:00:00.000Z',
-  content: '# Apple Inc. (AAPL)',
   media: [],
   attributes: {
     tickerSymbol: 'AAPL',
@@ -67,6 +66,10 @@ describe('finance MCP App', () => {
     expect(parseFinanceStructuredContent(JSON.stringify({
       ...publicMarketResult,
       source: 'web',
+    }))).toBeUndefined();
+    expect(parseFinanceStructuredContent(JSON.stringify({
+      ...publicMarketResult,
+      content: '# This field is not part of public JSON.',
     }))).toBeUndefined();
     expect(parseFinanceStructuredContent(JSON.stringify({
       ...publicMarketResult,

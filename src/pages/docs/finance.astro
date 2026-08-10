@@ -2,7 +2,7 @@
 import DocsLayout from '../../layouts/DocsLayout.astro';
 
 export const prerender = true;
-const title = 'Finance API — extractor.sh docs';
+const title = 'Finance API — Webstractor docs';
 const description = 'Search equity or crypto symbols and retrieve market snapshots in a native or requested quote currency through cacheable GET requests.';
 ---
 
@@ -12,7 +12,7 @@ const description = 'Search equity or crypto symbols and retrieve market snapsho
   <p class="text-[1.08rem]">Retrieve a latest available market snapshot and configurable price history for equities, indices, cryptocurrency pairs, and currency pairs. Keep the native listing currency or request a three-letter quote currency such as EUR in the same call. Data may be delayed.</p>
 
   <h2>Request</h2>
-  <pre><code>curl --get 'https://extractor.sh/api/finance' \
+  <pre><code>curl --get 'https://webstractor.com/api/finance' \
   --data-urlencode 'symbol=AAPL' \
   --data-urlencode 'timeframe=3mo' \
   --data-urlencode 'quote=EUR' \
@@ -57,11 +57,11 @@ const description = 'Search equity or crypto symbols and retrieve market snapsho
 
   <h2>Search finance symbols</h2>
   <p>When the company or crypto asset is known but its symbol is not, call <code>GET /api/finance/search</code>. It returns an ordered schema-v1 <code>finance</code> feed without fetching every quote. <code>instrument</code> accepts <code>equity</code> or <code>crypto</code> and defaults to <code>equity</code>.</p>
-  <pre><code>curl --get 'https://extractor.sh/api/finance/search' \
+  <pre><code>curl --get 'https://webstractor.com/api/finance/search' \
   --data-urlencode 'q=Apple' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'format=json'</code></pre>
-  <pre><code>curl --get 'https://extractor.sh/api/finance/search' \
+  <pre><code>curl --get 'https://webstractor.com/api/finance/search' \
   --data-urlencode 'q=Bitcoin' \
   --data-urlencode 'instrument=crypto' \
   --data-urlencode 'limit=10' \
@@ -70,7 +70,7 @@ const description = 'Search equity or crypto symbols and retrieve market snapsho
 
   <h2>Daily market movers</h2>
   <p>Use <code>GET /api/finance/movers</code> for market-wide questions such as “what stock rose the most today?”, “what fell the most?”, or “what stocks are most active?”. This is a distinct ranked-list operation; finance name search cannot answer those questions honestly.</p>
-  <pre><code>curl --get 'https://extractor.sh/api/finance/movers' \
+  <pre><code>curl --get 'https://webstractor.com/api/finance/movers' \
   --data-urlencode 'list=gainers' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'format=json'</code></pre>

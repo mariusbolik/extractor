@@ -91,7 +91,7 @@ describe('video search', () => {
     const result = toPublicExtractionResult(await searchVideos(' cloudflare  workers ', {
       fetcher,
       limit: 3,
-      resultUrl: 'https://extractor.sh/api/videos?q=cloudflare+workers&limit=3&format=json',
+      resultUrl: 'https://webstractor.com/api/videos?q=cloudflare+workers&limit=3&format=json',
     }));
 
     expect(ExtractionResponseSchema.parse(result)).toEqual(result);

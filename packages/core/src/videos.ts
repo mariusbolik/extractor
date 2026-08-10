@@ -5,6 +5,7 @@ import { escapeMarkdown } from './markdown';
 import { normalizeChoice, normalizeCountryCode, normalizeLanguageTag } from './options';
 import { normalizeSearchQuery } from './search';
 import type { ExtractedItem, ExtractionResult, VideoPlatform, VideoSearchDependencies, VideoSort } from './types';
+import { stableSearchId } from './identity';
 
 const MAX_RESULTS = 20;
 const VIDEO_PLATFORMS = ['any', 'youtube'] as const;
@@ -467,11 +468,20 @@ export async function searchVideos(
   }
 
   const resultUrl = publicUrl(dependencies.resultUrl)
-    ?? `https://extractor.sh/api/videos?q=${encodeURIComponent(query)}`;
+    ?? `https://webstractor.com/api/videos?q=${encodeURIComponent(query)}`;
+  const id = await stableSearchId('video-search', {
+    query: query.toLocaleLowerCase('en-US'),
+    limit,
+    language: language.toLowerCase(),
+    country: country.toLowerCase(),
+    platform,
+    sort,
+    creator: creator?.toLocaleLowerCase('en-US'),
+  });
   return {
     type: 'feed',
     source: 'video-search',
-    id: query,
+    id,
     url: resultUrl,
     title: `Video results for ${query}`,
     author: null,

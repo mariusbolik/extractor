@@ -2,14 +2,14 @@
 import DocsLayout from '../../layouts/DocsLayout.astro';
 
 export const prerender = true;
-const title = 'Rate limits and caching — extractor.sh docs';
-const description = 'Rate limits, cache behavior, maximum sizes, and safe usage guidance for the extractor.sh API.';
+const title = 'Rate limits and caching — Webstractor docs';
+const description = 'Rate limits, cache behavior, maximum sizes, and safe usage guidance for the webstractor.com API.';
 ---
 
 <DocsLayout {title} {description} path="/docs/limits/">
   <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Limits and caching</p>
   <h1>Fast, public, and cacheable.</h1>
-  <p class="text-[1.08rem]">The API uses GET requests so identical URLs and formats can be cached at Cloudflare’s edge.</p>
+  <p class="text-[1.08rem]">The API caches one canonical result for each normalized GET operation. JSON and Markdown requests reuse that result instead of contacting the source again.</p>
 
   <h2>Rate limits</h2>
   <ul>
@@ -18,8 +18,8 @@ const description = 'Rate limits, cache behavior, maximum sizes, and safe usage 
     <li>60 uncached search or extraction requests per client per 60 seconds.</li>
     <li>5 high-cost extraction requests per client per 60 seconds.</li>
   </ul>
-  <p>An exhausted anonymous allowance or rate limit uses HTTP <code>429</code> and may include a <code>Retry-After</code> header. Signed-in website tools and account keys use the account credit balance; when it is empty, the response uses <code>402</code>. Errors consume neither the anonymous allowance nor account credits. Reuse identical request URLs so cached responses can be served efficiently.</p>
-  <p>Successful API responses include <code>X-Extractor-Cache: MISS</code> when extraction work ran and <code>X-Extractor-Cache: HIT</code> when the versioned edge cache served the result.</p>
+  <p>An exhausted anonymous allowance or rate limit uses HTTP <code>429</code> and may include a <code>Retry-After</code> header. Signed-in website tools and account keys use the account credit balance; when it is empty, the response uses <code>402</code>. Errors consume neither the anonymous allowance nor account credits. Requests with the same effective inputs share an entry even when one asks for <code>format=json</code> and another asks for <code>format=markdown</code>.</p>
+  <p>Successful API responses include <code>X-Webstractor-Cache: MISS</code> when extraction work ran and <code>X-Webstractor-Cache: HIT</code> when the versioned edge cache served the result.</p>
 
   <h2>Cache lifetimes</h2>
   <div class="overflow-x-auto">

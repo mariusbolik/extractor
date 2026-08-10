@@ -2,11 +2,13 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import {
   ExtractionError,
+  isCanonicalResultRequest,
   normalizeFinanceQuoteCurrency,
   normalizeFinanceSymbol,
   normalizeFinanceTimeframe,
   runPublicMarketData,
   toExtractionError,
+  toPublicJsonExtractionResult,
   type OutputFormat,
 } from '../../features/extraction';
 
@@ -16,11 +18,11 @@ function successHeaders(ttl: number, contentType: string): Headers {
   return new Headers({
     'Access-Control-Allow-Origin': '*',
     'Cache-Control': 'public, max-age=0, must-revalidate',
-    'Cache-Tag': 'extractor-api',
+    'Cache-Tag': 'webstractor-api',
     'Content-Type': contentType,
     'X-Content-Type-Options': 'nosniff',
     'X-Robots-Tag': 'noindex',
-    'X-Extractor-Cache-TTL': String(ttl),
+    'X-Webstractor-Cache-TTL': String(ttl),
   });
 }
 
@@ -58,7 +60,7 @@ export const GET: APIRoute = async ({ request, url }) => {
       ? url.searchParams.get('quote') ?? ''
       : undefined);
     const format = formatValue as OutputFormat;
-    const resultUrl = new URL('/api/finance', 'https://extractor.sh');
+    const resultUrl = new URL('/api/finance', 'https://webstractor.com');
     resultUrl.searchParams.set('symbol', symbol);
     if (timeframe !== '1mo') resultUrl.searchParams.set('timeframe', timeframe);
     if (quoteCurrency) resultUrl.searchParams.set('quote', quoteCurrency);
@@ -75,7 +77,7 @@ export const GET: APIRoute = async ({ request, url }) => {
         headers: successHeaders(market.ttl, 'text/markdown; charset=utf-8'),
       });
     }
-    return new Response(JSON.stringify(market.result), {
+    return new Response(JSON.stringify(isCanonicalResultRequest(request) ? market.result : toPublicJsonExtractionResult(market.result)), {
       headers: successHeaders(market.ttl, 'application/json; charset=utf-8'),
     });
   } catch (error) {

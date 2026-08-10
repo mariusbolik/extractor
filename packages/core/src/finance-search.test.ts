@@ -31,7 +31,7 @@ describe('searchStocks', () => {
     const result = toPublicExtractionResult(await searchStocks('  Apple  ', {
       fetcher,
       limit: 2,
-      resultUrl: 'https://extractor.sh/api/finance/search?q=Apple&limit=2&format=json',
+      resultUrl: 'https://webstractor.com/api/finance/search?q=Apple&limit=2&format=json',
     }));
 
     expect(result).toMatchObject({

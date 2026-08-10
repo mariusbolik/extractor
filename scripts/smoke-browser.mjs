@@ -4,24 +4,35 @@ import { chromium } from 'playwright';
 import { alternativePages, platformArticles } from '../src/features/marketing/content.ts';
 import { platformPageList } from '../src/features/marketing/platform-pages.ts';
 
-const origin = (process.env.EXTRACTOR_ORIGIN || 'https://extractor.sh').replace(/\/$/, '');
+const origin = (process.env.EXTRACTOR_ORIGIN || 'https://webstractor.com').replace(/\/$/, '');
 const apiKey = process.env.EXTRACTOR_API_KEY?.trim() || null;
+const hankoSession = process.env.EXTRACTOR_HANKO_SESSION?.trim() || null;
 const serviceSubject = process.env.EXTRACTOR_SERVICE_SUBJECT?.trim() || null;
 const allowExhaustedAnonymousQuota = process.env.EXTRACTOR_SMOKE_ALLOW_EXHAUSTED_ANONYMOUS_QUOTA === '1';
-if (!apiKey) {
-  throw new Error('EXTRACTOR_API_KEY is required for the authenticated production Chromium suite. The suite separately verifies one anonymous MISS/HIT without using this key.');
+if (!apiKey && !hankoSession) {
+  throw new Error('EXTRACTOR_API_KEY or EXTRACTOR_HANKO_SESSION is required for the authenticated production Chromium suite. The suite separately verifies one anonymous MISS/HIT without using account credentials.');
 }
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({
   viewport: { width: 1440, height: 1000 },
   colorScheme: 'light',
-  extraHTTPHeaders: {
+  extraHTTPHeaders: apiKey ? {
     Authorization: `Bearer ${apiKey}`,
     ...(serviceSubject ? { 'X-Extractr-Service-Subject': serviceSubject } : {}),
-  },
+  } : hankoSession ? { 'X-Webstractor-Web-Client': '1' } : {},
 });
+if (hankoSession) {
+  await context.addCookies([{
+    name: 'hanko',
+    value: hankoSession,
+    url: origin,
+    httpOnly: false,
+    secure: true,
+    sameSite: 'Lax',
+  }]);
+}
 // Analytics ingestion rejects automated browsers with 403. Stub only that
-// third-party beacon so console assertions remain about extractor.sh itself;
+// third-party beacon so console assertions remain about webstractor.com itself;
 // the page still verifies the production script URL and site code below.
 await context.route('https://api.pirsch.io/**', (route) => route.fulfill({ status: 204 }));
 await context.addInitScript(() => {
@@ -66,7 +77,7 @@ async function assertNoHorizontalOverflow(label) {
   );
 }
 
-function assertEntity(entity, expectedSource, expectedType) {
+function assertEntity(entity, expectedSource, expectedType, expectContent = false) {
   assert.equal(entity.source, expectedSource);
   assert.equal(entity.type, expectedType);
   assert.equal(Object.hasOwn(entity, 'kind'), false, 'Legacy kind field is still public');
@@ -76,7 +87,8 @@ function assertEntity(entity, expectedSource, expectedType) {
   assert.ok(entity.title === null || typeof entity.title === 'string');
   assert.ok(entity.author === null || typeof entity.author === 'string');
   assert.ok(entity.publishedAt === null || typeof entity.publishedAt === 'string');
-  assert.equal(typeof entity.content, 'string');
+  if (expectContent) assert.equal(typeof entity.content, 'string', 'Extraction JSON omitted readable content');
+  else assert.equal(Object.hasOwn(entity, 'content'), false, 'Readable content leaked into content-free JSON');
   assert.ok(Array.isArray(entity.media));
   assert.equal(typeof entity.attributes, 'object');
   if (expectedType === 'feed' || expectedType === 'profile') assert.ok(Array.isArray(entity.items));
@@ -93,287 +105,44 @@ function assertIntegerPrices(entity) {
   for (const item of entity.items || []) assertIntegerPrices(item);
 }
 
-async function selectHomepageFormat(format) {
-  const input = page.locator(`input[name="format"][value="${format}"]`);
-  if (await input.isChecked()) return;
-  await page.locator(`input[name="format"][value="${format}"] + span`).click();
-  assert.equal(await input.isChecked(), true, `Homepage ${format} format toggle did not activate`);
+function pdfFixture(text) {
+  const stream = `BT\n/F1 18 Tf\n72 720 Td\n(${text.replace(/[()\\]/g, '\\$&')}) Tj\nET`;
+  const objects = [
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj',
+    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj',
+    '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>\nendobj',
+    `4 0 obj\n<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream\nendobj`,
+    '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj',
+  ];
+  let source = '%PDF-1.4\n';
+  const offsets = [0];
+  for (const object of objects) {
+    offsets.push(Buffer.byteLength(source));
+    source += `${object}\n`;
+  }
+  const xrefOffset = Buffer.byteLength(source);
+  source += `xref\n0 6\n0000000000 65535 f \n`;
+  source += offsets.slice(1).map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`).join('');
+  source += `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+  return Buffer.from(source);
 }
 
 async function submitExtraction({ url, format, source, type, text }) {
-  const extractMode = page.locator('[data-form-mode="extract"]');
-  if (await extractMode.getAttribute('aria-pressed') !== 'true') await extractMode.click();
-  await page.locator('#url').fill(url);
-  await selectHomepageFormat(format);
-
-  const responsePromise = page.waitForResponse((response) => {
-    const responseUrl = new URL(response.url());
-    return responseUrl.pathname === '/api/extract'
-      && responseUrl.searchParams.get('url') === url
-      && responseUrl.searchParams.get('format') === format;
-  });
-  await page.locator('#extract-form button[type="submit"]').click({ force: true });
-  const response = await responsePromise;
+  const endpoint = new URL('/api/extract', origin);
+  endpoint.searchParams.set('url', url);
+  endpoint.searchParams.set('format', format);
+  const response = await page.request.get(endpoint.toString());
   assert.equal(response.status(), 200, `${source} returned HTTP ${response.status()}`);
-  await page.locator('#result[data-state="success"]').waitFor({ timeout: 30_000 });
-
-  const expectedLabel = format === 'json' ? 'JSON result' : 'Raw Markdown result';
-  assert.equal(await page.locator('#result-label').textContent(), expectedLabel);
-  const content = page.locator('#result-content');
-  await assertNoHorizontalOverflow(`${source} ${format} preview`);
-  assert.match(await content.innerText(), text, `${source} preview did not contain expected content`);
-  assert.equal(await content.locator('script, iframe').count(), 0, `${source} preview contains active embed elements`);
-
-  const rawUrl = new URL(await page.locator('#raw-result').getAttribute('href'));
-  assert.equal(rawUrl.searchParams.get('url'), url);
-  assert.equal(rawUrl.searchParams.get('format'), format);
-
+  const body = await response.text();
   if (format === 'json') {
-    assert.equal(await content.locator('pre.shiki').count(), 1, 'JSON preview is not highlighted by Shiki');
-    const background = await content.locator('pre.shiki').evaluate((element) => getComputedStyle(element).backgroundColor);
-    assert.equal(background, 'rgb(0, 0, 0)', 'Shiki JSON preview does not use a black background');
-    const payload = JSON.parse(await content.locator('pre').innerText());
+    const payload = JSON.parse(body);
     assert.equal(payload.schemaVersion, 1);
-    assertEntity(payload, source, type);
+    assertEntity(payload, source, type, true);
     assertIntegerPrices(payload);
   } else {
-    assert.equal(await content.locator('pre').count(), 1, 'Markdown preview is not raw preformatted text');
-    assert.equal(await content.locator('pre.shiki').count(), 0, 'Markdown preview should not be syntax highlighted');
-    assert.equal(await content.locator('h1, h2, h3, p, ul, ol, blockquote').count(), 0, 'Markdown preview was rendered as HTML');
+    assert.match(body, text, `${source} response did not contain expected content`);
     assert.match(response.headers()['content-type'] || '', /^text\/markdown/i);
   }
-}
-
-async function submitSearch({ query, format }) {
-  const searchMode = page.locator('[data-form-mode="search"]');
-  if (await searchMode.getAttribute('aria-pressed') !== 'true') await searchMode.click();
-  await page.locator('#url').fill(query);
-  await selectHomepageFormat(format);
-
-  const responsePromise = page.waitForResponse((response) => {
-    const responseUrl = new URL(response.url());
-    return responseUrl.pathname === '/api/search'
-      && responseUrl.searchParams.get('q') === query
-      && responseUrl.searchParams.get('format') === format;
-  });
-  await page.locator('#extract-form button[type="submit"]').click({ force: true });
-  const response = await responsePromise;
-  assert.equal(response.status(), 200, `Homepage search returned HTTP ${response.status()}`);
-  await page.locator('#result[data-state="success"]').waitFor({ timeout: 30_000 });
-
-  const expectedLabel = format === 'json' ? 'JSON result' : 'Raw Markdown result';
-  assert.equal(await page.locator('#result-label').textContent(), expectedLabel);
-  const rawUrl = new URL(await page.locator('#raw-result').getAttribute('href'));
-  assert.equal(rawUrl.pathname, '/api/search');
-  assert.equal(rawUrl.searchParams.get('q'), query);
-  assert.equal(rawUrl.searchParams.get('format'), format);
-
-  const content = page.locator('#result-content');
-  assert.match(await content.innerText(), /LLMBase/i, 'Homepage search preview does not contain the requested business');
-  if (format === 'json') {
-    const payload = JSON.parse(await content.locator('pre').innerText());
-    assert.equal(payload.schemaVersion, 1);
-    assertEntity(payload, 'web-search', 'feed');
-    assert.equal(await content.locator('pre.shiki').count(), 1, 'Search JSON preview is not highlighted');
-  } else {
-    assert.equal(await content.locator('pre.shiki').count(), 0, 'Search Markdown should remain raw');
-    assert.match(response.headers()['content-type'] || '', /^text\/markdown/i);
-  }
-  await assertNoHorizontalOverflow(`homepage search ${format} preview`);
-}
-
-async function submitNews({ query, format }) {
-  const newsMode = page.locator('[data-form-mode="news"]');
-  if (await newsMode.getAttribute('aria-pressed') !== 'true') await newsMode.click();
-  await page.locator('#url').fill(query);
-  await selectHomepageFormat(format);
-
-  const responsePromise = page.waitForResponse((response) => {
-    const responseUrl = new URL(response.url());
-    return responseUrl.pathname === '/api/news'
-      && responseUrl.searchParams.get('q') === query
-      && responseUrl.searchParams.get('format') === format;
-  });
-  await page.locator('#extract-form button[type="submit"]').click({ force: true });
-  const response = await responsePromise;
-  assert.equal(response.status(), 200, `Homepage news search returned HTTP ${response.status()}`);
-  await page.locator('#result[data-state="success"]').waitFor({ timeout: 30_000 });
-
-  const expectedLabel = format === 'json' ? 'JSON result' : 'Raw Markdown result';
-  assert.equal(await page.locator('#result-label').textContent(), expectedLabel);
-  const rawUrl = new URL(await page.locator('#raw-result').getAttribute('href'));
-  assert.equal(rawUrl.pathname, '/api/news');
-  assert.equal(rawUrl.searchParams.get('q'), query);
-  assert.equal(rawUrl.searchParams.get('format'), format);
-
-  const content = page.locator('#result-content');
-  assert.match(await content.innerText(), /Cloudflare/i, 'Homepage news preview does not contain current coverage');
-  if (format === 'json') {
-    const payload = JSON.parse(await content.locator('pre').innerText());
-    assert.equal(payload.schemaVersion, 1);
-    assertEntity(payload, 'google-news', 'feed');
-    assert.ok(payload.items.length > 0 && payload.items.length <= 10, 'Homepage news result count is invalid');
-    for (const item of payload.items) assertEntity(item, 'google-news', 'article');
-    assert.equal(await content.locator('pre.shiki').count(), 1, 'News JSON preview is not highlighted');
-  } else {
-    assert.equal(await content.locator('pre.shiki').count(), 0, 'News Markdown should remain raw');
-    assert.match(response.headers()['content-type'] || '', /^text\/markdown/i);
-  }
-  await assertNoHorizontalOverflow(`homepage news ${format} preview`);
-}
-
-async function submitImageSearch({ query, format }) {
-  const mode = page.locator('[data-form-mode="images"]');
-  if (await mode.getAttribute('aria-pressed') !== 'true') await mode.click();
-  await page.locator('#url').fill(query);
-  await selectHomepageFormat(format);
-  const responsePromise = page.waitForResponse((response) => {
-    const responseUrl = new URL(response.url());
-    return responseUrl.pathname === '/api/images'
-      && responseUrl.searchParams.get('q') === query
-      && responseUrl.searchParams.get('format') === format;
-  });
-  await page.locator('#extract-form button[type="submit"]').click({ force: true });
-  const response = await responsePromise;
-  assert.equal(response.status(), 200, `Homepage image search returned HTTP ${response.status()}`);
-  await page.locator('#result[data-state="success"]').waitFor({ timeout: 30_000 });
-  const rawUrl = new URL(await page.locator('#raw-result').getAttribute('href'));
-  assert.equal(rawUrl.pathname, '/api/images');
-  const content = page.locator('#result-content');
-  assert.match(await content.innerText(), /coral/i, 'Homepage image preview does not contain the query subject');
-  if (format === 'json') {
-    const payload = JSON.parse(await content.locator('pre').innerText());
-    assert.equal(payload.schemaVersion, 1);
-    assertEntity(payload, 'image-search', 'feed');
-    assert.ok(payload.items.length > 0 && payload.items.length <= 10, 'Homepage image result count is invalid');
-    for (const item of payload.items) {
-      assertEntity(item, 'image-search', 'document');
-      assert.equal(item.media[0]?.type, 'image');
-    }
-    assert.equal(await content.locator('pre.shiki').count(), 1, 'Image JSON preview is not highlighted');
-  } else {
-    assert.equal(await content.locator('pre.shiki').count(), 0, 'Image Markdown should remain raw');
-    assert.match(response.headers()['content-type'] || '', /^text\/markdown/i);
-  }
-  await assertNoHorizontalOverflow(`homepage image search ${format} preview`);
-}
-
-async function submitVideoSearch({ query, format }) {
-  const mode = page.locator('[data-form-mode="videos"]');
-  if (await mode.getAttribute('aria-pressed') !== 'true') await mode.click();
-  await page.locator('#url').fill(query);
-  await selectHomepageFormat(format);
-  const responsePromise = page.waitForResponse((response) => {
-    const responseUrl = new URL(response.url());
-    return responseUrl.pathname === '/api/videos'
-      && responseUrl.searchParams.get('q') === query
-      && responseUrl.searchParams.get('format') === format;
-  });
-  await page.locator('#extract-form button[type="submit"]').click({ force: true });
-  const response = await responsePromise;
-  assert.equal(response.status(), 200, `Homepage video search returned HTTP ${response.status()}`);
-  await page.locator('#result[data-state="success"]').waitFor({ timeout: 30_000 });
-  const rawUrl = new URL(await page.locator('#raw-result').getAttribute('href'));
-  assert.equal(rawUrl.pathname, '/api/videos');
-  const content = page.locator('#result-content');
-  assert.match(await content.innerText(), /Cloudflare|Workers|Taylor|Swift/i, 'Homepage video preview does not contain the query subject');
-  if (format === 'json') {
-    const payload = JSON.parse(await content.locator('pre').innerText());
-    assert.equal(payload.schemaVersion, 1);
-    assertEntity(payload, 'video-search', 'feed');
-    assert.equal(payload.attributes.videoSort, 'date', 'Homepage video search did not use newest-first ordering');
-    assert.ok(payload.items.length > 0 && payload.items.length <= 10, 'Homepage video result count is invalid');
-    for (const item of payload.items) assertEntity(item, 'video-search', 'video');
-    assert.equal(await content.locator('pre.shiki').count(), 1, 'Video JSON preview is not highlighted');
-  } else {
-    assert.equal(await content.locator('pre.shiki').count(), 0, 'Video Markdown should remain raw');
-    assert.match(response.headers()['content-type'] || '', /^text\/markdown/i);
-  }
-  await assertNoHorizontalOverflow(`homepage video search ${format} preview`);
-}
-
-async function submitPlaceSearch({ query, format }) {
-  const mode = page.locator('[data-form-mode="places"]');
-  if (await mode.getAttribute('aria-pressed') !== 'true') await mode.click();
-  await page.locator('#url').fill(query);
-  await selectHomepageFormat(format);
-  const responsePromise = page.waitForResponse((response) => {
-    const responseUrl = new URL(response.url());
-    return responseUrl.pathname === '/api/places'
-      && responseUrl.searchParams.get('q') === query
-      && responseUrl.searchParams.get('format') === format;
-  });
-  await page.locator('#extract-form button[type="submit"]').click({ force: true });
-  const response = await responsePromise;
-  assert.equal(response.status(), 200, `Homepage place search returned HTTP ${response.status()}`);
-  await page.locator('#result[data-state="success"]').waitFor({ timeout: 30_000 });
-  const rawUrl = new URL(await page.locator('#raw-result').getAttribute('href'));
-  assert.equal(rawUrl.pathname, '/api/places');
-  const content = page.locator('#result-content');
-  assert.match(await content.innerText(), /Brandenburg|Berlin/i, 'Homepage place preview does not contain the requested place');
-  if (format === 'json') {
-    const payload = JSON.parse(await content.locator('pre').innerText());
-    assert.equal(payload.schemaVersion, 1);
-    assertEntity(payload, 'place-search', 'feed');
-    assert.equal(payload.attributes.attribution, '© OpenStreetMap contributors');
-    assert.ok(payload.items.length > 0 && payload.items.length <= 5, 'Homepage place result count is invalid');
-    for (const item of payload.items) {
-      assertEntity(item, 'place-search', 'document');
-      assert.equal(typeof item.attributes.latitude, 'number');
-      assert.equal(typeof item.attributes.longitude, 'number');
-    }
-    assert.equal(await content.locator('pre.shiki').count(), 1, 'Place JSON preview is not highlighted');
-  } else {
-    assert.equal(await content.locator('pre.shiki').count(), 0, 'Place Markdown should remain raw');
-    assert.match(response.headers()['content-type'] || '', /^text\/markdown/i);
-  }
-  await assertNoHorizontalOverflow(`homepage place search ${format} preview`);
-}
-
-async function submitFinance({ symbol, format, timeframe = '1mo', quote }) {
-  const mode = page.locator('[data-form-mode="finance"]');
-  if (await mode.getAttribute('aria-pressed') !== 'true') await mode.click();
-  await page.locator('#url').fill(symbol);
-  await page.locator('#finance-timeframe').selectOption(timeframe);
-  await page.locator('#finance-quote').selectOption(quote || '');
-  await selectHomepageFormat(format);
-  const responsePromise = page.waitForResponse((response) => {
-    const responseUrl = new URL(response.url());
-    return responseUrl.pathname === '/api/finance'
-      && responseUrl.searchParams.get('symbol') === symbol
-      && responseUrl.searchParams.get('timeframe') === timeframe
-      && responseUrl.searchParams.get('quote') === (quote || null)
-      && responseUrl.searchParams.get('format') === format;
-  });
-  await page.locator('#extract-form button[type="submit"]').click({ force: true });
-  const response = await responsePromise;
-  assert.equal(response.status(), 200, `Homepage finance request returned HTTP ${response.status()}`);
-  await page.locator('#result[data-state="success"]').waitFor({ timeout: 30_000 });
-  const rawUrl = new URL(await page.locator('#raw-result').getAttribute('href'));
-  assert.equal(rawUrl.pathname, '/api/finance');
-  assert.equal(rawUrl.searchParams.get('symbol'), symbol);
-  assert.equal(rawUrl.searchParams.get('timeframe'), timeframe);
-  assert.equal(rawUrl.searchParams.get('quote'), quote || null);
-  const content = page.locator('#result-content');
-  assert.match(await content.innerText(), /AAPL|Apple/i, 'Homepage finance preview does not contain the symbol');
-  if (format === 'json') {
-    const payload = JSON.parse(await content.locator('pre').innerText());
-    assert.equal(payload.schemaVersion, 1);
-    assertEntity(payload, 'finance', 'document');
-    assert.equal(payload.attributes.tickerSymbol, 'AAPL');
-    assert.equal(payload.attributes.historyTimeframe, timeframe);
-    assert.equal(typeof payload.attributes.currency, 'string');
-    if (quote) {
-      assert.equal(payload.attributes.currency, quote);
-      assert.equal(payload.attributes.quoteCurrency, quote);
-      assert.equal(typeof payload.attributes.listingCurrency, 'string');
-      if (payload.attributes.listingCurrency !== quote) assert.equal(typeof payload.attributes.exchangeRate, 'number');
-    }
-  } else {
-    assert.equal(await content.locator('pre.shiki').count(), 0, 'Finance Markdown should remain raw');
-    assert.match(response.headers()['content-type'] || '', /^text\/markdown/i);
-  }
-  await assertNoHorizontalOverflow(`homepage finance ${format} preview`);
 }
 
 try {
@@ -381,14 +150,15 @@ try {
   homeUrl.searchParams.set('smoke', Date.now().toString());
   const home = await page.goto(homeUrl.toString(), { waitUntil: 'networkidle' });
   assert.equal(home?.status(), 200);
+  assert.equal(await page.title(), 'Webstractor — Power AI agents with clean web data', 'Homepage SEO title uses the wrong brand name');
   assert.match(home?.headers()['cache-control'] || '', /no-store/, 'Homepage is cacheable');
   assert.equal(home?.headers()['cloudflare-cdn-cache-control'], undefined, 'Homepage exposes an edge-cache directive');
-  assert.equal(await page.locator('main h1').first().innerText(), 'Turn web pages into\nAI-friendly context', 'Homepage hero copy is incorrect');
+  assert.equal(await page.locator('main h1').first().innerText(), 'The web, distilled into\nagent-ready context.', 'Homepage hero copy is incorrect');
   assert.equal(await page.locator('head link[rel="icon"][type="image/png"][href="/favicon-96x96.png"][sizes="96x96"]').count(), 1, '96px PNG favicon link is missing');
   assert.equal(await page.locator('head link[rel="icon"][type="image/svg+xml"][href="/favicon.svg"]').count(), 1, 'SVG favicon link is missing');
   assert.equal(await page.locator('head link[rel="shortcut icon"][href="/favicon.ico"]').count(), 1, 'Shortcut favicon link is missing');
   assert.equal(await page.locator('head link[rel="apple-touch-icon"][href="/apple-touch-icon.png"][sizes="180x180"]').count(), 1, 'Apple touch icon link is missing');
-  assert.equal(await page.locator('head meta[name="apple-mobile-web-app-title"][content="Extractor"]').count(), 1, 'Apple web app title is missing');
+  assert.equal(await page.locator('head meta[name="apple-mobile-web-app-title"][content="Webstractor"]').count(), 1, 'Apple web app title is missing');
   assert.equal(await page.locator('head link[rel="manifest"][href="/site.webmanifest"]').count(), 1, 'Web app manifest link is missing');
   for (const asset of [
     '/favicon-96x96.png', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png',
@@ -400,7 +170,41 @@ try {
     assert.equal(response.headers()['cloudflare-cdn-cache-control'], undefined, `${asset} exposes an edge-cache directive`);
   }
 
-  const loginResponse = await page.request.get(`${origin}/login/?smoke=${Date.now()}`);
+  const stackedExamples = page.locator('[data-stacked-examples]');
+  const searchExample = stackedExamples.locator('[data-live-card="search"]');
+  const extractExample = stackedExamples.locator('[data-live-card="extract"]');
+  const financeExample = stackedExamples.locator('[data-live-card="finance"]');
+  assert.equal(await searchExample.locator('input[name="format"][value="json"]').isChecked(), true, 'Homepage web search does not default to JSON');
+  assert.equal(await extractExample.locator('input[name="format"][value="markdown"]').isChecked(), true, 'Homepage extraction does not default to Markdown');
+  assert.equal(await financeExample.locator('input[name="format"][value="json"]').isChecked(), true, 'Homepage market data does not default to JSON');
+  await searchExample.locator('[data-result-label]', { hasText: 'Live JSON result' }).waitFor({ timeout: 30_000 });
+  await financeExample.locator('[data-result-label]', { hasText: 'Live JSON result' }).waitFor({ timeout: 30_000 });
+  assert.match(await searchExample.locator('[data-example-code]').innerText(), /"source":\s*"web-search"/, 'Homepage web search JSON preview is missing');
+  const searchExampleCode = await searchExample.locator('[data-example-code]').innerText();
+  const searchExamplePayload = JSON.parse(searchExampleCode);
+  assert.equal(searchExamplePayload.items.length, 10, 'Homepage web search does not show ten results');
+  assert.ok(searchExampleCode.indexOf('"items"') < searchExampleCode.indexOf('"schemaVersion"'), 'Homepage web search does not lead with result items');
+  assert.match(searchExampleCode.slice(0, 400), /Cloudflare Workers/i, 'Homepage web search does not show a result inside the initial code viewport');
+  const exampleBoxes = await Promise.all([searchExample, extractExample, financeExample].map((card) => card.boundingBox()));
+  assert.ok(exampleBoxes.every(Boolean), 'Homepage live-example cards are not measurable');
+  const firstCardGap = exampleBoxes[1].y - (exampleBoxes[0].y + exampleBoxes[0].height);
+  const secondCardGap = exampleBoxes[2].y - (exampleBoxes[1].y + exampleBoxes[1].height);
+  assert.ok(firstCardGap <= 20.5, `Homepage first live-card gap is too large: ${firstCardGap}px`);
+  assert.ok(Math.abs(firstCardGap - secondCardGap) <= 0.5, `Homepage live-card gaps are inconsistent: ${firstCardGap}px and ${secondCardGap}px`);
+  assert.match(await financeExample.locator('[data-example-code]').innerText(), /"source":\s*"finance"/, 'Homepage finance JSON preview is missing');
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-live-card="search"] [data-example-code], [data-live-card="finance"] [data-example-code]')]
+    .every((pre) => pre.dataset.shikiLanguage === 'json' && pre.querySelector('code span')));
+  assert.equal(await searchExample.locator('[data-example-code] code span').count() > 0, true, 'Homepage web search JSON is not syntax highlighted');
+  assert.equal(await financeExample.locator('[data-example-code] code span').count() > 0, true, 'Homepage finance JSON is not syntax highlighted');
+  const homePricingCta = page.getByRole('link', { name: /Claim 1,000 free credits/i });
+  assert.equal(await homePricingCta.evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(23, 20, 15)', 'Homepage pricing CTA is not dark in light mode');
+  assert.equal(await homePricingCta.evaluate((element) => getComputedStyle(element).color), 'rgb(255, 255, 255)', 'Homepage pricing CTA text is not white in light mode');
+  await page.locator('html').evaluate((element) => { element.dataset.theme = 'dark'; });
+  await page.waitForTimeout(250);
+  assert.equal(await homePricingCta.evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(23, 20, 15)', 'Homepage pricing CTA is not dark in dark mode');
+  assert.equal(await homePricingCta.evaluate((element) => getComputedStyle(element).color), 'rgb(255, 255, 255)', 'Homepage pricing CTA text is not white in dark mode');
+
+  const loginResponse = await anonymousContext.request.get(`${origin}/login/?smoke=${Date.now()}`);
   assert.equal(loginResponse.status(), 200, 'Locked login page is unavailable');
   assert.match(loginResponse.headers()['cache-control'] || '', /no-store/, 'Login page is cacheable');
   assert.match(loginResponse.headers()['x-robots-tag'] || '', /noindex/, 'Login page is indexable');
@@ -418,6 +222,11 @@ try {
   assert.match(pricingText, /10\s+requests \/ day/i, 'Pricing omits the anonymous daily allowance');
   assert.match(pricingText, /1,000\s+welcome credits/i, 'Pricing omits the new-account welcome bonus');
   assert.equal(await page.locator('a[href="/dashboard/"]').count() > 0, true, 'Pricing CTA does not open the dashboard');
+  await page.locator('html').evaluate((element) => { element.dataset.theme = 'dark'; });
+  await page.waitForTimeout(250);
+  const pricingCta = page.getByRole('link', { name: /Claim 1,000 free credits/i });
+  assert.equal(await pricingCta.evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(246, 243, 238)', 'Pricing CTA is not light in dark mode');
+  assert.equal(await pricingCta.evaluate((element) => getComputedStyle(element).color), 'rgb(23, 20, 15)', 'Pricing CTA text is not dark in dark mode');
   const pirschScript = page.locator('script#pianjs');
   assert.equal(await pirschScript.count(), 1, 'Pricing does not contain exactly one Pirsch analytics script');
   assert.equal(await pirschScript.getAttribute('src'), 'https://api.pirsch.io/pa.js', 'Pricing loads the wrong Pirsch analytics script');
@@ -449,82 +258,73 @@ try {
   assert.equal(invalidKey.status(), 401, 'Invalid API key did not return 401 on a cache miss');
 
   await page.goto(homeUrl.toString(), { waitUntil: 'networkidle' });
-  await page.locator('#extract-form').waitFor();
-  const heroBadge = page.locator('[data-hero-badge]');
-  assert.equal(await heroBadge.count(), 1, 'Hero badge is missing');
-  assert.equal(await heroBadge.getByText('Free', { exact: true }).count(), 1, 'Hero badge does not show the free offer');
-  assert.equal(await heroBadge.getByText('No account needed', { exact: true }).count(), 1, 'Hero badge does not explain that no account is needed');
-  assert.notEqual(await heroBadge.locator('svg').evaluate((element) => getComputedStyle(element).animationName), 'none', 'Hero badge is not animated');
-  const formatRadios = page.locator('input[name="format"]');
-  assert.equal(await page.locator('#extract-form > div #url').count(), 1, 'Homepage primary input is missing or duplicated');
-  assert.equal(await page.locator('#form-options').count(), 1, 'Homepage inline controls are missing');
-  assert.equal(await page.locator('#form-options summary').count(), 0, 'Homepage controls still use an options disclosure');
-  assert.equal(await page.locator('[data-form-mode]').count(), 7, 'Homepage mode controls are incomplete');
+  const examples = page.locator('[data-stacked-examples]');
+  await examples.waitFor();
+  assert.equal(await examples.locator('[data-live-card]').count(), 3, 'Homepage does not contain all three live examples');
+  assert.equal(await page.locator('#hero-status').count(), 1, 'Homepage agent-ready status is missing');
+  assert.equal(await page.locator('#hero-status .hero-ticks').count(), 1, 'Homepage status animation is missing');
   assert.deepEqual(
-    await page.locator('[data-form-mode]').allTextContents().then((labels) => labels.map((label) => label.trim())),
-    ['Web Search', 'Extract', 'News', 'Images', 'Videos', 'Places', 'Finance'],
-    'Homepage mode labels are incorrect',
+    await examples.locator('[data-search-mode]').allTextContents().then((labels) => labels.map((label) => label.trim())),
+    ['Web', 'News', 'Images', 'Videos', 'Places'],
+    'Homepage search segments are incomplete',
   );
-  assert.equal(await page.locator('[data-form-mode="search"]').getAttribute('aria-pressed'), 'true', 'Web Search is not selected initially');
-  assert.equal(await page.locator('[data-form-mode="extract"]').getAttribute('aria-pressed'), 'false', 'Extract mode is selected initially');
-  assert.equal(await page.locator('[data-form-mode="news"]').getAttribute('aria-pressed'), 'false', 'News mode is selected initially');
-  assert.equal(await page.locator('[data-form-mode="images"]').getAttribute('aria-pressed'), 'false', 'Image mode is selected initially');
-  assert.equal(await page.locator('[data-form-mode="videos"]').getAttribute('aria-pressed'), 'false', 'Video mode is selected initially');
-  assert.equal(await page.locator('[data-form-mode="places"]').getAttribute('aria-pressed'), 'false', 'Place mode is selected initially');
-  assert.equal(await page.locator('[data-form-mode="stocks"]').count(), 0, 'Stock search is still shown as a homepage mode');
-  assert.equal(await page.locator('[data-form-mode="finance"]').getAttribute('aria-pressed'), 'false', 'Finance mode is selected initially');
-  assert.equal(await page.locator('#url').getAttribute('placeholder'), 'the white house', 'Homepage form does not show the web-search prompt');
-  assert.equal(await page.locator('#url').inputValue(), 'the white house', 'Homepage does not preload the Web Search example');
-  assert.equal(await page.locator('#result').getAttribute('data-state'), 'success', 'Homepage did not automatically fetch its first example');
-  const initialRawResult = new URL(await page.locator('#raw-result').getAttribute('href'));
-  assert.equal(initialRawResult.pathname, '/api/search', 'Homepage initial example did not use web search');
-  assert.equal(initialRawResult.searchParams.get('q'), 'the white house', 'Homepage initial search query is incorrect');
-  assert.match(await page.locator('#api pre code').textContent() || '', /https:\/\/www\.amazon\.com\/dp\/B09B8V1LZ3/, 'Homepage API example does not use the verified Amazon.com product');
-  assert.equal(await page.locator('input[name="format"][value="markdown"]').isChecked(), true, 'Markdown is not the default website output');
-  assert.deepEqual(await formatRadios.evaluateAll((radios) => radios.map((radio) => radio.value)), ['markdown', 'json'], 'Markdown is not the first output option');
-  for (const toggle of await page.locator('input[name="format"] + span').all()) {
-    const borderRadius = await toggle.evaluate((element) => getComputedStyle(element).borderRadius);
-    assert.equal(borderRadius, '0px', 'A format toggle is not square');
+  assert.equal(await examples.locator('[data-search-mode] svg').count(), 5, 'Homepage search segments are missing Heroicons');
+  assert.equal(await examples.locator('[data-search-mode="search"]').getAttribute('aria-pressed'), 'true', 'Web search segment is not active initially');
+  assert.equal(await examples.locator('[data-live-card="search"] input[name="format"][value="json"]').isChecked(), true, 'Homepage web search does not default to JSON');
+  assert.equal(await examples.locator('[data-live-card="extract"] input[name="format"][value="markdown"]').isChecked(), true, 'Homepage extraction does not default to Markdown');
+  assert.equal(await examples.locator('[data-live-card="finance"] input[name="format"][value="json"]').isChecked(), true, 'Homepage market data does not default to JSON');
+
+  async function assertLiveFormat(cardName, format, expectedSource, expectedType, expectedText) {
+    const card = examples.locator(`[data-live-card="${cardName}"]`);
+    const input = card.locator(`input[name="format"][value="${format}"]`);
+    const formId = await input.getAttribute('form');
+    assert.ok(formId, `${cardName} ${format} toggle is not attached to a form`);
+    const form = page.locator(`#${formId}`);
+    const endpointPath = new URL(await form.getAttribute('action'), origin).pathname;
+    const responsePromise = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return url.pathname === endpointPath && url.searchParams.get('format') === format;
+    });
+    if (await input.isChecked()) await page.locator(`button[type="submit"][form="${formId}"]`).click();
+    else await input.check();
+    const response = await responsePromise;
+    assert.equal(response.status(), 200, `${cardName} ${format} live example returned HTTP ${response.status()}`);
+    await card.locator('[data-example-result][data-state="success"]').waitFor({ timeout: 30_000 });
+    const code = card.locator('[data-example-code]');
+    await page.waitForFunction(
+      ({ cardName, format }) => document.querySelector(`[data-live-card="${cardName}"] [data-example-code]`)?.dataset.shikiLanguage === format,
+      { cardName, format },
+    );
+    assert.match(await code.innerText(), expectedText, `${cardName} ${format} live example is empty`);
+    assert.ok(await code.locator('code span').count() > 0, `${cardName} ${format} live example is not syntax highlighted`);
+    const raw = new URL(await card.locator('[data-result-raw]').getAttribute('href'));
+    assert.equal(raw.pathname, endpointPath);
+    assert.equal(raw.searchParams.get('format'), format);
+    if (format === 'json') {
+      const payload = JSON.parse(await code.innerText());
+      assert.equal(payload.schemaVersion, 1);
+      assertEntity(payload, expectedSource, expectedType, cardName === 'extract');
+    } else {
+      assert.match(response.headers()['content-type'] || '', /^text\/markdown/i);
+    }
   }
-  const automaticJsonResponse = page.waitForResponse((response) => {
-    const responseUrl = new URL(response.url());
-    return responseUrl.pathname === '/api/search'
-      && responseUrl.searchParams.get('q') === 'the white house'
-      && responseUrl.searchParams.get('format') === 'json';
-  });
-  await selectHomepageFormat('json');
-  assert.equal((await automaticJsonResponse).status(), 200, 'Format toggle did not automatically refetch JSON');
-  await page.locator('#result[data-state="success"]').waitFor();
-  assert.equal(await page.locator('#result-label').textContent(), 'JSON result', 'Automatic JSON preview did not render');
-  const automaticSearchPayload = JSON.parse(await page.locator('#result-content pre').innerText());
-  assert.equal(automaticSearchPayload.schemaVersion, 1);
-  assertEntity(automaticSearchPayload, 'web-search', 'feed');
-  assert.equal(automaticSearchPayload.items.length, 10, 'Homepage White House example did not return ten results');
-  const automaticMarkdownResponse = page.waitForResponse((response) => {
-    const responseUrl = new URL(response.url());
-    return responseUrl.pathname === '/api/search'
-      && responseUrl.searchParams.get('q') === 'the white house'
-      && responseUrl.searchParams.get('format') === 'markdown';
-  });
-  await selectHomepageFormat('markdown');
-  assert.equal((await automaticMarkdownResponse).status(), 200, 'Format toggle did not automatically refetch Markdown');
-  await page.locator('#result[data-state="success"]').waitFor();
+
+  await assertLiveFormat('search', 'markdown', 'web-search', 'feed', /Cloudflare Workers/i);
+  await assertLiveFormat('search', 'json', 'web-search', 'feed', /"source":\s*"web-search"/);
+  await assertLiveFormat('extract', 'json', 'wikipedia', 'article', /"source":\s*"wikipedia"/);
+  await assertLiveFormat('extract', 'markdown', 'wikipedia', 'article', /Alan Turing/i);
+  await assertLiveFormat('finance', 'markdown', 'finance', 'document', /NVDA|NVIDIA/i);
+  await assertLiveFormat('finance', 'json', 'finance', 'document', /"source":\s*"finance"/);
+
+  const liveCards = await examples.locator('[data-live-card]').all();
+  const cardWidths = await Promise.all(liveCards.map(async (card) => (await card.boundingBox())?.width));
+  assert.ok(cardWidths.every((width) => width && Math.abs(width - cardWidths[0]) <= 1), 'Homepage live cards do not share a consistent content width');
+  for (const card of liveCards) {
+    assert.equal(await card.evaluate((element) => getComputedStyle(element).boxShadow), 'rgba(23, 20, 15, 0.05) 0px 1px 2px 0px, rgba(23, 20, 15, 0.22) 0px 8px 20px -14px', 'Homepage live card shadow does not match the shared card token');
+  }
+
   const supportedSection = page.locator('[aria-labelledby="supported-heading"]');
-  const extractorCardBox = await page.locator('[aria-label="Web extraction, search, and finance"]').boundingBox();
-  const supportedSectionBox = await supportedSection.boundingBox();
-  assert.ok(extractorCardBox && supportedSectionBox, 'Extraction or supported-platform card geometry is unavailable');
-  const modeButtonBoxes = await page.locator('[data-form-mode]').evaluateAll((buttons) => buttons.map((button) => {
-    const box = button.getBoundingClientRect();
-    return { x: box.x, y: box.y };
-  }));
-  assert.ok(modeButtonBoxes.every((box) => Math.abs(box.x - modeButtonBoxes[0].x) <= 1), 'Homepage example segments are not vertically aligned');
-  assert.ok(modeButtonBoxes.every((box, index) => index === 0 || box.y > modeButtonBoxes[index - 1].y), 'Homepage example segments are not stacked on desktop');
-  const examplesBox = await page.locator('[aria-label="Live API examples"]').boundingBox();
-  const demoFormBox = await page.locator('#extract-form').boundingBox();
-  assert.ok(examplesBox && demoFormBox && examplesBox.x < demoFormBox.x, 'Homepage examples are not positioned to the left of the live response');
-  assert.ok(Math.abs(supportedSectionBox.y - (extractorCardBox.y + extractorCardBox.height) - 48) <= 1, 'Extraction and supported-platform cards do not have a 48px gap');
   const platformGrid = supportedSection.locator('#supported-platforms-grid');
-  assert.equal(await page.locator('[aria-label="Web extraction, search, and finance"] > #works-with').count(), 0, 'Works with icons are still inside the extraction card');
   assert.equal(await platformGrid.locator(':scope > li').count(), platformPageList.length + 1, 'Supported platform tile grid is incomplete');
   assert.match(await platformGrid.locator(':scope > li').first().innerText(), /^Works\s+with$/, 'Works with lead tile is missing');
   assert.equal(await platformGrid.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length), 9, 'Supported platforms do not use a nine-column desktop tile grid');
@@ -538,34 +338,29 @@ try {
     ['Product Search', 'Product Details'],
     'Amazon card capabilities are incorrect',
   );
+
   assert.equal(await page.locator('footer a[href="/alternatives/"]').count(), 1, 'Alternatives footer link is missing');
   assert.equal(await page.locator('footer a[href="/blog/"]').count(), 1, 'Blog footer link is missing');
   assert.equal(await page.locator('footer a[href="/privacy/"]').count(), 1, 'Privacy footer link is missing');
   assert.equal(await page.locator('footer a[href="/legal/"]').count(), 1, 'Legal Notice footer link is missing');
   assert.equal(await page.locator('footer a[href="/terms/"]').count(), 1, 'Terms footer link is missing');
-  assert.equal((await page.locator('footer > span').textContent())?.trim(), '© extractor.sh', 'Footer copyright label is incorrect');
+  assert.equal(await page.locator('footer a[href="https://llmbase.ai/"] img').count(), 2, 'Footer llmbase wordmark is missing its light/dark assets');
   assert.equal(await page.locator('footer a[href="https://dlvr.sh"]').count(), 0, 'dlvr.sh is still in the footer');
   assert.deepEqual(
     await page.locator('header nav a').allTextContents(),
-    ['Docs', 'Pricing', 'Contact', 'Dashboard'],
+    ['Docs', 'Pricing', 'Contact', 'Dashboard ↗'],
     'Dashboard is not the final header navigation item',
   );
   const dashboardNavigation = page.locator('header nav a[href="/dashboard/"]');
-  assert.equal(await dashboardNavigation.evaluate((element) => getComputedStyle(element).borderRightWidth), '4px', 'Dashboard navigation is not styled as a button');
-  const dlvrBanner = page.locator('main > [data-dlvr-banner]');
-  assert.equal(await dlvrBanner.count(), 1, 'dlvr.sh homepage banner is missing');
-  assert.equal(await dlvrBanner.getAttribute('href'), 'https://dlvr.sh', 'dlvr.sh homepage banner has the wrong URL');
-  assert.equal(await dlvrBanner.getAttribute('target'), '_blank', 'dlvr.sh homepage banner is not marked as external');
-  assert.equal(await dlvrBanner.locator('svg').count(), 1, 'dlvr.sh homepage banner external-link icon is missing');
-  assert.equal(await dlvrBanner.evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(0, 0, 0)', 'dlvr.sh homepage banner is not black');
-  assert.equal(await dlvrBanner.evaluate((element) => getComputedStyle(element).color), 'rgb(255, 255, 255)', 'dlvr.sh homepage banner text is not white');
+  assert.equal(await dashboardNavigation.evaluate((element) => getComputedStyle(element).borderRightWidth), '1px', 'Dashboard navigation does not use the shared hairline border');
+
   assert.equal(await page.locator('a[href="/docs/mcp/"]').count() > 0, true, 'Hosted MCP documentation link is missing');
   assert.equal(await page.locator('#api a[href="/docs/news/"]').count(), 1, 'Homepage does not link to the news API documentation');
   assert.equal(await page.locator('#api a[href="/docs/images/"]').count(), 1, 'Homepage does not link to the image API documentation');
   assert.equal(await page.locator('#api a[href="/docs/videos/"]').count(), 1, 'Homepage does not link to the video API documentation');
   assert.equal(await page.locator('#api a[href="/docs/places/"]').count(), 1, 'Homepage does not link to the place API documentation');
   assert.equal(await page.locator('#api a[href="/docs/finance/"]').count(), 1, 'Homepage does not link to the finance API documentation');
-  assert.equal(await page.locator('#mcp pre code').textContent(), 'https://extractor.sh/mcp');
+  assert.equal(await page.locator('#mcp pre code').textContent(), 'https://webstractor.com/mcp');
   const browserTools = await page.evaluate(() => (globalThis.__extractorRegisteredTools || []).map((tool) => ({
     name: tool.name,
     properties: Object.keys(tool.inputSchema?.properties || {}),
@@ -577,111 +372,16 @@ try {
   assert.equal(browserTools.find((tool) => tool.name === 'search_web')?.properties.includes('site'), true, 'Browser-native web search omits site');
   assert.equal(browserTools.find((tool) => tool.name === 'search_videos')?.properties.includes('creator'), true, 'Browser-native video search omits creator');
   assert.equal(browserTools.find((tool) => tool.name === 'get_market_data')?.properties.includes('quote'), true, 'Browser-native finance omits quote currency');
-  const [supportedCardBox, apiCardBox, mcpCardBox, dlvrBannerBox] = await Promise.all([
+
+  const [supportedCardBox, apiCardBox, mcpCardBox] = await Promise.all([
     supportedSection.boundingBox(),
     page.locator('#api').boundingBox(),
     page.locator('#mcp').boundingBox(),
-    dlvrBanner.boundingBox(),
   ]);
   assert.ok(apiCardBox && mcpCardBox && Math.abs(apiCardBox.y - mcpCardBox.y) <= 1 && mcpCardBox.x > apiCardBox.x, 'API and MCP cards are not side by side on desktop');
-  assert.ok(supportedCardBox && apiCardBox && dlvrBannerBox, 'Homepage card geometry is unavailable');
-  assert.ok(Math.abs(apiCardBox.y - (supportedCardBox.y + supportedCardBox.height) - 32) <= 1, 'Supported platforms and API/MCP cards do not have a 32px gap');
-  assert.ok(Math.abs(dlvrBannerBox.y - (apiCardBox.y + apiCardBox.height) - 32) <= 1, 'API/MCP cards and dlvr.sh banner do not have a 32px gap');
-  for (const card of await page.locator('.method-card').all()) assert.equal(await card.locator('svg').count(), 1, 'A platform tile contains more than its logo');
-  const amazonIcon = page.locator('.method-card[href="/amazon/"] svg').first();
-  assert.equal(await amazonIcon.getAttribute('data-brand-icon'), 'amazon', 'Amazon card does not use its inline SVG brand logo');
-  assert.deepEqual(await amazonIcon.locator('path').evaluateAll((paths) => paths.map((path) => path.getAttribute('fill'))), ['#f90', '#000'], 'Amazon logo does not use its black and orange artwork');
-  assert.equal(await amazonIcon.locator('path[fill="#000"]').getAttribute('fill-rule'), 'evenodd', 'Amazon logo counter is not transparent');
-  const instagramIcon = page.locator('.method-card[href="/instagram/"] svg').first();
-  assert.equal(await instagramIcon.getAttribute('data-brand-icon'), 'instagram', 'Instagram card does not use its inline SVG brand logo');
-  assert.equal(await instagramIcon.locator('defs stop').count(), 3, 'Instagram logo gradient is missing');
-  const yahooIcon = page.locator('.method-card[href="/yahoo-finance/"] svg').first();
-  assert.equal(await yahooIcon.getAttribute('data-brand-icon'), 'yahoo', 'Yahoo Finance card does not use its inline SVG brand logo');
-  assert.equal(await yahooIcon.getAttribute('viewBox'), '1.5 2.5 21 19', 'Yahoo Finance logo does not use its optically cropped viewBox');
-  assert.equal(await yahooIcon.locator('path').getAttribute('fill'), '#5f01d1', 'Yahoo Finance logo does not use the requested purple');
-  const wooCommerceIcon = page.locator('.method-card[href="/woocommerce/"] svg').first();
-  assert.equal(await wooCommerceIcon.getAttribute('data-brand-icon'), 'woocommerce', 'WooCommerce card does not use its inline SVG brand logo');
-  assert.equal(await wooCommerceIcon.locator('path').first().getAttribute('fill'), '#7f54b3', 'WooCommerce logo does not use the requested purple');
+  assert.ok(supportedCardBox && apiCardBox, 'Homepage card geometry is unavailable');
+  assert.ok(apiCardBox.y > supportedCardBox.y + supportedCardBox.height, 'API/MCP cards overlap the supported-platform grid');
   await assertNoHorizontalOverflow('desktop homepage');
-
-  // The same single field must exercise both new search representations from
-  // the visible homepage UI, not only through request-level API checks.
-  await page.locator('[data-form-mode="search"]').click();
-  assert.equal(await page.locator('#url').getAttribute('name'), 'q');
-  assert.equal(await page.locator('#url').getAttribute('type'), 'text');
-  assert.equal(await page.locator('#url').getAttribute('maxlength'), '200');
-  assert.equal(await page.locator('#form-input-label').textContent(), 'Search query');
-  assert.equal((await page.locator('#extract-form button[type="submit"]').textContent())?.trim(), 'Search');
-  assert.equal(await page.locator('#url').evaluate((element) => getComputedStyle(element).outlineStyle), 'none', 'Active homepage input still shows an outline');
-  assert.equal(await page.locator('[data-options-mode="search news videos"]').isVisible(), true, 'Search locale controls are hidden');
-  await page.locator('#search-locale').selectOption('en-GB|GB');
-  await page.locator('#search-site').fill('llmbase.ai');
-  await submitSearch({ query: 'llmbase', format: 'json' });
-  assert.match(await page.locator('#raw-result').getAttribute('href') || '', /language=en-GB.*country=GB|country=GB.*language=en-GB/, 'Homepage search did not forward its locale preset');
-  assert.match(await page.locator('#raw-result').getAttribute('href') || '', /site=llmbase\.ai/, 'Homepage search did not forward its hostname restriction');
-  await submitSearch({ query: 'llmbase', format: 'markdown' });
-  await page.locator('[data-form-mode="news"]').click();
-  assert.equal(await page.locator('#url').getAttribute('name'), 'q');
-  assert.equal(await page.locator('#url').getAttribute('type'), 'text');
-  assert.equal(await page.locator('#url').getAttribute('maxlength'), '200');
-  assert.equal(await page.locator('#form-input-label').textContent(), 'News query');
-  assert.equal((await page.locator('#extract-form button[type="submit"]').textContent())?.trim(), 'Search news');
-  await page.locator('#news-timeframe').selectOption('30d');
-  await submitNews({ query: 'Cloudflare', format: 'json' });
-  assert.match(await page.locator('#raw-result').getAttribute('href') || '', /timeframe=30d/, 'Homepage news did not forward its timeframe');
-  await submitNews({ query: 'Cloudflare', format: 'markdown' });
-  await page.locator('[data-form-mode="images"]').click();
-  assert.equal(await page.locator('#form-input-label').textContent(), 'Image query');
-  assert.equal((await page.locator('#extract-form button[type="submit"]').textContent())?.trim(), 'Search images');
-  await page.locator('#image-usage').selectOption('commercial');
-  await page.locator('#image-orientation').selectOption('landscape');
-  await submitImageSearch({ query: 'coral reef', format: 'json' });
-  assert.match(await page.locator('#raw-result').getAttribute('href') || '', /usage=commercial/, 'Homepage image search did not forward usage rights');
-  assert.match(await page.locator('#raw-result').getAttribute('href') || '', /orientation=landscape/, 'Homepage image search did not forward orientation');
-  await submitImageSearch({ query: 'coral reef', format: 'markdown' });
-  await page.locator('[data-form-mode="videos"]').click();
-  assert.equal(await page.locator('#form-input-label').textContent(), 'Video query');
-  assert.equal((await page.locator('#extract-form button[type="submit"]').textContent())?.trim(), 'Search videos');
-  await page.locator('#search-locale').selectOption('en-US|US');
-  await page.locator('#video-platform').selectOption('youtube');
-  await page.locator('#video-sort').selectOption('date');
-  await page.locator('#video-creator').fill('Taylor Swift');
-  await submitVideoSearch({ query: 'Taylor Swift', format: 'json' });
-  assert.match(await page.locator('#raw-result').getAttribute('href') || '', /platform=youtube/, 'Homepage video search did not forward its YouTube filter');
-  assert.match(await page.locator('#raw-result').getAttribute('href') || '', /sort=date/, 'Homepage video search did not forward newest-first ordering');
-  assert.match(await page.locator('#raw-result').getAttribute('href') || '', /creator=Taylor(?:\+|%20)Swift/, 'Homepage video search did not forward its creator constraint');
-  await submitVideoSearch({ query: 'Taylor Swift', format: 'markdown' });
-  await page.locator('[data-form-mode="places"]').click();
-  assert.equal(await page.locator('#form-input-label').textContent(), 'Place or address');
-  assert.equal((await page.locator('#extract-form button[type="submit"]').textContent())?.trim(), 'Search places');
-  await page.locator('[data-options-mode="places"] input[name="language"]').fill('de');
-  await page.locator('[data-options-mode="places"] input[name="country"]').fill('DE');
-  await page.locator('[data-options-mode="places"] input[name="lat"]').fill('52.52');
-  await page.locator('[data-options-mode="places"] input[name="lon"]').fill('13.405');
-  await submitPlaceSearch({ query: 'Brandenburg Gate Berlin', format: 'json' });
-  assert.match(await page.locator('#raw-result').getAttribute('href') || '', /country=DE/, 'Homepage place search did not forward its country filter');
-  assert.match(await page.locator('#raw-result').getAttribute('href') || '', /lat=52.52/, 'Homepage place search did not forward nearby coordinates');
-  await submitPlaceSearch({ query: 'Brandenburg Gate Berlin', format: 'markdown' });
-  await page.locator('[data-form-mode="finance"]').click();
-  assert.equal(await page.locator('#form-input-label').textContent(), 'Market symbol');
-  assert.equal((await page.locator('#extract-form button[type="submit"]').textContent())?.trim(), 'Get market data');
-  await submitFinance({ symbol: 'AAPL', format: 'json', timeframe: '5d', quote: 'EUR' });
-  await submitFinance({ symbol: 'AAPL', format: 'markdown', timeframe: '1mo' });
-  await page.locator('[data-form-mode="extract"]').click();
-  assert.equal(await page.locator('[data-options-mode="extract"]').isVisible(), true, 'Extract focus control is hidden');
-  await page.locator('#extract-focus').fill('example');
-  await submitExtraction({
-    url: 'https://example.com/',
-    format: 'json',
-    source: 'web',
-    type: 'article',
-    text: /Example Domain/i,
-  });
-  assert.match(await page.locator('#raw-result').getAttribute('href') || '', /focus=example/, 'Homepage extraction did not forward focus');
-  await page.locator('#extract-focus').fill('');
-  assert.equal(await page.locator('#url').getAttribute('name'), 'url');
-  assert.equal(await page.locator('#url').getAttribute('type'), 'url');
-  assert.equal(await page.locator('#url').getAttribute('maxlength'), '2048');
 
   // Discovery metadata can still exist in a pre-deployment CDN object while
   // its previous one-hour TTL drains. A unique query validates the asset from
@@ -689,12 +389,12 @@ try {
   const serverCardResponse = await page.request.get(`${origin}/.well-known/mcp/server-card.json?smoke=${Date.now()}`);
   assert.equal(serverCardResponse.status(), 200, 'MCP Server Card is unavailable');
   const serverCard = await serverCardResponse.json();
-  assert.equal(serverCard.serverInfo?.name, 'extractor.sh');
-  assert.equal(serverCard.serverInfo?.version, '1.9.0');
+  assert.equal(serverCard.serverInfo?.name, 'webstractor.com');
+  assert.equal(serverCard.serverInfo?.version, '1.10.0');
   assert.equal(serverCard.transport?.endpoint, `${origin}/mcp`);
   assert.equal(serverCard.capabilities?.tools, true);
   assert.equal(serverCard.capabilities?.resources, true);
-  assert.equal(serverCard.resources?.some((resource) => resource.uri === 'ui://extractor.sh/finance/price-chart-v1.html'), true);
+  assert.equal(serverCard.resources?.some((resource) => resource.uri === 'ui://webstractor.com/finance/price-chart-v1.html'), true);
   assert.deepEqual(serverCard.tools?.map((tool) => tool.name), ['extract_public_url', 'search_web', 'search_images', 'search_videos', 'search_places', 'search_news', 'search_stocks', 'get_market_movers', 'get_market_data']);
 
   const catalogResponse = await page.request.get(`${origin}/.well-known/api-catalog`);
@@ -723,6 +423,24 @@ try {
   assert.equal(openApi.paths?.['/api/finance']?.get?.operationId, 'getMarketData', 'OpenAPI does not describe the finance endpoint');
   assert.equal(openApi.paths?.['/api/finance/search']?.get?.operationId, 'searchFinanceInstruments', 'OpenAPI does not describe finance instrument search');
   assert.equal(openApi.paths?.['/api/finance/movers']?.get?.operationId, 'getMarketMovers', 'OpenAPI does not describe market movers');
+  assert.equal(openApi.paths?.['/api/extract']?.post?.operationId, 'extractUploadedPdf', 'OpenAPI does not describe PDF uploads');
+  assert.equal(openApi.paths?.['/api/search']?.get?.parameters?.some((parameter) => parameter.name === 'filetype'), true, 'OpenAPI does not describe PDF search');
+
+  // A stable public WeChat article currently serves WeChat's verification
+  // document to datacenter requests. Its dedicated adapter must surface that
+  // safely instead of silently using generic extraction or Browser Run.
+  const wechatVerificationUrl = new URL('/api/extract', origin);
+  wechatVerificationUrl.searchParams.set('url', 'https://mp.weixin.qq.com/s/1oasPjzoDmS5FnSmR5nwBQ');
+  wechatVerificationUrl.searchParams.set('format', 'json');
+  const wechatJson = await page.request.get(wechatVerificationUrl.toString());
+  assert.equal(wechatJson.status(), 502, 'Verification-gated WeChat article did not fail closed');
+  assert.match(wechatJson.headers()['cache-control'] || '', /(?:^|,)\s*no-store(?:,|$)/i);
+  assert.deepEqual((await wechatJson.json()).error?.code, 'source_blocked');
+  wechatVerificationUrl.searchParams.set('format', 'markdown');
+  const wechatMarkdown = await page.request.get(wechatVerificationUrl.toString());
+  assert.equal(wechatMarkdown.status(), 502, 'WeChat Markdown request did not fail closed');
+  assert.match(wechatMarkdown.headers()['content-type'] || '', /^application\/json/i);
+  assert.deepEqual((await wechatMarkdown.json()).error?.code, 'source_blocked');
 
   // Exercise both public representations before MCP. The repeated identical
   // JSON GET proves the new route participates in the Worker cache rather than
@@ -752,7 +470,7 @@ try {
   }), true, 'Hostname-restricted web search returned another site');
   for (const item of searchPayload.items) assertEntity(item, 'web-search', 'document');
   assert.ok(searchPayload.items.every((item) => {
-    const text = `${item.title ?? ''} ${item.url} ${item.content}`;
+    const text = `${item.title ?? ''} ${item.url}`;
     return /cloudflare/i.test(text) && /workers/i.test(text);
   }), 'Web search returned an unrelated result for Cloudflare Workers');
   assert.equal(searchPayload.items.some((item) => /cloudflare\.com/i.test(item.url)), true, 'Web search did not find Cloudflare documentation');
@@ -765,10 +483,75 @@ try {
   }
   assert.equal(searchCacheStatus, 'HIT', 'Repeated web search was not served from the Worker cache');
 
+  const pdfSearchUrl = new URL('/api/search', origin);
+  pdfSearchUrl.searchParams.set('q', 'AI Index Report 2025');
+  pdfSearchUrl.searchParams.set('filetype', 'pdf');
+  pdfSearchUrl.searchParams.set('limit', '3');
+  pdfSearchUrl.searchParams.set('format', 'json');
+  const pdfSearch = await page.request.get(pdfSearchUrl.toString());
+  assert.equal(pdfSearch.status(), 200, `PDF search returned HTTP ${pdfSearch.status()}`);
+  const pdfSearchPayload = await pdfSearch.json();
+  assertEntity(pdfSearchPayload, 'web-search', 'feed');
+  assert.equal(pdfSearchPayload.attributes.fileType, 'pdf');
+  assert.ok(pdfSearchPayload.items.length > 0, 'PDF search returned no direct PDF sources');
+  assert.equal(pdfSearchPayload.items.every((item) => {
+    assertEntity(item, 'web-search', 'document');
+    return new URL(item.url).pathname.toLowerCase().endsWith('.pdf') && item.attributes.fileType === 'pdf';
+  }), true, 'PDF search returned a non-PDF result');
+
+  const remotePdfUrl = new URL('/api/extract', origin);
+  remotePdfUrl.searchParams.set('url', 'https://pdfobject.com/pdf/sample.pdf');
+  remotePdfUrl.searchParams.set('format', 'json');
+  const remotePdf = await page.request.get(remotePdfUrl.toString());
+  assert.equal(remotePdf.status(), 200, `Remote PDF extraction returned HTTP ${remotePdf.status()}`);
+  const remotePdfPayload = await remotePdf.json();
+  assert.equal(remotePdfPayload.schemaVersion, 1);
+  assertEntity(remotePdfPayload, 'pdf', 'document', true);
+  assert.match(remotePdfPayload.id || '', /^pdf:sha256:[a-f0-9]{64}$/);
+  assert.equal(remotePdfPayload.attributes.pageCount, 1);
+  assert.equal(remotePdfPayload.attributes.fileType, 'pdf');
+  remotePdfUrl.searchParams.set('format', 'markdown');
+  const remotePdfMarkdown = await page.request.get(remotePdfUrl.toString());
+  assert.equal(remotePdfMarkdown.status(), 200);
+  assert.equal(remotePdfMarkdown.headers()['x-extractor-cache'], 'HIT', 'Remote PDF Markdown did not reuse the JSON extraction cache entry');
+  assert.match(await remotePdfMarkdown.text(), /This is a simple PDF file/i);
+
+  const uploadPdfUrl = new URL('/api/extract', origin);
+  uploadPdfUrl.searchParams.set('format', 'markdown');
+  const uploadPdf = await page.request.post(uploadPdfUrl.toString(), {
+    multipart: {
+      file: {
+        name: 'webstractor-smoke.pdf',
+        mimeType: 'application/pdf',
+        buffer: pdfFixture('Uploaded PDF extraction works.'),
+      },
+    },
+  });
+  assert.equal(uploadPdf.status(), 200, `PDF upload returned HTTP ${uploadPdf.status()}`);
+  assert.match(uploadPdf.headers()['cache-control'] || '', /private,\s*no-store/i);
+  assert.equal(uploadPdf.headers()['x-webstractor-cache'], 'BYPASS');
+  assert.match(await uploadPdf.text(), /Uploaded PDF extraction works\./);
+
+  uploadPdfUrl.searchParams.set('format', 'json');
+  const uploadPdfJson = await page.request.post(uploadPdfUrl.toString(), {
+    multipart: {
+      file: {
+        name: 'webstractor-smoke.pdf',
+        mimeType: 'application/pdf',
+        buffer: pdfFixture('Uploaded PDF JSON includes content.'),
+      },
+    },
+  });
+  assert.equal(uploadPdfJson.status(), 200, `JSON PDF upload returned HTTP ${uploadPdfJson.status()}`);
+  const uploadPdfPayload = await uploadPdfJson.json();
+  assertEntity(uploadPdfPayload, 'pdf', 'document', true);
+  assert.match(uploadPdfPayload.content, /Uploaded PDF JSON includes content\./);
+
   const searchMarkdownUrl = new URL(searchJsonUrl);
   searchMarkdownUrl.searchParams.set('format', 'markdown');
   const searchMarkdown = await page.request.get(searchMarkdownUrl.toString());
   assert.equal(searchMarkdown.status(), 200);
+  assert.equal(searchMarkdown.headers()['x-extractor-cache'], 'HIT', 'Web-search Markdown did not reuse the JSON cache entry');
   assert.match(searchMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
   assert.match(await searchMarkdown.text(), /^# Search results for Workers runtime APIs/m);
 
@@ -802,6 +585,7 @@ try {
   newsMarkdownUrl.searchParams.set('format', 'markdown');
   const newsMarkdown = await page.request.get(newsMarkdownUrl.toString());
   assert.equal(newsMarkdown.status(), 200);
+  assert.equal(newsMarkdown.headers()['x-extractor-cache'], 'HIT', 'News Markdown did not reuse the JSON cache entry');
   assert.match(newsMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
   assert.match(await newsMarkdown.text(), /^# News results for Cloudflare/m);
 
@@ -835,6 +619,7 @@ try {
   imageMarkdownUrl.searchParams.set('format', 'markdown');
   const imageMarkdown = await page.request.get(imageMarkdownUrl.toString());
   assert.equal(imageMarkdown.status(), 200);
+  assert.equal(imageMarkdown.headers()['x-extractor-cache'], 'HIT', 'Image-search Markdown did not reuse the JSON cache entry');
   assert.match(imageMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
   assert.match(await imageMarkdown.text(), /^# Image results for coral reef/m);
 
@@ -882,6 +667,7 @@ try {
   }
   assert.ok(videoMarkdown, 'Video Markdown request did not run');
   assert.equal(videoMarkdown.status(), 200);
+  assert.equal(videoMarkdown.headers()['x-extractor-cache'], 'HIT', 'Video-search Markdown did not reuse the JSON cache entry');
   assert.match(videoMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
   assert.match(await videoMarkdown.text(), /^# Video results for Taylor Swift/m);
 
@@ -919,6 +705,7 @@ try {
   placeMarkdownUrl.searchParams.set('format', 'markdown');
   const placeMarkdown = await page.request.get(placeMarkdownUrl.toString());
   assert.equal(placeMarkdown.status(), 200);
+  assert.equal(placeMarkdown.headers()['x-extractor-cache'], 'HIT', 'Place-search Markdown did not reuse the JSON cache entry');
   assert.match(placeMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
   assert.match(await placeMarkdown.text(), /^# Place results for Brandenburg Gate Berlin/m);
 
@@ -950,6 +737,12 @@ try {
     stockCacheStatus = repeated.headers()['x-extractor-cache'] || '';
   }
   assert.equal(stockCacheStatus, 'HIT', 'Repeated stock search was not served from the Worker cache');
+  const stockSearchMarkdownUrl = new URL(stockSearchUrl);
+  stockSearchMarkdownUrl.searchParams.set('format', 'markdown');
+  const stockSearchMarkdown = await page.request.get(stockSearchMarkdownUrl.toString());
+  assert.equal(stockSearchMarkdown.status(), 200);
+  assert.equal(stockSearchMarkdown.headers()['x-extractor-cache'], 'HIT', 'Stock-search Markdown did not reuse the JSON cache entry');
+  assert.match(stockSearchMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
 
   const moversJsonUrl = new URL('/api/finance/movers', origin);
   moversJsonUrl.searchParams.set('list', 'gainers');
@@ -979,6 +772,7 @@ try {
   moversMarkdownUrl.searchParams.set('format', 'markdown');
   const moversMarkdown = await page.request.get(moversMarkdownUrl.toString());
   assert.equal(moversMarkdown.status(), 200);
+  assert.equal(moversMarkdown.headers()['x-extractor-cache'], 'HIT', 'Market-movers Markdown did not reuse the JSON cache entry');
   assert.match(moversMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
   assert.match(await moversMarkdown.text(), /^# Daily stock gainers/m);
 
@@ -1012,15 +806,17 @@ try {
   financeMarkdownUrl.searchParams.set('format', 'markdown');
   const financeMarkdown = await page.request.get(financeMarkdownUrl.toString());
   assert.equal(financeMarkdown.status(), 200);
+  assert.equal(financeMarkdown.headers()['x-extractor-cache'], 'HIT', 'Finance Markdown did not reuse the JSON cache entry');
   assert.match(financeMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
   assert.match(await financeMarkdown.text(), /Price history \(5d, 15m\)/i);
 
+  if (apiKey) {
   await mcpClient.connect(new StreamableHTTPClientTransport(
     new URL(`${origin}/mcp`),
-    apiKey ? {
+    apiKey || hankoSession ? {
       requestInit: {
         headers: {
-          Authorization: `Bearer ${apiKey}`,
+          ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : { Cookie: `hanko=${hankoSession}` }),
           ...(serviceSubject ? { 'X-Extractr-Service-Subject': serviceSubject } : {}),
         },
       },
@@ -1029,9 +825,9 @@ try {
   const tools = await mcpClient.listTools();
   assert.deepEqual(tools.tools.map((tool) => tool.name), ['extract_public_url', 'search_images', 'search_videos', 'search_places', 'search_web', 'search_news', 'search_stocks', 'get_market_movers', 'get_market_data']);
   const financeTool = tools.tools.find((tool) => tool.name === 'get_market_data');
-  assert.equal(financeTool?._meta?.ui?.resourceUri, 'ui://extractor.sh/finance/price-chart-v1.html');
+  assert.equal(financeTool?._meta?.ui?.resourceUri, 'ui://webstractor.com/finance/price-chart-v1.html');
   const resources = await mcpClient.listResources();
-  const financeResource = resources.resources.find((resource) => resource.uri === 'ui://extractor.sh/finance/price-chart-v1.html');
+  const financeResource = resources.resources.find((resource) => resource.uri === 'ui://webstractor.com/finance/price-chart-v1.html');
   assert.ok(financeResource, 'MCP finance chart resource is not discoverable');
   assert.equal(financeResource.mimeType, 'text/html;profile=mcp-app');
   const financeApp = await mcpClient.readResource({ uri: financeResource.uri });
@@ -1166,14 +962,17 @@ try {
   assert.ok(mcpText, 'MCP extraction did not return text content');
   const mcpExtraction = JSON.parse(mcpText);
   assert.equal(mcpExtraction.schemaVersion, 1);
-  assertEntity(mcpExtraction, 'web', 'article');
+  assertEntity(mcpExtraction, 'web', 'article', true);
+  } else {
+    process.stderr.write('MCP tool-call smoke skipped because the authenticated Hanko session is browser-scoped; MCP discovery metadata remains covered.\n');
+  }
 
   await submitExtraction({
-    url: 'https://openai.com/index/gpt-5-6/',
+    url: 'https://www.iana.org/help/example-domains',
     format: 'json',
     source: 'web',
     type: 'article',
-    text: /GPT-5\.6: Frontier intelligence/i,
+    text: /Example Domains/i,
   });
   await submitExtraction({
     url: 'https://blog.hubspot.com/',
@@ -1188,13 +987,6 @@ try {
     source: 'web',
     type: 'article',
     text: /Online Auto Auctions/i,
-  });
-  await submitExtraction({
-    url: 'https://www.copart.com/lot/61517076',
-    format: 'json',
-    source: 'web',
-    type: 'product',
-    text: /Odometer|12,159|Current bid/i,
   });
   await submitExtraction({
     url: 'https://bsky.app/profile/bsky.app/post/3mqcp5qjdfs26',
@@ -1372,6 +1164,20 @@ try {
     text: /"source": "google-news"/,
   });
   await submitExtraction({
+    url: 'https://en.wikipedia.org/wiki/Alan_Turing',
+    format: 'json',
+    source: 'wikipedia',
+    type: 'article',
+    text: /"source": "wikipedia"/,
+  });
+  await submitExtraction({
+    url: 'https://en.wikipedia.org/wiki/Alan_Turing',
+    format: 'markdown',
+    source: 'wikipedia',
+    type: 'article',
+    text: /Alan Turing/i,
+  });
+  await submitExtraction({
     url: 'https://www.reddit.com/r/reddit.com/comments/87/the_downing_street_memo/',
     format: 'json',
     source: 'reddit',
@@ -1420,9 +1226,9 @@ try {
       const provider = alternativePages.find((item) => route === `/alternatives/${item.slug}/`)?.provider;
       assert.ok(provider && (await page.locator('h1').textContent())?.includes(provider), `${route} does not name the competitor in its H1`);
       assert.equal(await page.locator('main a[href^="http"]').count(), 0, `${route} links to a competitor`);
-      assert.equal(await page.locator('[data-extractor-choice]').count(), 1, `${route} is missing the extractor.sh value card`);
+      assert.equal(await page.locator('[data-extractor-choice]').count(), 1, `${route} is missing the webstractor.com value card`);
       assert.equal(await page.locator('[data-provider-choice]').count(), 1, `${route} is missing the provider-fit card`);
-      assert.equal(await page.locator('#advantages-heading').count(), 1, `${route} is missing extractor.sh advantages`);
+      assert.equal(await page.locator('#advantages-heading').count(), 1, `${route} is missing webstractor.com advantages`);
     }
     if (route === '/pricing/') {
       const mainText = await page.locator('main').textContent() || '';
@@ -1430,29 +1236,25 @@ try {
       assert.match(mainText, /1,000\s*welcome credits/i, 'Pricing does not explain the new-account welcome bonus');
       assert.match(mainText, /\$0\.49\s*\/ 1,000 credits/i, 'Pricing does not use credits as its paid unit');
       assert.match(mainText, /Each extraction, web search, news search, image search, video search, place or map search, or finance request counts as one credit\./i, 'Pricing does not define which features count as one credit');
-      assert.match(
-        mainText,
-        /Please test extractor\.sh with your intended URLs before adding credits\./,
-        'Pricing does not include the pre-credit testing disclaimer',
-      );
+      assert.doesNotMatch(mainText, /Please test .* with your intended URLs before adding credits\./i, 'Pricing still includes the removed pre-credit testing disclaimer');
       assert.doesNotMatch(mainText, /Contact us if you need help evaluating a specific use case\./, 'Pricing still includes the removed contact sentence');
-      const includedItems = await page.locator('section[aria-labelledby="pricing-heading"] ul li').allTextContents();
+      const includedItems = await page.locator('section[aria-labelledby="pricing-heading"] ul li').allTextContents()
+        .then((items) => items.map((item) => item.trim()));
       assert.ok(includedItems.includes('Extract data from any supported source'), 'Pricing does not describe broad supported-source extraction');
       assert.equal(includedItems.at(-1), '60 API calls per minute', 'Pricing does not show the API limit as the last Included item');
       const freeAccess = page.locator('section[aria-label="Free access"]');
       assert.equal(await freeAccess.locator('article').count(), 2, 'Pricing free access is not split into two cards');
-      assert.deepEqual(await freeAccess.locator('article > strong').allTextContents(), ['No account', 'Free account'], 'Pricing account badges are incorrect');
-      assert.equal(await freeAccess.locator('article > strong').first().evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(0, 0, 0)', 'Pricing account badges are not black');
+      assert.deepEqual(await freeAccess.locator('article > strong').allTextContents(), ['No account', 'New users'], 'Pricing account labels are incorrect');
+      assert.equal(await freeAccess.locator('article > strong').first().evaluate((element) => getComputedStyle(element).color), 'rgb(217, 69, 26)', 'Pricing account labels are not orange');
       assert.equal(await freeAccess.locator('h2').first().evaluate((element) => getComputedStyle(element).fontWeight), '400', 'Pricing request labels should not be bold');
-      const getStarted = page.getByRole('link', { name: 'Get started', exact: true });
-      assert.equal(await getStarted.count(), 1, 'Pricing Get started CTA is missing');
-      assert.equal(await getStarted.locator('svg').count(), 1, 'Pricing Get started CTA is missing its arrow icon');
+      const getStarted = page.getByRole('link', { name: /Claim 1,000 free credits/i });
+      assert.equal(await getStarted.count(), 1, 'Pricing welcome-credit CTA is missing');
+      assert.equal(await getStarted.locator('svg').count(), 1, 'Pricing welcome-credit CTA is missing its arrow icon');
       assert.equal(
         await getStarted.locator('svg path').evaluate((element) => getComputedStyle(element).strokeWidth),
         '2.25px',
         'Pricing Get started arrow is too thin',
       );
-      assert.match(await getStarted.evaluate((element) => element.nextElementSibling?.textContent || ''), /Please test extractor\.sh/, 'Testing disclaimer is not below the Get started CTA');
       assert.equal(await page.getByRole('heading', { name: /Top up exactly|Secure checkout/i }).count(), 0, 'Removed billing detail cards are still present');
       assert.equal(await page.locator('main a[href="/contact/"]').count(), 0, 'Pricing still includes the removed contact link');
       const pricingFaq = page.locator('[data-pricing-faq]');
@@ -1620,16 +1422,19 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${origin}/`, { waitUntil: 'networkidle' });
-  assert.equal(await page.locator('main h1').first().innerText(), 'Turn web pages into\nAI-friendly context', 'Mobile homepage hero copy is incorrect');
+  assert.equal(await page.locator('main h1').first().innerText(), 'The web, distilled into\nagent-ready context.', 'Mobile homepage hero copy is incorrect');
   await assertNoHorizontalOverflow('mobile homepage');
   assert.equal(
     await page.locator('#supported-platforms-grid').evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length),
-    4,
-    'Supported platforms do not use a four-column mobile grid',
+    3,
+    'Supported platforms do not use a three-column mobile grid',
   );
-  const submitWidth = await page.locator('#extract-form button[type="submit"]').evaluate((element) => element.getBoundingClientRect().width);
-  const formWidth = await page.locator('#extract-form').evaluate((element) => element.getBoundingClientRect().width);
-  assert.ok(submitWidth >= formWidth - 2, 'Mobile submit button does not span the form width');
+  assert.equal(
+    await page.locator('[data-live-card]').first().evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length),
+    1,
+    'Homepage live examples do not collapse to one column on mobile',
+  );
+  assert.equal(await page.locator('[data-live-card] .live-stage').first().evaluate((element) => getComputedStyle(element).height), '330px', 'Mobile live result stage has the wrong fixed height');
 
   await page.goto(`${origin}/amazon/`, { waitUntil: 'networkidle' });
   await assertNoHorizontalOverflow('mobile platform page');

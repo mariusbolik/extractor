@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { Icon } from 'astro-icon/components';
 
 export const prerender = true;
-const title = 'Simple pay-as-you-go pricing — extractor.sh';
+const title = 'Simple pay-as-you-go pricing — Webstractor';
 const description = 'Start with 10 free daily requests or 1,000 welcome credits, then continue with prepaid pay-as-you-go credits.';
 const faq = [
   {
@@ -50,72 +50,158 @@ const faq = [
 ---
 
 <BaseLayout {title} {description} path="/pricing/">
-  <section class="pb-10 text-center">
-    <p class="mb-4 font-mono text-[0.8rem] font-extrabold uppercase tracking-[0.14em]">Simple pricing</p>
-    <h1 class="mx-auto mb-6 max-w-[860px] font-heading text-[clamp(2.4rem,6vw,5rem)] font-normal leading-[1.02] tracking-[-0.045em]">Pay only for what you extract.</h1>
-    <p class="mx-auto max-w-[650px] text-[clamp(1.05rem,2vw,1.25rem)] leading-[1.6]">Prepaid credits are the hard usage cap. Add funds when you need them, with optional capped automatic funding for production integrations.</p>
+  <section class="pb-12 text-center">
+    <div class="pricing-title-lockup">
+      <p class="pricing-kicker">No subscription.</p>
+      <h1>Pay only for what you extract.</h1>
+    </div>
+    <p class="mx-auto max-w-[650px] text-[clamp(1rem,2vw,1.1rem)] leading-[1.65] text-[var(--ink-muted)]">Prepaid credits are the hard usage cap. Add funds when you need them, with optional capped automatic funding for production integrations.</p>
   </section>
 
-  <section class="mx-auto mt-8 flex max-w-[920px] flex-col border-2 border-black bg-white p-[clamp(26px,5vw,52px)] shadow-[10px_10px_0_#000] max-[660px]:shadow-[6px_6px_0_#000]" aria-labelledby="pricing-heading">
+  <section class="pricing-card mx-auto mt-8 flex max-w-[920px] flex-col rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-[clamp(28px,5vw,52px)] shadow-[var(--shadow-md)]" aria-labelledby="pricing-heading">
     <div class="grid items-stretch gap-8 md:grid-cols-2 md:gap-10">
       <div class="flex min-w-0 flex-col justify-between">
         <div>
-          <p class="mb-5 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Pay as you go</p>
+          <p class="mb-5 font-mono text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">Pay as you go</p>
           <p class="mt-8 font-heading text-[clamp(3.4rem,8vw,5.8rem)] font-normal leading-none tracking-[-0.05em]">$0.49</p>
           <h2 class="mt-4 font-heading text-[clamp(1.15rem,2vw,1.5rem)] font-normal leading-tight" id="pricing-heading">/ 1,000 credits</h2>
-          <p class="mt-3 max-w-[430px] text-sm leading-relaxed text-black/70">Each extraction, web search, news search, image search, video search, place or map search, or finance request counts as one credit.</p>
+          <p class="mt-3 max-w-[430px] text-[0.75rem] leading-[1.6] text-[var(--ink-muted)]">Each extraction, web search, news search, image search, video search, place or map search, or finance request counts as one credit.</p>
         </div>
       </div>
-      <div class="border-t-2 border-black pt-7 md:border-t-0 md:border-l-2 md:pt-0 md:pl-10">
-        <p class="mb-5 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Included</p>
-        <ul class="list-[square] space-y-4 pl-5 leading-relaxed">
-          <li>Markdown or normalized JSON</li>
-          <li>Extract data from any supported source</li>
-          <li>Cache hits are not billed</li>
-          <li>Credits never expire</li>
-          <li>60 API calls per minute</li>
+      <div class="border-t border-[var(--line)] pt-7 md:border-t-0 md:border-l md:pt-0 md:pl-10">
+        <p class="mb-5 font-mono text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">Included</p>
+        <ul class="space-y-4 leading-relaxed">
+          <li class="flex items-start gap-3"><Icon class="mt-1 size-4 shrink-0 text-[var(--accent)] [&_path]:[stroke-width:2.5]" name="heroicons:check" aria-hidden="true" /> <span>Markdown or normalized JSON</span></li>
+          <li class="flex items-start gap-3"><Icon class="mt-1 size-4 shrink-0 text-[var(--accent)] [&_path]:[stroke-width:2.5]" name="heroicons:check" aria-hidden="true" /> <span>Extract data from any supported source</span></li>
+          <li class="flex items-start gap-3"><Icon class="mt-1 size-4 shrink-0 text-[var(--accent)] [&_path]:[stroke-width:2.5]" name="heroicons:check" aria-hidden="true" /> <span>Cache hits are not billed</span></li>
+          <li class="flex items-start gap-3"><Icon class="mt-1 size-4 shrink-0 text-[var(--accent)] [&_path]:[stroke-width:2.5]" name="heroicons:check" aria-hidden="true" /> <span>Credits never expire</span></li>
+          <li class="flex items-start gap-3"><Icon class="mt-1 size-4 shrink-0 text-[var(--accent)] [&_path]:[stroke-width:2.5]" name="heroicons:check" aria-hidden="true" /> <span>60 API calls per minute</span></li>
         </ul>
       </div>
     </div>
-    <a class="mt-10 inline-flex min-h-[52px] w-full items-center justify-center border-[2px_5px_5px_2px] border-black bg-white px-6 py-3 font-extrabold no-underline hover:translate-x-[3px] hover:translate-y-[3px] hover:border-[2px]" href="/dashboard/">
-      Get started
+    <a class="pricing-cta mt-10 inline-flex min-h-[52px] w-full items-center justify-center rounded-full border px-6 py-3 font-semibold no-underline transition-colors duration-200 hover:no-underline" href="/dashboard/">
+      Claim 1,000 free credits
       <Icon class="ml-2 size-5 shrink-0 [&_path]:[stroke-width:2.25]" name="heroicons:arrow-up-right" aria-hidden="true" />
     </a>
-    <p class="mt-5 text-center text-[0.84rem] leading-relaxed text-black/70">Please test extractor.sh with your intended URLs before adding credits.</p>
   </section>
 
   <section class="mx-auto mt-8 grid max-w-[920px] gap-6 md:grid-cols-2" aria-label="Free access">
-    <article class="flex flex-col border-2 border-black bg-white p-[clamp(24px,4vw,34px)] shadow-[6px_6px_0_#000]">
-      <strong class="inline-block self-start bg-black px-3 py-2 font-heading text-[0.95rem] font-normal uppercase tracking-[-0.02em] text-white">No account</strong>
+    <article class="pricing-card flex flex-col rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-[clamp(24px,4vw,34px)] shadow-[var(--shadow-sm)]">
+      <strong class="font-mono text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-[var(--accent)]">No account</strong>
       <div class="mt-7 flex items-baseline gap-3 whitespace-nowrap">
         <p class="font-heading text-[clamp(2rem,5vw,2.75rem)] leading-none">10</p>
         <h2 class="font-mono text-[clamp(0.7rem,1.6vw,0.88rem)] font-normal uppercase tracking-[0.06em]">requests / day</h2>
       </div>
-      <p class="mt-4 text-sm leading-relaxed text-black/70">Available per IP each UTC day. Successful uncached requests count; errors and cache hits do not.</p>
+      <p class="mt-4 text-sm leading-relaxed text-[var(--ink-muted)]">Available per IP each UTC day. Successful uncached requests count; errors and cache hits do not.</p>
     </article>
-    <article class="flex flex-col border-2 border-black bg-white p-[clamp(24px,4vw,34px)] shadow-[6px_6px_0_#000]">
-      <strong class="inline-block self-start bg-black px-3 py-2 font-heading text-[0.95rem] font-normal uppercase tracking-[-0.02em] text-white">Free account</strong>
+    <article class="pricing-card flex flex-col rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-[clamp(24px,4vw,34px)] shadow-[var(--shadow-sm)]">
+      <strong class="font-mono text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-[var(--accent)]">New users</strong>
       <div class="mt-7 flex items-baseline gap-3 whitespace-nowrap">
         <p class="font-heading text-[clamp(2rem,5vw,2.75rem)] leading-none">1,000</p>
         <h2 class="font-mono text-[clamp(0.7rem,1.6vw,0.88rem)] font-normal uppercase tracking-[0.06em]">welcome credits</h2>
       </div>
-      <p class="mt-4 text-sm leading-relaxed text-black/70">New accounts receive this bonus once with no card required. It joins the account balance, works with website tools and API keys, and never expires.</p>
+      <p class="mt-4 text-sm leading-relaxed text-[var(--ink-muted)]">New accounts receive this bonus once with no card required. It joins the account balance, works with website tools and API keys, and never expires.</p>
     </article>
   </section>
 
   <section class="mx-auto mt-16 max-w-[920px]" aria-labelledby="pricing-faq-heading" data-pricing-faq>
-    <p class="mb-3 font-mono text-[0.74rem] font-extrabold uppercase tracking-[0.14em]">Common questions</p>
+    <p class="mb-3 font-mono text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">Common questions</p>
     <h2 class="mb-6 font-heading text-[clamp(1.55rem,3vw,2.25rem)] font-normal leading-[1.05] tracking-[-0.04em]" id="pricing-faq-heading">Pricing FAQ</h2>
-    <div class="border-y-2 border-black">
+    <div class="grid gap-2">
       {faq.map((item) => (
-        <details class="border-b-2 border-black last:border-b-0" name="pricing-faq">
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-extrabold marker:content-none">
+        <details class="rounded-[14px] border border-[var(--line)] bg-[var(--surface)] px-5 shadow-[var(--shadow-sm)]" name="pricing-faq">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-semibold marker:content-none">
             {item.question}
             <Icon class="size-5 shrink-0" name="heroicons:plus" aria-hidden="true" />
           </summary>
-          <p class="max-w-[820px] pb-5 leading-[1.65]">{item.answer}</p>
+          <p class="max-w-[820px] pb-5 leading-[1.65] text-[var(--ink-muted)]">{item.answer}</p>
         </details>
       ))}
     </div>
   </section>
 </BaseLayout>
+
+<style>
+  .pricing-title-lockup {
+    margin-bottom: 1.5rem;
+  }
+
+  .pricing-kicker {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 1.5vw, 16px);
+    margin: 0 0 8px;
+    color: var(--accent);
+    font-family: var(--font-heading);
+    font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+    font-style: italic;
+    line-height: 1;
+  }
+
+  .pricing-kicker::before,
+  .pricing-kicker::after {
+    width: clamp(28px, 4vw, 52px);
+    height: 1px;
+    background: currentColor;
+    content: '';
+    opacity: .38;
+  }
+
+  .pricing-title-lockup h1 {
+    max-width: 900px;
+    margin: 0 auto;
+    font-family: var(--font-heading);
+    font-size: clamp(3rem, 7vw, 5rem);
+    font-weight: 400;
+    line-height: .98;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+  }
+
+  .pricing-card {
+    box-shadow: var(--shadow-sm);
+    transition: transform 220ms var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .pricing-card:hover {
+      box-shadow: var(--shadow-sm);
+      transform: translateY(-3px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pricing-card {
+      transition: none;
+    }
+
+    .pricing-card:hover {
+      transform: none;
+    }
+  }
+
+  .pricing-cta {
+    border-color: #17140f;
+    background: #17140f;
+    color: #f6f3ee;
+  }
+
+  .pricing-cta:hover {
+    border-color: #2c271f;
+    background: #2c271f;
+    color: #fff;
+  }
+
+  :global(html[data-theme='dark']) .pricing-cta {
+    border-color: #f6f3ee;
+    background: #f6f3ee;
+    color: #17140f;
+  }
+
+  :global(html[data-theme='dark']) .pricing-cta:hover {
+    border-color: #fff;
+    background: #fff;
+    color: #17140f;
+  }
+</style>

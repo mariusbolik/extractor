@@ -12,11 +12,11 @@ describe('legal page access gate', () => {
     const secret = 'fixture-secret';
     const setCookie = await createLegalAccessCookie(secret);
     const cookie = setCookie.split(';', 1)[0];
-    expect(await hasLegalAccess(new Request('https://extractor.sh/privacy/', {
+    expect(await hasLegalAccess(new Request('https://webstractor.com/privacy/', {
       headers: { Cookie: cookie },
     }), secret)).toBe(true);
     const tamperedCookie = `${cookie.slice(0, -1)}${cookie.endsWith('x') ? 'y' : 'x'}`;
-    expect(await hasLegalAccess(new Request('https://extractor.sh/privacy/', {
+    expect(await hasLegalAccess(new Request('https://webstractor.com/privacy/', {
       headers: { Cookie: tamperedCookie },
     }), secret)).toBe(false);
   });
@@ -30,9 +30,9 @@ describe('legal page access gate', () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       success: true,
       action: 'legal_access',
-      hostname: 'extractor.sh',
+      hostname: 'webstractor.com',
     }), { status: 200 }));
-    expect(await verifyLegalTurnstile('token', '203.0.113.7', 'secret', 'extractor.sh', fetchImpl)).toBe(true);
+    expect(await verifyLegalTurnstile('token', '203.0.113.7', 'secret', 'webstractor.com', fetchImpl)).toBe(true);
     expect(await verifyLegalTurnstile('token', null, 'secret', 'other.example', fetchImpl)).toBe(false);
     const requestBody = fetchImpl.mock.calls[0]?.[1]?.body as URLSearchParams;
     expect(requestBody.get('secret')).toBe('secret');
