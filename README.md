@@ -31,23 +31,23 @@ bun install
 bun run dev
 ```
 
-The API is available at:
+The canonical production API is available at `https://api.webstractor.com/v1`. Native Astro development keeps the implementation routes under `/api/*`; the deployed Worker maps the versioned custom domain onto those routes before cache lookup.
 
 ```text
-GET /api/extract?url=https%3A%2F%2Fexample.com&format=json
-GET /api/extract?url=https%3A%2F%2Fexample.com&format=markdown
-GET /api/search?q=Cloudflare%20Workers&limit=10&format=json
-GET /api/search?q=climate%20report&filetype=pdf&limit=10&format=json
-POST /api/extract?format=markdown (multipart field: file=@report.pdf)
-GET /api/news?q=AI%20infrastructure&limit=10&format=json
-GET /api/images?q=coral%20reef&limit=10&format=json
-GET /api/videos?q=Cloudflare%20Workers%20tutorial&limit=10&format=json
-GET /api/places?q=Brandenburg%20Gate%20Berlin&limit=5&format=json
-GET /api/places?q=coffee%20Berlin&lat=52.52&lon=13.405&limit=5&format=json
-GET /api/finance/search?q=Apple&limit=10&format=json
-GET /api/finance/search?q=Bitcoin&instrument=crypto&limit=10&format=json
-GET /api/finance/movers?list=gainers&limit=10&format=json
-GET /api/finance?symbol=AAPL&quote=EUR&timeframe=1mo&format=json
+GET https://api.webstractor.com/v1/extract?url=https%3A%2F%2Fexample.com&format=json
+GET https://api.webstractor.com/v1/extract?url=https%3A%2F%2Fexample.com&format=markdown
+GET https://api.webstractor.com/v1/search?q=Cloudflare%20Workers&limit=10&format=json
+GET https://api.webstractor.com/v1/search?q=climate%20report&filetype=pdf&limit=10&format=json
+POST https://api.webstractor.com/v1/extract?format=markdown (multipart field: file=@report.pdf)
+GET https://api.webstractor.com/v1/news?q=AI%20infrastructure&limit=10&format=json
+GET https://api.webstractor.com/v1/images?q=coral%20reef&limit=10&format=json
+GET https://api.webstractor.com/v1/videos?q=Cloudflare%20Workers%20tutorial&limit=10&format=json
+GET https://api.webstractor.com/v1/places?q=Brandenburg%20Gate%20Berlin&limit=5&format=json
+GET https://api.webstractor.com/v1/places?q=coffee%20Berlin&lat=52.52&lon=13.405&limit=5&format=json
+GET https://api.webstractor.com/v1/finance/search?q=Apple&limit=10&format=json
+GET https://api.webstractor.com/v1/finance/search?q=Bitcoin&instrument=crypto&limit=10&format=json
+GET https://api.webstractor.com/v1/finance/movers?list=gainers&limit=10&format=json
+GET https://api.webstractor.com/v1/finance?symbol=AAPL&quote=EUR&timeframe=1mo&format=json
 ```
 
 MCP clients can connect to the hosted Streamable HTTP endpoint at `/mcp` and call the read-only `search_web`, `search_news`, `search_images`, `search_videos`, `search_places`, `search_stocks`, `get_market_movers`, `get_market_data`, and `extract_public_url` tools. Web search can be restricted to one hostname, video search can select a named creator’s newest upload, and market movers returns daily gainers, losers, or most-active stocks. `get_market_data` accepts an optional quote currency, returns schema-v1 structured content, and bundles an inline line chart for MCP Apps-capable chats, with ordinary text/JSON fallback everywhere else. See `/docs/mcp/` for configuration.

@@ -16,7 +16,7 @@ MCP clients can connect directly to the hosted Streamable HTTP endpoint at `http
 Call the GET endpoint with an absolute public page or PDF URL:
 
 ```sh
-curl --get 'https://webstractor.com/api/extract' \
+curl --get 'https://api.webstractor.com/v1/extract' \
   --data-urlencode 'url=https://example.com/article' \
   --data-urlencode 'focus=pricing' \
   --data-urlencode 'format=markdown'
@@ -29,7 +29,7 @@ Always submit the ordinary public page URL a person would open in a browser. Do 
 For a local PDF, send a file of up to 5 MB and 100 pages as multipart data. The upload is parsed in memory, never stored, and never cached. Markdown returns its extracted text directly; JSON includes the same text in `content` alongside metadata. Image-only PDFs require OCR and are not supported.
 
 ```sh
-curl 'https://webstractor.com/api/extract?format=markdown' \
+curl 'https://api.webstractor.com/v1/extract?format=markdown' \
   --form 'file=@report.pdf;type=application/pdf'
 ```
 

@@ -11,7 +11,7 @@ const description = 'Find relevant or newest public videos and receive playable 
   <h1>Find public videos.</h1>
   <p>Use one provider-neutral GET endpoint to discover public video pages. Results can be ordered by relevance or newest first and are returned as readable Markdown or schema-v1 JSON.</p>
 
-  <pre><code>curl --get 'https://webstractor.com/api/videos' \
+  <pre><code>curl --get 'https://api.webstractor.com/v1/videos' \
   --data-urlencode 'q=Cloudflare Workers tutorial' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'platform=youtube' \

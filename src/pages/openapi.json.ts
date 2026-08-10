@@ -25,17 +25,17 @@ export const GET: APIRoute = () => {
     openapi: '3.1.0',
     info: {
       title: 'Webstractor API',
-      version: '1.6.0',
+      version: '1.7.0',
       description: 'Search the public web, including PDF sources, or extract supported webpages and PDF documents from remote URLs or bounded uploads into clean Markdown or normalized JSON. Remote GET operations cache one canonical result, so JSON and Markdown reuse source work across HTTP and MCP.',
       license: { name: 'Proprietary' },
     },
-    servers: [{ url: 'https://webstractor.com' }],
+    servers: [{ url: 'https://api.webstractor.com/v1' }],
     externalDocs: {
       description: 'Agent-readable documentation',
       url: 'https://webstractor.com/llms-full.txt',
     },
     paths: {
-      '/api/extract': {
+      '/extract': {
         get: {
           operationId: 'extractUrl',
           summary: 'Extract a public URL',
@@ -145,7 +145,7 @@ export const GET: APIRoute = () => {
           },
         },
       },
-      '/api/search': {
+      '/search': {
         get: {
           operationId: 'searchWeb',
           summary: 'Search the public web',
@@ -205,7 +205,7 @@ export const GET: APIRoute = () => {
           },
         },
       },
-      '/api/news': {
+      '/news': {
         get: {
           operationId: 'searchNews',
           summary: 'Search current public news',
@@ -265,7 +265,7 @@ export const GET: APIRoute = () => {
           },
         },
       },
-      '/api/images': {
+      '/images': {
         get: {
           operationId: 'searchImages',
           summary: 'Search openly licensed public images',
@@ -319,7 +319,7 @@ export const GET: APIRoute = () => {
           },
         },
       },
-      '/api/videos': {
+      '/videos': {
         get: {
           operationId: 'searchVideos',
           summary: 'Search public videos',
@@ -376,7 +376,7 @@ export const GET: APIRoute = () => {
           },
         },
       },
-      '/api/places': {
+      '/places': {
         get: {
           operationId: 'searchPlaces',
           summary: 'Resolve named places and addresses',
@@ -433,7 +433,7 @@ export const GET: APIRoute = () => {
           },
         },
       },
-      '/api/finance': {
+      '/finance': {
         get: {
           operationId: 'getMarketData',
           summary: 'Get a market snapshot and price history',
@@ -465,7 +465,7 @@ export const GET: APIRoute = () => {
           },
         },
       },
-      '/api/finance/search': {
+      '/finance/search': {
         get: {
           operationId: 'searchFinanceInstruments',
           summary: 'Search public equity or crypto symbols',
@@ -496,7 +496,7 @@ export const GET: APIRoute = () => {
           },
         },
       },
-      '/api/finance/movers': {
+      '/finance/movers': {
         get: {
           operationId: 'getMarketMovers',
           summary: 'Get daily equity gainers, losers, or most-active stocks',

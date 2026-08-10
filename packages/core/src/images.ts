@@ -333,7 +333,7 @@ export async function searchImages(
   const usage = normalizeChoice(dependencies.usage, IMAGE_USAGES, 'all', 'Usage');
   const orientation = normalizeChoice(dependencies.orientation, IMAGE_ORIENTATIONS, 'any', 'Orientation');
   const resultUrl = publicHttpUrl(dependencies.resultUrl)
-    ?? `https://webstractor.com/api/images?q=${encodeURIComponent(query)}`;
+    ?? `https://api.webstractor.com/v1/images?q=${encodeURIComponent(query)}`;
   const id = await stableSearchId('image-search', {
     query: query.toLocaleLowerCase('en-US'), limit, usage, orientation,
   });

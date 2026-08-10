@@ -9,10 +9,10 @@ const description = 'Resolve addresses, businesses, landmarks, and local categor
 <DocsLayout {title} {description} path="/docs/places/">
   <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Places</p>
   <h1>Local results an AI can use.</h1>
-  <p class="text-[1.08rem]">Resolve addresses, businesses, landmarks, and local-category queries with <code>/api/places</code>. Results include normalized coordinates, address fields, categories, and canonical map links when available.</p>
+  <p class="text-[1.08rem]">Resolve addresses, businesses, landmarks, and local-category queries with <code>/v1/places</code>. Results include normalized coordinates, address fields, categories, and canonical map links when available.</p>
 
   <h2>Request</h2>
-  <pre><code>curl --get 'https://webstractor.com/api/places' \
+  <pre><code>curl --get 'https://api.webstractor.com/v1/places' \
   --data-urlencode 'q=Brandenburg Gate Berlin' \
   --data-urlencode 'limit=5' \
   --data-urlencode 'format=json'</code></pre>
@@ -70,5 +70,5 @@ const description = 'Resolve addresses, businesses, landmarks, and local categor
   </ul>
 
   <h2>Compatibility</h2>
-  <p><code>/api/maps</code> remains available as a deprecated alias for existing integrations. It returns the canonical <code>/api/places</code> response and shares the same cache entry. New integrations should use <code>/api/places</code>.</p>
+  <p><code>/v1/maps</code> remains available as a deprecated alias for existing integrations. It returns the canonical <code>/v1/places</code> response and shares the same cache entry. New integrations should use <code>/v1/places</code>.</p>
 </DocsLayout>

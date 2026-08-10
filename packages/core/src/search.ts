@@ -526,7 +526,7 @@ export async function searchWeb(
   // resultUrl represents webstractor.com's public request, never the private
   // upstream endpoint. This prevents implementation details leaking in JSON.
   const resultUrl = publicResultUrl(dependencies.resultUrl)
-    ?? `https://webstractor.com/api/search?q=${encodeURIComponent(query)}`;
+    ?? `https://api.webstractor.com/v1/search?q=${encodeURIComponent(query)}`;
   const title = `Search results for ${query}`;
   const id = await stableSearchId('web-search', {
     query: query.toLocaleLowerCase('en-US'),

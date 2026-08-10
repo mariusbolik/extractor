@@ -468,7 +468,7 @@ export async function searchVideos(
   }
 
   const resultUrl = publicUrl(dependencies.resultUrl)
-    ?? `https://webstractor.com/api/videos?q=${encodeURIComponent(query)}`;
+    ?? `https://api.webstractor.com/v1/videos?q=${encodeURIComponent(query)}`;
   const id = await stableSearchId('video-search', {
     query: query.toLocaleLowerCase('en-US'),
     limit,

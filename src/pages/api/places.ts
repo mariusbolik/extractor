@@ -133,7 +133,7 @@ export const GET: APIRoute = async ({ request, url }) => {
 };
 
 export const ALL: APIRoute = () => {
-  const endpointPath = '/api/places';
+  const endpointPath = 'https://api.webstractor.com/v1/places';
   return new Response(
     JSON.stringify({ error: { code: 'method_not_allowed', message: `Use GET ${endpointPath}.` } }),
     { status: 405, headers: { Allow: 'GET', 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' } },

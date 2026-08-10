@@ -14,10 +14,10 @@ const exampleUrl = page.capabilities.find((capability) => capability.exampleUrl)
 const related = page.related.map((slug) => platformPages[slug]).filter(Boolean);
 const faq = platformFaq(page);
 const financePage = page.slug === 'yahoo-finance';
-const curlExample = financePage ? `curl --get 'https://webstractor.com/api/finance' \\
+const curlExample = financePage ? `curl --get 'https://api.webstractor.com/v1/finance' \\
   --data-urlencode 'symbol=AAPL' \\
   --data-urlencode 'timeframe=1mo' \\
-  --data-urlencode 'format=json'` : `curl --get 'https://webstractor.com/api/extract' \\
+  --data-urlencode 'format=json'` : `curl --get 'https://api.webstractor.com/v1/extract' \\
   --data-urlencode 'url=${exampleUrl}' \\
   --data-urlencode 'format=json'`;
 const nodeExample = financePage ? `const params = new URLSearchParams({
@@ -27,7 +27,7 @@ const nodeExample = financePage ? `const params = new URLSearchParams({
 });
 
 const response = await fetch(
-  \`https://webstractor.com/api/finance?\${params}\`,
+  \`https://api.webstractor.com/v1/finance?\${params}\`,
 );
 const data = await response.json();` : `const params = new URLSearchParams({
   url: '${exampleUrl}',
@@ -35,7 +35,7 @@ const data = await response.json();` : `const params = new URLSearchParams({
 });
 
 const response = await fetch(
-  \`https://webstractor.com/api/extract?\${params}\`,
+  \`https://api.webstractor.com/v1/extract?\${params}\`,
 );
 const data = await response.json();`;
 const pythonExample = financePage ? `from json import load
@@ -48,7 +48,7 @@ params = urlencode({
     "format": "json",
 })
 
-with urlopen(f"https://webstractor.com/api/finance?{params}") as response:
+with urlopen(f"https://api.webstractor.com/v1/finance?{params}") as response:
     data = load(response)` : `from json import load
 from urllib.parse import urlencode
 from urllib.request import urlopen
@@ -58,7 +58,7 @@ params = urlencode({
     "format": "json",
 })
 
-with urlopen(f"https://webstractor.com/api/extract?{params}") as response:
+with urlopen(f"https://api.webstractor.com/v1/extract?{params}") as response:
     data = load(response)`;
 const codeExamples = [
   { id: 'curl', label: 'curl', code: curlExample },

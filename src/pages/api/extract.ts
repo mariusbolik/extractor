@@ -201,7 +201,7 @@ export const OPTIONS: APIRoute = () => new Response(null, {
 });
 
 export const ALL: APIRoute = () => new Response(
-  JSON.stringify({ error: { code: 'method_not_allowed', message: 'Use GET or POST /api/extract.' } }),
+  JSON.stringify({ error: { code: 'method_not_allowed', message: 'Use GET or POST https://api.webstractor.com/v1/extract.' } }),
   {
     status: 405,
     headers: {

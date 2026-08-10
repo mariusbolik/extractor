@@ -12,7 +12,7 @@ MCP clients can connect to `https://webstractor.com/mcp` and call `search_videos
 ## Request
 
 ```sh
-curl --get 'https://webstractor.com/api/videos' \
+curl --get 'https://api.webstractor.com/v1/videos' \
   --data-urlencode 'q=Cloudflare Workers tutorial' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'language=en-US' \

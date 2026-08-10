@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { inflateRawSync } from 'node:zlib';
 
-const DEFAULT_BASE_URL = 'https://webstractor.com';
+const DEFAULT_BASE_URL = 'https://api.webstractor.com';
 const TRANCO_URL = 'https://tranco-list.eu/top-1m.csv.zip';
 const DEFAULT_COUNT = 100;
 const DEFAULT_DELAY_MS = 2_200;
@@ -261,7 +261,7 @@ function validErrorBody(value) {
 }
 
 async function testTarget(target, options) {
-  const requestUrl = new URL('/api/extract', options.baseUrl);
+  const requestUrl = new URL('/v1/extract', options.baseUrl);
   requestUrl.searchParams.set('url', target.url);
   requestUrl.searchParams.set('format', 'json');
   const startedAt = Date.now();
@@ -379,7 +379,7 @@ async function retryBrowserRateLimits(results, options) {
 }
 
 async function requestProbe(targetUrl, format, options) {
-  const requestUrl = new URL('/api/extract', options.baseUrl);
+  const requestUrl = new URL('/v1/extract', options.baseUrl);
   requestUrl.searchParams.set('url', targetUrl);
   requestUrl.searchParams.set('format', format);
   const startedAt = Date.now();

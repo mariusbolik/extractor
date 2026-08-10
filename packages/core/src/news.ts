@@ -68,7 +68,7 @@ function newsMarkdown(query: string, items: ExtractedItem[]): string {
  * Search current public news through the existing Google News adapter.
  *
  * This wrapper turns a plain query into the ordinary public News search URL,
- * then reshapes the adapter output around webstractor.com's stable `/api/news`
+ * then reshapes the adapter output around Webstractor's stable `/v1/news`
  * request. The adapter retains its cost order: RSS first, ordinary HTML second,
  * and an optional host-provided browser only after both cheap requests fail.
  */

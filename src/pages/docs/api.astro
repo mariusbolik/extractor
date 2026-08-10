@@ -8,9 +8,9 @@ const description = 'Reference for webstractor.com URL and PDF extraction, inclu
 
 <DocsLayout {title} {description} path="/docs/api/">
   <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">API reference</p>
-  <h1>GET or POST /api/extract</h1>
+  <h1>GET or POST /v1/extract</h1>
   <p class="text-[1.08rem]">Extract one public URL—including a remote PDF—or upload a PDF as normalized JSON or raw Markdown.</p>
-  <p>To discover URLs from a query first, use <a href="/docs/search/"><code>GET /api/search</code></a>. Dedicated GET endpoints cover <a href="/docs/news/">news</a>, <a href="/docs/images/">images</a>, <a href="/docs/videos/">videos</a>, <a href="/docs/places/">places</a>, and <a href="/docs/finance/">stock search plus market data</a>.</p>
+  <p>To discover URLs from a query first, use <a href="/docs/search/"><code>GET /v1/search</code></a>. Dedicated GET endpoints cover <a href="/docs/news/">news</a>, <a href="/docs/images/">images</a>, <a href="/docs/videos/">videos</a>, <a href="/docs/places/">places</a>, and <a href="/docs/finance/">stock search plus market data</a>.</p>
 
   <h2>Authentication and credits</h2>
   <p>Authentication is optional. Anonymous successful uncached operations use the free allowance of 10 per IP each UTC day. New accounts receive a one-time 1,000-credit welcome bonus. Signed-in requests from the homepage and platform playgrounds automatically use the account balance, while external integrations use the same balance with <code>Authorization: Bearer ext_live_…</code>. Identical cache hits are always free.</p>
@@ -31,10 +31,10 @@ const description = 'Reference for webstractor.com URL and PDF extraction, inclu
 
   <h2>Upload a PDF</h2>
   <p>Send a PDF of up to 5 MB in the <code>file</code> field. Uploaded bytes are parsed in memory, never stored, and never placed in the shared extraction cache. PDFs are limited to 100 pages; image-only scans require OCR and are not supported.</p>
-  <pre><code>curl 'https://webstractor.com/api/extract?format=markdown' \
+  <pre><code>curl 'https://api.webstractor.com/v1/extract?format=markdown' \
   --form 'file=@report.pdf;type=application/pdf'</code></pre>
   <p>A raw PDF body is also accepted:</p>
-  <pre><code>curl 'https://webstractor.com/api/extract?format=markdown&amp;filename=report.pdf' \
+  <pre><code>curl 'https://api.webstractor.com/v1/extract?format=markdown&amp;filename=report.pdf' \
   --header 'Content-Type: application/pdf' \
   --data-binary '@report.pdf'</code></pre>
 

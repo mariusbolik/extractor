@@ -8,7 +8,8 @@
   "workers_dev": false,
   "routes": [
     { "pattern": "webstractor.com", "custom_domain": true },
-    { "pattern": "www.webstractor.com", "custom_domain": true }
+    { "pattern": "www.webstractor.com", "custom_domain": true },
+    { "pattern": "api.webstractor.com", "custom_domain": true }
   ],
   "cache": {
     "enabled": false

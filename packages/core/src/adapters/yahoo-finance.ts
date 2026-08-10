@@ -434,7 +434,7 @@ async function extractMarketData(
   const title = `${name} (${symbol})`;
   const defaultResultUrl = dependencies.source === 'yahoo-finance'
     ? new URL(`/quote/${encodeURIComponent(symbol)}/`, 'https://finance.yahoo.com').toString()
-    : `https://webstractor.com/api/finance?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}&format=json${quoteCurrency ? `&quote=${quoteCurrency}` : ''}`;
+    : `https://api.webstractor.com/v1/finance?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}&format=json${quoteCurrency ? `&quote=${quoteCurrency}` : ''}`;
   let canonicalUrl = defaultResultUrl;
   if (dependencies.resultUrl) {
     try {

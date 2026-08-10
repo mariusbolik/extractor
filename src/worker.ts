@@ -6,6 +6,15 @@ import {
   renderCanonicalResponse,
   type OutputFormat,
 } from './features/extraction';
+import {
+  CANONICAL_PUBLIC_API_PATHS,
+  canonicalApiUrlForInternal,
+  internalApiPathForCanonical,
+  internalRequestForCanonical,
+  isInternalPublicApiPath,
+  isPublicApiHost,
+  PUBLIC_API_ORIGIN,
+} from './features/extraction/public-api-route';
 import { getSiteMarkdown } from './features/discovery/site-markdown';
 import { canonicalPageRedirectUrl } from './features/discovery/canonical-page';
 import { mcpHandler } from './features/mcp/server';
@@ -26,12 +35,12 @@ import { authenticateServiceRequest } from './features/billing/service-auth';
 export { AccountCredits, AnonymousQuota };
 
 const DISCOVERY_LINKS = [
-  '</sitemap.xml>; rel="sitemap"; type="application/xml"',
-  '</llms.txt>; rel="describedby"; type="text/markdown"',
-  '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
-  '</openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json"',
-  '</schemas/extraction-v1.json>; rel="describedby"; type="application/schema+json"',
-  '</.well-known/mcp/server-card.json>; rel="describedby"; type="application/json"',
+  '<https://webstractor.com/sitemap.xml>; rel="sitemap"; type="application/xml"',
+  '<https://webstractor.com/llms.txt>; rel="describedby"; type="text/markdown"',
+  '<https://webstractor.com/.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
+  '<https://webstractor.com/openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json"',
+  '<https://webstractor.com/schemas/extraction-v1.json>; rel="describedby"; type="application/schema+json"',
+  '<https://webstractor.com/.well-known/mcp/server-card.json>; rel="describedby"; type="application/json"',
 ].join(', ');
 
 const NOINDEX_PATHS = new Set(['/legal/', '/privacy/', '/terms/', '/login/', '/dashboard/']);
@@ -52,16 +61,88 @@ function addVary(headers: Headers, value: string): void {
   headers.set('Vary', [...values].join(', '));
 }
 
-function publicApiResponse(response: Response, cacheStatus: 'HIT' | 'MISS' | 'BYPASS'): Response {
+type PublicApiContext = {
+  surface: 'canonical' | 'legacy';
+  canonicalUrl: URL;
+};
+
+function addPublicApiCors(headers: Headers): void {
+  headers.set('Access-Control-Allow-Origin', '*');
+  headers.set('Access-Control-Expose-Headers', [
+    'Content-Location', 'Deprecation', 'Link', 'X-Webstractor-API-Version', 'X-Webstractor-Cache',
+    'X-Webstractor-Credits-Remaining', 'X-Webstractor-Credits-Used', 'X-Webstractor-Free-Remaining',
+  ].join(', '));
+}
+
+function publicApiResponse(
+  response: Response,
+  cacheStatus: 'HIT' | 'MISS' | 'BYPASS',
+  api: PublicApiContext,
+): Response {
   const output = new Response(response.body, response);
   output.headers.delete('X-Webstractor-Cache-TTL');
   output.headers.set('Cache-Control', response.ok && cacheStatus !== 'BYPASS'
     ? 'public, max-age=0, must-revalidate'
     : 'private, no-store');
-  output.headers.set('Link', DISCOVERY_LINKS);
+  const relation = api.surface === 'legacy' ? 'successor-version' : 'canonical';
+  output.headers.set('Link', `${DISCOVERY_LINKS}, <${api.canonicalUrl.toString()}>; rel="${relation}"`);
+  output.headers.set('Content-Location', api.canonicalUrl.toString());
+  output.headers.set('X-Webstractor-API-Version', '1');
   output.headers.set('X-Webstractor-Cache', cacheStatus);
   output.headers.set('X-Extractor-Cache', cacheStatus);
+  if (api.surface === 'legacy') output.headers.set('Deprecation', 'true');
+  addPublicApiCors(output.headers);
   return output;
+}
+
+function apiPreflightResponse(internalPath: string): Response {
+  const headers = new Headers({
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Allow-Methods': internalPath === '/api/extract' ? 'GET, HEAD, POST, OPTIONS' : 'GET, HEAD, OPTIONS',
+    'Access-Control-Max-Age': '86400',
+    'Cache-Control': 'public, max-age=86400',
+    Link: DISCOVERY_LINKS,
+    Vary: 'Access-Control-Request-Headers, Access-Control-Request-Method, Origin',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Webstractor-API-Version': '1',
+  });
+  addPublicApiCors(headers);
+  return new Response(null, { status: 204, headers });
+}
+
+function apiCatalogResponse(request: Request): Response {
+  const body = JSON.stringify({
+    name: 'Webstractor API',
+    version: 'v1',
+    baseUrl: `${PUBLIC_API_ORIGIN}/v1`,
+    documentation: 'https://webstractor.com/docs/',
+    openapi: 'https://webstractor.com/openapi.json',
+    endpoints: CANONICAL_PUBLIC_API_PATHS.map((path) => `${PUBLIC_API_ORIGIN}${path}`),
+  }, null, 2);
+  const headers = new Headers({
+    'Cache-Control': 'public, max-age=3600',
+    'Content-Type': 'application/json; charset=utf-8',
+    Link: DISCOVERY_LINKS,
+    'X-Content-Type-Options': 'nosniff',
+    'X-Webstractor-API-Version': '1',
+  });
+  addPublicApiCors(headers);
+  return new Response(request.method === 'HEAD' ? null : body, { headers });
+}
+
+function apiNotFoundResponse(request: Request): Response {
+  const headers = new Headers({
+    'Cache-Control': 'private, no-store',
+    'Content-Type': 'application/json; charset=utf-8',
+    Link: DISCOVERY_LINKS,
+    'X-Content-Type-Options': 'nosniff',
+    'X-Webstractor-API-Version': '1',
+  });
+  addPublicApiCors(headers);
+  const body = JSON.stringify({
+    error: { code: 'api_route_not_found', message: `Use the versioned API at ${PUBLIC_API_ORIGIN}/v1/.` },
+  });
+  return new Response(request.method === 'HEAD' ? null : body, { status: 404, headers });
 }
 
 function addMeterHeaders(response: Response, kind: Awaited<ReturnType<typeof finishRequestMeter>>['kind'], remaining: number): Response {
@@ -81,18 +162,48 @@ function addMeterHeaders(response: Response, kind: Awaited<ReturnType<typeof fin
 
 export default {
   async fetch(request, env, context) {
-    const url = new URL(request.url);
-    if (url.hostname === 'www.webstractor.com') {
-      url.hostname = 'webstractor.com';
+    const incomingUrl = new URL(request.url);
+    if (incomingUrl.hostname === 'www.webstractor.com') {
+      incomingUrl.hostname = 'webstractor.com';
       return new Response(null, {
         status: 308,
         headers: {
           'Cache-Control': 'public, max-age=86400',
-          Location: url.toString(),
+          Location: incomingUrl.toString(),
           'X-Content-Type-Options': 'nosniff',
         },
       });
     }
+
+    let publicApi: PublicApiContext | null = null;
+    if (isPublicApiHost(incomingUrl)) {
+      if (incomingUrl.pathname === '/') {
+        return new Response(null, {
+          status: 308,
+          headers: {
+            'Access-Control-Allow-Origin': '*',
+            'Cache-Control': 'public, max-age=86400',
+            Location: `${PUBLIC_API_ORIGIN}/v1/`,
+            'X-Content-Type-Options': 'nosniff',
+          },
+        });
+      }
+      if (incomingUrl.pathname === '/v1' || incomingUrl.pathname === '/v1/') {
+        if (request.method === 'GET' || request.method === 'HEAD') return apiCatalogResponse(request);
+        if (request.method === 'OPTIONS') return apiPreflightResponse('/api/extract');
+        return apiNotFoundResponse(request);
+      }
+      const internalPath = internalApiPathForCanonical(incomingUrl.pathname);
+      if (!internalPath) return apiNotFoundResponse(request);
+      if (request.method === 'OPTIONS') return apiPreflightResponse(internalPath);
+      request = internalRequestForCanonical(request, internalPath) as typeof request;
+      publicApi = { surface: 'canonical', canonicalUrl: canonicalApiUrlForInternal(request.url)! };
+    } else if (isInternalPublicApiPath(incomingUrl.pathname)) {
+      const canonicalUrl = canonicalApiUrlForInternal(incomingUrl);
+      if (canonicalUrl) publicApi = { surface: 'legacy', canonicalUrl };
+    }
+
+    const url = new URL(request.url);
     const canonicalPageUrl = canonicalPageRedirectUrl(request);
     if (canonicalPageUrl) {
       return new Response(null, {
@@ -146,6 +257,10 @@ export default {
       && ['/api/extract', '/api/search', '/api/news', '/api/images', '/api/videos', '/api/places', '/api/maps', '/api/finance', '/api/finance/search', '/api/finance/movers'].includes(url.pathname);
     const isPdfUpload = request.method === 'POST' && url.pathname === '/api/extract';
     if (isCacheablePublicGet || isPdfUpload) {
+      const api = publicApi ?? {
+        surface: 'legacy' as const,
+        canonicalUrl: canonicalApiUrlForInternal(url)!,
+      };
       // A service marker makes authentication mandatory even when the result
       // is already cached, preventing a stale/bad deployment secret from
       // appearing healthy because an anonymous caller warmed the same URL.
@@ -153,7 +268,7 @@ export default {
         request,
         getSecret('LLMBASE_SERVICE_TOKEN'),
       );
-      if (serviceAuth.kind === 'invalid') return publicApiResponse(serviceAuth.response, isPdfUpload ? 'BYPASS' : 'MISS');
+      if (serviceAuth.kind === 'invalid') return publicApiResponse(serviceAuth.response, isPdfUpload ? 'BYPASS' : 'MISS', api);
 
       // Route-level rate limiters normally key on the connecting IP. Replace it
       // only for authenticated service traffic so different LLMBase accounts
@@ -179,7 +294,7 @@ export default {
         const cached = await cache.match(cacheKey);
         if (cached) {
           const rendered = await renderCanonicalResponse(cached, url.pathname, outputFormat!);
-          return publicApiResponse(rendered, 'HIT');
+          return publicApiResponse(rendered, 'HIT', api);
         }
       }
 
@@ -201,7 +316,7 @@ export default {
           serviceAuth.kind === 'service' ? serviceAuth.limiterKey : null,
         );
       } catch (error) {
-        if (error instanceof MeteringError) return publicApiResponse(meteringErrorResponse(error), isPdfUpload ? 'BYPASS' : 'MISS');
+        if (error instanceof MeteringError) return publicApiResponse(meteringErrorResponse(error), isPdfUpload ? 'BYPASS' : 'MISS', api);
         throw error;
       }
 
@@ -254,9 +369,9 @@ export default {
         // Complete the write before replying so a subsequent caller asking
         // for the other representation is guaranteed to observe the HIT.
         await cache.put(cacheKey, stored);
-        return addMeterHeaders(publicApiResponse(rendered, 'MISS'), finish.kind, finish.remaining);
+        return addMeterHeaders(publicApiResponse(rendered, 'MISS', api), finish.kind, finish.remaining);
       }
-      return addMeterHeaders(publicApiResponse(response, isPdfUpload ? 'BYPASS' : 'MISS'), finish.kind, finish.remaining);
+      return addMeterHeaders(publicApiResponse(response, isPdfUpload ? 'BYPASS' : 'MISS', api), finish.kind, finish.remaining);
     }
 
     const response = await handle(request, env, context);

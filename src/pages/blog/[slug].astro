@@ -16,7 +16,7 @@ const path = `/blog/${article.slug}/`;
 const headline = article.headline ?? `How to scrape data from ${article.platform} in ${CURRENT_YEAR}`;
 const title = `${headline} — Webstractor`;
 const description = article.description;
-const apiExample = article.apiExample ?? `curl --get 'https://webstractor.com/api/extract' \\
+const apiExample = article.apiExample ?? `curl --get 'https://api.webstractor.com/v1/extract' \\
   --data-urlencode 'url=${article.exampleUrl}' \\
   --data-urlencode 'format=json'`;
 const ctaPath = article.ctaPath ?? `/?example=${encodeURIComponent(article.exampleUrl)}`;

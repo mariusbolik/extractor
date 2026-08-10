@@ -3,49 +3,50 @@ import { isIntegrationArticle } from '../marketing/generated/types';
 import { platformPageList } from '../marketing/platform-pages';
 
 const ORIGIN = 'https://webstractor.com';
+const API_ORIGIN = 'https://api.webstractor.com/v1';
 
 const apiExample = `~~~sh
-curl --get '${ORIGIN}/api/extract' \\
+curl --get '${API_ORIGIN}/extract' \\
   --data-urlencode 'url=https://example.com/article' \\
   --data-urlencode 'format=markdown'
 ~~~`;
 
 const searchExample = `~~~sh
-curl --get '${ORIGIN}/api/search' \\
+curl --get '${API_ORIGIN}/search' \\
   --data-urlencode 'q=Cloudflare Workers documentation' \\
   --data-urlencode 'format=json'
 ~~~`;
 
 const newsExample = `~~~sh
-curl --get '${ORIGIN}/api/news' \\
+curl --get '${API_ORIGIN}/news' \\
   --data-urlencode 'q=AI infrastructure' \\
   --data-urlencode 'limit=10' \\
   --data-urlencode 'format=json'
 ~~~`;
 
 const imageExample = `~~~sh
-curl --get '${ORIGIN}/api/images' \\
+curl --get '${API_ORIGIN}/images' \\
   --data-urlencode 'q=coral reef' \\
   --data-urlencode 'limit=10' \\
   --data-urlencode 'format=json'
 ~~~`;
 
 const videoExample = `~~~sh
-curl --get '${ORIGIN}/api/videos' \\
+curl --get '${API_ORIGIN}/videos' \\
   --data-urlencode 'q=Cloudflare Workers tutorial' \\
   --data-urlencode 'limit=10' \\
   --data-urlencode 'format=json'
 ~~~`;
 
 const placeExample = `~~~sh
-curl --get '${ORIGIN}/api/places' \\
+curl --get '${API_ORIGIN}/places' \\
   --data-urlencode 'q=Brandenburg Gate Berlin' \\
   --data-urlencode 'limit=5' \\
   --data-urlencode 'format=json'
 ~~~`;
 
 const financeExample = `~~~sh
-curl --get '${ORIGIN}/api/finance' \\
+curl --get '${API_ORIGIN}/finance' \\
   --data-urlencode 'symbol=AAPL' \\
   --data-urlencode 'timeframe=3mo' \\
   --data-urlencode 'quote=EUR' \\
@@ -53,7 +54,7 @@ curl --get '${ORIGIN}/api/finance' \\
 ~~~`;
 
 const stockSearchExample = `~~~sh
-curl --get '${ORIGIN}/api/finance/search' \\
+curl --get '${API_ORIGIN}/finance/search' \\
   --data-urlencode 'q=Apple' \\
   --data-urlencode 'limit=10' \\
   --data-urlencode 'format=json'
@@ -66,49 +67,49 @@ const pages: Record<string, string> = {
 
 ## Search the public web
 
-Call \`GET ${ORIGIN}/api/search\` with a required \`q\`, optional \`limit\` from 1 to 10, optional \`filetype=pdf\`, and \`format=markdown\` or \`format=json\`.
+Call \`GET ${API_ORIGIN}/search\` with a required \`q\`, optional \`limit\` from 1 to 10, optional \`filetype=pdf\`, and \`format=markdown\` or \`format=json\`.
 
 ${searchExample}
 
 ## Search current news
 
-Call \`GET ${ORIGIN}/api/news\` with a required \`q\`, optional \`limit\` from 1 to 50, and \`format=markdown\` or \`format=json\`.
+Call \`GET ${API_ORIGIN}/news\` with a required \`q\`, optional \`limit\` from 1 to 50, and \`format=markdown\` or \`format=json\`.
 
 ${newsExample}
 
 ## Search public images
 
-Call \`GET ${ORIGIN}/api/images\` with a required \`q\`, optional \`limit\` from 1 to 20, and \`format=markdown\` or \`format=json\`.
+Call \`GET ${API_ORIGIN}/images\` with a required \`q\`, optional \`limit\` from 1 to 20, and \`format=markdown\` or \`format=json\`.
 
 ${imageExample}
 
 ## Search public videos
 
-Call GET ${ORIGIN}/api/videos with a required q, optional limit from 1 to 20, and format=markdown or format=json.
+Call GET ${API_ORIGIN}/videos with a required q, optional limit from 1 to 20, and format=markdown or format=json.
 
 ${videoExample}
 
 ## Search places
 
-Call \`GET ${ORIGIN}/api/places\` with a required address, business, landmark, or local-category query, optional \`limit\` from 1 to 10, and \`format=markdown\` or \`format=json\`. Paired \`lat\` and \`lon\` coordinates can bias results toward a nearby area.
+Call \`GET ${API_ORIGIN}/places\` with a required address, business, landmark, or local-category query, optional \`limit\` from 1 to 10, and \`format=markdown\` or \`format=json\`. Paired \`lat\` and \`lon\` coordinates can bias results toward a nearby area.
 
 ${placeExample}
 
 ## Get market data
 
-Call \`GET ${ORIGIN}/api/finance\` with a required market \`symbol\`, optional \`timeframe\` from \`1d|5d|1mo|3mo|6mo|1y|5y|max\`, optional three-letter \`quote\` currency, and \`format=markdown|json\`. Omit \`quote\` to preserve the listing currency.
+Call \`GET ${API_ORIGIN}/finance\` with a required market \`symbol\`, optional \`timeframe\` from \`1d|5d|1mo|3mo|6mo|1y|5y|max\`, optional three-letter \`quote\` currency, and \`format=markdown|json\`. Omit \`quote\` to preserve the listing currency.
 
 ${financeExample}
 
 ## Search stocks
 
-Call \`GET ${ORIGIN}/api/finance/search\` with a company name or partial ticker when the exact symbol is unknown.
+Call \`GET ${API_ORIGIN}/finance/search\` with a company name or partial ticker when the exact symbol is unknown.
 
 ${stockSearchExample}
 
 ## Extract a public URL
 
-Call \`GET ${ORIGIN}/api/extract\` with an absolute public \`url\` and \`format=markdown\` or \`format=json\`. No account is required for 10 successful uncached operations per IP each UTC day. New accounts receive a one-time bonus of 1,000 non-expiring credits. Signed-in website tools and an optional Bearer key use the same account balance.
+Call \`GET ${API_ORIGIN}/extract\` with an absolute public \`url\` and \`format=markdown\` or \`format=json\`. No account is required for 10 successful uncached operations per IP each UTC day. New accounts receive a one-time bonus of 1,000 non-expiring credits. Signed-in website tools and an optional Bearer key use the same account balance.
 
 ${apiExample}
 
@@ -186,7 +187,7 @@ The complete key is shown once and stored only as a cryptographic hash. Never co
 
 See [billing and credits](${ORIGIN}/docs/billing/) and the [API reference](${ORIGIN}/docs/api/).
 
-Example endpoint: \`GET ${ORIGIN}/api/extract\`.
+Example endpoint: \`GET ${API_ORIGIN}/extract\`.
 `,
   '/docs/billing/': `# webstractor.com billing and credits
 
@@ -196,21 +197,21 @@ Add prepaid credits in the dashboard through Dodo Payments' hosted checkout. Man
 
 Dodo Payments acts as merchant of record. Credits are granted only after a successful signed payment webhook. Failed charges create no credits or debt. webstractor.com sends billing-address alerts at 80%, 90%, and 100% usage with a direct top-up link. Refunds and disputes reverse the complete original grant and can make a balance negative, blocking paid cache misses until replenished.
 
-Prepaid keys apply to \`GET ${ORIGIN}/api/extract\` and the other public GET APIs.
+Prepaid keys apply to \`GET ${API_ORIGIN}/extract\` and the other public GET APIs.
 `,
   '/docs/quickstart/': `# webstractor.com quickstart
 
-Call \`GET ${ORIGIN}/api/extract\` with a required public \`url\` and optional \`format\` of \`json\` or \`markdown\`.
+Call \`GET ${API_ORIGIN}/extract\` with a required public \`url\` and optional \`format\` of \`json\` or \`markdown\`.
 
 ${apiExample}
 
 Always submit an ordinary public page URL a person could open in a browser.
 
-Remote PDF URLs are supported. Local PDF files up to 5 MB and 100 pages can be sent to \`POST ${ORIGIN}/api/extract?format=markdown\` in the multipart \`file\` field. Uploads are parsed in memory, never stored, and never edge-cached. Image-only PDFs require OCR and are not supported.
+Remote PDF URLs are supported. Local PDF files up to 5 MB and 100 pages can be sent to \`POST ${API_ORIGIN}/extract?format=markdown\` in the multipart \`file\` field. Uploads are parsed in memory, never stored, and never edge-cached. Image-only PDFs require OCR and are not supported.
 `,
   '/docs/search/': `# webstractor.com web search
 
-Call \`GET ${ORIGIN}/api/search\` to discover public pages when no exact URL is known.
+Call \`GET ${API_ORIGIN}/search\` to discover public pages when no exact URL is known.
 
 - \`q\`: required query, up to 200 characters.
 - \`limit\`: optional integer from 1 to 10; default 10.
@@ -222,11 +223,11 @@ Call \`GET ${ORIGIN}/api/search\` to discover public pages when no exact URL is 
 
 ${searchExample}
 
-JSON uses schema version 1 with a \`web-search\` feed containing ordered \`document\` items. Each item has a title, URL, and short snippet. Safe search remains strict. Call \`GET ${ORIGIN}/api/extract\` on selected URLs for full page content.
+JSON uses schema version 1 with a \`web-search\` feed containing ordered \`document\` items. Each item has a title, URL, and short snippet. Safe search remains strict. Call \`GET ${API_ORIGIN}/extract\` on selected URLs for full page content.
 `,
   '/docs/news/': `# webstractor.com news search
 
-Call \`GET ${ORIGIN}/api/news\` for current public news coverage.
+Call \`GET ${API_ORIGIN}/news\` for current public news coverage.
 
 - \`q\`: required query, up to 200 characters.
 - \`limit\`: optional integer from 1 to 50; default 10.
@@ -241,7 +242,7 @@ JSON uses schema version 1 with a \`google-news\` feed containing \`article\` it
 `,
   '/docs/images/': `# webstractor.com image search
 
-Call \`GET ${ORIGIN}/api/images\` to find openly licensed public images.
+Call \`GET ${API_ORIGIN}/images\` to find openly licensed public images.
 
 - \`q\`: required query, up to 200 characters.
 - \`limit\`: optional integer from 1 to 20; default 10.
@@ -255,7 +256,7 @@ JSON uses schema version 1 with an \`image-search\` feed. Document items include
 `,
   '/docs/videos/': `# webstractor.com video search
 
-Call GET ${ORIGIN}/api/videos to find public video pages.
+Call GET ${API_ORIGIN}/videos to find public video pages.
 
 - q: required query, up to 200 characters.
 - limit: optional integer from 1 to 20; default 10.
@@ -271,7 +272,7 @@ JSON uses schema version 1 with a video-search feed containing semantic video it
 `,
   '/docs/places/': `# webstractor.com place search
 
-Call \`GET ${ORIGIN}/api/places\` to resolve an address, business, landmark, or local-category query.
+Call \`GET ${API_ORIGIN}/places\` to resolve an address, business, landmark, or local-category query.
 
 - \`q\`: required address, business, landmark, or local-category query, up to 200 characters.
 - \`limit\`: optional integer from 1 to 10; default 5.
@@ -287,13 +288,13 @@ JSON uses schema version 1 with a \`place-search\` feed. Document items can incl
 `,
   '/docs/finance/': `# webstractor.com finance API
 
-Call \`GET ${ORIGIN}/api/finance\` with a required \`symbol\`, optional \`timeframe\`, optional three-letter \`quote\` currency, and \`format=json|markdown\`.
+Call \`GET ${API_ORIGIN}/finance\` with a required \`symbol\`, optional \`timeframe\`, optional three-letter \`quote\` currency, and \`format=json|markdown\`.
 
 ${financeExample}
 
 Symbols are canonicalized to uppercase and contain at most 32 supported characters. Timeframes are \`1d\`, \`5d\`, \`1mo\`, \`3mo\`, \`6mo\`, \`1y\`, \`5y\`, and \`max\`. History is capped at 512 points. Without \`quote\`, values remain in the listing currency. With \`quote=EUR\` or another three-letter currency, the snapshot and history are converted in the same one-credit operation and include listing-currency and exchange-rate metadata. Successful responses may be cached for five minutes.
 
-Use \`GET ${ORIGIN}/api/finance/search?q=Apple&limit=10&format=json\` to resolve company names or partial tickers into equity listings. Successful stock searches may be cached for one hour.
+Use \`GET ${API_ORIGIN}/finance/search?q=Apple&limit=10&format=json\` to resolve company names or partial tickers into equity listings. Successful stock searches may be cached for one hour.
 `,
   '/docs/mcp/': `# webstractor.com hosted MCP server
 
@@ -358,45 +359,45 @@ Public article URLs on language Wikipedia sites are supported. Submit the normal
 - \`limit\`: optional integer from 1 to 10.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 
-Use search for discovery, then extract selected result URLs for full content. Markdown is best for reading and summarizing. JSON follows webstractor.com schema version 1. MCP calls share cache entries and limits with \`GET ${ORIGIN}/api/search\` and \`GET ${ORIGIN}/api/extract\`. Do not send credentials, cookies, private URLs, or private data.
+Use search for discovery, then extract selected result URLs for full content. Markdown is best for reading and summarizing. JSON follows webstractor.com schema version 1. MCP calls share cache entries and limits with \`GET ${API_ORIGIN}/search\` and \`GET ${API_ORIGIN}/extract\`. Do not send credentials, cookies, private URLs, or private data.
 
 - [MCP Server Card](${ORIGIN}/.well-known/mcp/server-card.json)
 - [Limits and caching](${ORIGIN}/docs/limits/)
 `,
   '/docs/api/': `# webstractor.com API reference
 
-## GET /api/extract
+## GET /v1/extract
 
 - \`url\`: required absolute public HTTP or HTTPS URL, up to 2,048 characters.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 - \`focus\`: optional topic from 1 to 80 characters.
 
-## POST /api/extract
+## POST /v1/extract
 
 - Multipart \`file\`: required PDF up to 5 MB and 100 pages.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 - Uploads are parsed in memory and are never stored or cached.
 
-## GET /api/search
+## GET /v1/search
 
 - \`q\`: required query, up to 200 characters.
 - \`limit\`: optional integer from 1 to 10.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 - \`filetype\`: optional \`any\` (default) or \`pdf\`.
 
-## GET /api/news
+## GET /v1/news
 
 - \`q\`: required news query, up to 200 characters.
 - \`limit\`: optional integer from 1 to 50.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 
-## GET /api/images
+## GET /v1/images
 
 - \`q\`: required image query, up to 200 characters.
 - \`limit\`: optional integer from 1 to 20.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 
-## GET /api/videos
+## GET /v1/videos
 
 - \`q\`: required video query, up to 200 characters.
 - \`limit\`: optional integer from 1 to 20.
@@ -404,20 +405,20 @@ Use search for discovery, then extract selected result URLs for full content. Ma
 - \`language\` and \`country\`: optional locale controls.
 - \`platform\`: optional \`any\` or \`youtube\`.
 
-## GET /api/places
+## GET /v1/places
 
 - \`q\`: required place name or address, up to 200 characters.
 - \`limit\`: optional integer from 1 to 10.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 
-## GET /api/finance
+## GET /v1/finance
 
 - \`symbol\`: required market symbol, up to 32 characters.
 - \`timeframe\`: optional \`1d|5d|1mo|3mo|6mo|1y|5y|max\`.
 - \`quote\`: optional three-letter output currency such as \`EUR\`.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 
-## GET /api/finance/search
+## GET /v1/finance/search
 
 - \`q\`: required company name, brand, or partial ticker, up to 200 characters.
 - \`limit\`: optional integer from 1 to 10.
@@ -431,7 +432,7 @@ See the [schema guide](${ORIGIN}/docs/schema/), [JSON Schema](${ORIGIN}/schemas/
 
 Every successful JSON response uses \`schemaVersion: 1\` and a semantic \`type\`: \`document\`, \`article\`, \`product\`, \`post\`, \`profile\`, \`video\`, \`audio\`, or \`feed\`.
 
-The schema applies to successful JSON responses from \`GET ${ORIGIN}/api/extract\`, \`GET ${ORIGIN}/api/search\`, \`GET ${ORIGIN}/api/news\`, \`GET ${ORIGIN}/api/images\`, \`GET ${ORIGIN}/api/videos\`, \`GET ${ORIGIN}/api/places\`, \`GET ${ORIGIN}/api/finance\`, and \`GET ${ORIGIN}/api/finance/search\`.
+The schema applies to successful JSON responses from \`GET ${API_ORIGIN}/extract\`, \`GET ${API_ORIGIN}/search\`, \`GET ${API_ORIGIN}/news\`, \`GET ${API_ORIGIN}/images\`, \`GET ${API_ORIGIN}/videos\`, \`GET ${API_ORIGIN}/places\`, \`GET ${API_ORIGIN}/finance\`, and \`GET ${API_ORIGIN}/finance/search\`.
 
 The common fields are \`source\`, \`id\`, \`url\`, \`title\`, \`author\`, \`publishedAt\`, \`content\`, \`media\`, and \`attributes\`. Content is Markdown. Common nullable fields are present with \`null\` when unavailable; optional type-specific attributes are omitted. Feed and profile entities include \`items\`, whose entries use the same entity shape.
 
@@ -444,7 +445,7 @@ Finance document attributes can include \`tickerSymbol\`, \`exchange\`, effectiv
 `,
   '/docs/sources/': `# Supported webstractor.com sources
 
-Submit normal public browser URLs to \`GET ${ORIGIN}/api/extract\`.
+Submit normal public browser URLs to \`GET ${API_ORIGIN}/extract\`.
 
 - Web: public HTTP and HTTPS content pages, including supported product details and repeated product listings.
 - Amazon: public product detail, search, storefront, Idea List, and shared Wish List pages. Results may be cached for up to one hour.
@@ -471,7 +472,7 @@ Private sources, credentials, stories, transcripts, media downloads, Bluesky rep
 `,
   '/docs/limits/': `# webstractor.com limits and caching
 
-The public \`GET ${ORIGIN}/api/search\`, \`GET ${ORIGIN}/api/extract\`, and related search APIs, plus PDF uploads to \`POST ${ORIGIN}/api/extract\`, allow 60 uncached requests per client per 60 seconds. Extraction and news search additionally share the limit of at most 5 high-cost requests per client per 60 seconds when a high-cost request is required.
+The public \`GET ${API_ORIGIN}/search\`, \`GET ${API_ORIGIN}/extract\`, and related search APIs, plus PDF uploads to \`POST ${API_ORIGIN}/extract\`, allow 60 uncached requests per client per 60 seconds. Extraction and news search additionally share the limit of at most 5 high-cost requests per client per 60 seconds when a high-cost request is required.
 
 - Single entities and pages may be cached at the edge for up to 30 days.
 - Products, profiles, and feeds may be cached for up to 1 hour.
@@ -489,7 +490,7 @@ The public \`GET ${ORIGIN}/api/search\`, \`GET ${ORIGIN}/api/extract\`, and rela
 `,
   '/docs/limitations/': `# webstractor.com limitations
 
-webstractor.com is designed for straightforward extraction of public content through \`GET ${ORIGIN}/api/extract\`.
+webstractor.com is designed for straightforward extraction of public content through \`GET ${API_ORIGIN}/extract\`.
 
 - CAPTCHAs are not bypassed or solved.
 - Login walls, private pages, paywalls, age gates, and other access controls are not bypassed.
@@ -504,7 +505,7 @@ webstractor.com is designed for straightforward extraction of public content thr
 
 Each successful uncached extraction, web search, news search, image search, video search, place or map search, or finance request counts as one credit.
 
-Credits never expire and form the hard usage cap. New accounts receive 1,000 welcome credits once. Buy an exact one-time amount from $10.00 to $4,900.00 whenever you need more. Optional capped automatic funding can be authorized separately and runs only when the prepaid balance reaches the customer's threshold. Anonymous callers receive 10 successful uncached operations per IP each UTC day. The website tools use the account session automatically, while external integrations use an API key. Identical cache hits are free, and the 60-per-minute protection still applies. Manage credits, automatic funding, and API keys in the private [dashboard](${ORIGIN}/dashboard/). API usage is documented at \`GET ${ORIGIN}/api/extract\`.
+Credits never expire and form the hard usage cap. New accounts receive 1,000 welcome credits once. Buy an exact one-time amount from $10.00 to $4,900.00 whenever you need more. Optional capped automatic funding can be authorized separately and runs only when the prepaid balance reaches the customer's threshold. Anonymous callers receive 10 successful uncached operations per IP each UTC day. The website tools use the account session automatically, while external integrations use an API key. Identical cache hits are free, and the 60-per-minute protection still applies. Manage credits, automatic funding, and API keys in the private [dashboard](${ORIGIN}/dashboard/). API usage is documented at \`GET ${API_ORIGIN}/extract\`.
 
 ## Pricing FAQ
 
@@ -525,7 +526,7 @@ Credits never expire and form the hard usage cap. New accounts receive 1,000 wel
 
 Use the contact form at ${ORIGIN}/contact/. Include a public example URL and describe the Markdown or JSON result you need. Do not send credentials, private URLs, or sensitive data.
 
-For technical details before contacting us, see the [developer documentation](${ORIGIN}/docs/) for \`GET ${ORIGIN}/api/extract\`.
+For technical details before contacting us, see the [developer documentation](${ORIGIN}/docs/) for \`GET ${API_ORIGIN}/extract\`.
 `,
 };
 
@@ -548,7 +549,7 @@ ${platform.includes.map((item) => `- ${item}`).join('\n')}
 
 ${platform.limitations.map((item) => `- ${item}`).join('\n')}
 
-Call \`GET ${ORIGIN}/api/extract\` with an ordinary public ${platform.platform} URL in the \`url\` parameter. Choose \`format=markdown\` or \`format=json\`. The public playground at ${ORIGIN}/${platform.slug}/ uses the anonymous allowance without an account and the account credit balance after sign-in.
+Call \`GET ${API_ORIGIN}/extract\` with an ordinary public ${platform.platform} URL in the \`url\` parameter. Choose \`format=markdown\` or \`format=json\`. The public playground at ${ORIGIN}/${platform.slug}/ uses the anonymous allowance without an account and the account credit balance after sign-in.
 `;
 }
 
@@ -563,7 +564,7 @@ The guides cover public extraction, web search, news, images, places, and the ho
 
 for (const article of platformArticles) {
   const headline = article.headline ?? `How to scrape data from ${article.platform} in ${CURRENT_YEAR}`;
-  const apiExample = article.apiExample ?? `curl --get '${ORIGIN}/api/extract' \\
+  const apiExample = article.apiExample ?? `curl --get '${API_ORIGIN}/extract' \\
   --data-urlencode 'url=${article.exampleUrl}' \\
   --data-urlencode 'format=json'`;
   const integration = isIntegrationArticle(article) ? article : undefined;
@@ -620,7 +621,7 @@ pages['/alternatives/'] = `# webstractor.com alternatives
 
 ${alternativePages.map((page) => `- [webstractor.com vs. ${page.provider}](${ORIGIN}/alternatives/${page.slug}/): ${page.description}`).join('\n')}
 
-Try the public \`GET ${ORIGIN}/api/extract\` endpoint without an account or API key.
+Try the public \`GET ${API_ORIGIN}/extract\` endpoint without an account or API key.
 `;
 
 for (const alternative of alternativePages) {
@@ -647,7 +648,7 @@ ${alternative.chooseProvider.map((item) => `- ${item}`).join('\n')}
 - Platform-aware extraction across supported sources
 - Edge caching; cache hits are not billed
 
-Try the public \`GET ${ORIGIN}/api/extract\` endpoint without an account, API key, SDK, or POST body.
+Try the public \`GET ${API_ORIGIN}/extract\` endpoint without an account, API key, SDK, or POST body.
 `;
 }
 

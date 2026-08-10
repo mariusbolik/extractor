@@ -13,7 +13,7 @@ const publicMarketResult = {
   type: 'document' as const,
   source: 'finance' as const,
   id: 'AAPL',
-  url: 'https://webstractor.com/api/finance?symbol=AAPL&format=json',
+  url: 'https://api.webstractor.com/v1/finance?symbol=AAPL&format=json',
   title: 'Apple Inc. (AAPL)',
   author: null,
   publishedAt: '2026-08-05T14:00:00.000Z',

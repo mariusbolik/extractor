@@ -22,10 +22,10 @@ const description = 'Create, use, and revoke webstractor.com API keys for welcom
   </ol>
 
   <h2>Send a key</h2>
-  <pre><code>{`curl --get 'https://webstractor.com/api/extract' \
+  <pre><code>{`curl --get 'https://api.webstractor.com/v1/extract' \
   --header 'Authorization: Bearer ext_live_your_key' \
   --data-urlencode 'url=https://example.com/'`}</code></pre>
-  <p>Use the same optional header for <code>/api/search</code>, <code>/api/news</code>, <code>/api/images</code>, <code>/api/videos</code>, <code>/api/places</code>, and compatible remote MCP clients. Never put a key in a URL or query parameter.</p>
+  <p>Use the same optional header for <code>/v1/search</code>, <code>/v1/news</code>, <code>/v1/images</code>, <code>/v1/videos</code>, <code>/v1/places</code>, and compatible remote MCP clients. Never put a key in a URL or query parameter.</p>
 
   <h2>Cache-first behavior</h2>
   <p>The shared cache is checked before authentication. JSON and Markdown are rendered from the same cached result, so changing only <code>format</code> is a free cache hit and does not repeat source work. A hit can be returned even when a supplied key has since been revoked. On a miss, an invalid or revoked key returns <code>401</code>. Successful cacheable work uses one account credit; errors refund the reservation. When the balance is empty, the API returns <code>402</code>.</p>

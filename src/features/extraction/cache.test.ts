@@ -8,6 +8,7 @@ import {
   readCanonicalResult,
 } from './cache';
 import type { PublicExtractionResult } from '@webstractor/core';
+import { internalRequestForCanonical } from './public-api-route';
 
 const article: PublicExtractionResult = {
   schemaVersion: 1,
@@ -53,6 +54,15 @@ describe('apiCacheKey', () => {
     }
   });
 
+  it('shares the exact cache key across versioned and legacy HTTP URLs', () => {
+    const versioned = internalRequestForCanonical(
+      new Request('https://api.webstractor.com/v1/search?q=clean+web+data&format=json'),
+      '/api/search',
+    );
+    const legacy = new Request('https://webstractor.com/api/search?q=clean+web+data&format=json');
+    expect(apiCacheKey(versioned).url).toBe(apiCacheKey(legacy).url);
+  });
+
   it('renders both public representations from one validated canonical entity', async () => {
     const stored = canonicalResultResponse(article, 3_600);
     await expect(readCanonicalResult(stored.clone())).resolves.toEqual(article);
@@ -61,6 +71,12 @@ describe('apiCacheKey', () => {
     expect(JSON.parse(extractionJson.text)).toMatchObject({ content: article.content });
     const searchJson = publicResultRepresentation(article, '/api/search', 'json');
     expect(JSON.parse(searchJson.text)).not.toHaveProperty('content');
+    const canonicalSearchJson = publicResultRepresentation(
+      { ...article, url: 'https://webstractor.com/api/search?q=example&format=json' },
+      '/api/search',
+      'json',
+    );
+    expect(JSON.parse(canonicalSearchJson.text).url).toBe('https://api.webstractor.com/v1/search?q=example&format=json');
     expect(publicResultRepresentation(article, '/api/search', 'markdown')).toMatchObject({
       text: article.content,
       contentType: 'text/markdown; charset=utf-8',

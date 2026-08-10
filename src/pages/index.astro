@@ -42,10 +42,10 @@ const description = 'A simple, cache-first GET API and hosted MCP server that se
       <div>
         <p class="mb-4 font-mono text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Public API</p>
         <h2 class="mb-5 font-heading text-[clamp(1.8rem,3vw,2.55rem)] font-normal leading-[1.05]">Clean web data in one request.</h2>
-        <p>Search the <a href="/docs/search/">web</a>, <a href="/docs/news/">news</a>, <a href="/docs/images/">images</a>, <a href="/docs/videos/">videos</a>, <a href="/docs/places/">places</a>, and <a href="/docs/finance/">market data</a>, then use <code>/api/extract</code> for clean page and product content.</p>
+        <p>Search the <a href="/docs/search/">web</a>, <a href="/docs/news/">news</a>, <a href="/docs/images/">images</a>, <a href="/docs/videos/">videos</a>, <a href="/docs/places/">places</a>, and <a href="/docs/finance/">market data</a>, then use <code>/v1/extract</code> for clean page and product content.</p>
       </div>
       <pre class="mt-10 mb-0 max-w-full overflow-auto rounded-[3px] border-2 border-black bg-white p-5 font-mono text-[0.82rem] leading-[1.55] text-black" data-language="bash"><code>curl --get \
-  'https://webstractor.com/api/extract' \
+  'https://api.webstractor.com/v1/extract' \
   --data-urlencode 'url=https://www.amazon.com/dp/B09B8V1LZ3' \
   --data-urlencode 'format=json'</code></pre>
     </section>

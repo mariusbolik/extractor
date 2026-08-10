@@ -287,7 +287,7 @@ export async function searchPlaces(
   }
   const items = parsedItems.slice(0, limit);
   const resultUrl = publicHttpUrl(dependencies.resultUrl)
-    ?? `https://webstractor.com/api/places?q=${encodeURIComponent(query)}`;
+    ?? `https://api.webstractor.com/v1/places?q=${encodeURIComponent(query)}`;
   const title = `Place results for ${query}`;
   const id = await stableSearchId('place-search', {
     query: query.toLocaleLowerCase('en-US'),

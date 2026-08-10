@@ -5,6 +5,7 @@ import { alternativePages, platformArticles } from '../src/features/marketing/co
 import { platformPageList } from '../src/features/marketing/platform-pages.ts';
 
 const origin = (process.env.EXTRACTOR_ORIGIN || 'https://webstractor.com').replace(/\/$/, '');
+const apiOrigin = (process.env.EXTRACTOR_API_ORIGIN || 'https://api.webstractor.com').replace(/\/$/, '');
 const apiKey = process.env.EXTRACTOR_API_KEY?.trim() || null;
 const hankoSession = process.env.EXTRACTOR_HANKO_SESSION?.trim() || null;
 const serviceSubject = process.env.EXTRACTOR_SERVICE_SUBJECT?.trim() || null;
@@ -128,7 +129,7 @@ function pdfFixture(text) {
 }
 
 async function submitExtraction({ url, format, source, type, text }) {
-  const endpoint = new URL('/api/extract', origin);
+  const endpoint = new URL('/v1/extract', apiOrigin);
   endpoint.searchParams.set('url', url);
   endpoint.searchParams.set('format', format);
   const response = await page.request.get(endpoint.toString());
@@ -233,7 +234,7 @@ try {
   assert.equal(await pirschScript.getAttribute('data-code'), 'HtWyEgcWVShOy1wxwPv6D7V4XsX0GuKk', 'Pricing uses the wrong Pirsch site code');
   await assertNoHorizontalOverflow('desktop pricing');
 
-  const meteredUrl = new URL('/api/extract', origin);
+  const meteredUrl = new URL('/v1/extract', apiOrigin);
   meteredUrl.searchParams.set('url', `https://example.com/?meter-smoke=${Date.now()}`);
   meteredUrl.searchParams.set('format', 'json');
   const firstMetered = await anonymousContext.request.get(meteredUrl.toString());
@@ -252,7 +253,7 @@ try {
     assert.equal(repeatedMetered.headers()['x-extractor-free-remaining'], undefined, 'Cache hit leaked a metering header');
   }
 
-  const invalidKeyUrl = new URL('/api/extract', origin);
+  const invalidKeyUrl = new URL('/v1/extract', apiOrigin);
   invalidKeyUrl.searchParams.set('url', `https://example.com/?invalid-key-smoke=${Date.now()}`);
   const invalidKey = await anonymousContext.request.get(invalidKeyUrl.toString(), { headers: { Authorization: 'Bearer ext_live_invalid_smoke_key_value' } });
   assert.equal(invalidKey.status(), 401, 'Invalid API key did not return 401 on a cache miss');
@@ -401,35 +402,54 @@ try {
   assert.equal(catalogResponse.status(), 200, 'API catalog is unavailable');
   const catalog = await catalogResponse.json();
   assert.equal(
-    catalog.linkset?.[0]?.item?.some((item) => item.href === `${origin}/api/news`),
+    catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/news`),
     true,
     'API catalog does not advertise the news endpoint',
   );
-  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${origin}/api/images`), true, 'API catalog does not advertise the image endpoint');
-  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${origin}/api/videos`), true, 'API catalog does not advertise the video endpoint');
-  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${origin}/api/places`), true, 'API catalog does not advertise the place endpoint');
-  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${origin}/api/maps`), false, 'API catalog still advertises the deprecated maps alias');
-  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${origin}/api/finance`), true, 'API catalog does not advertise the finance endpoint');
-  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${origin}/api/finance/search`), true, 'API catalog does not advertise stock search');
-  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${origin}/api/finance/movers`), true, 'API catalog does not advertise market movers');
+  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/images`), true, 'API catalog does not advertise the image endpoint');
+  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/videos`), true, 'API catalog does not advertise the video endpoint');
+  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/places`), true, 'API catalog does not advertise the place endpoint');
+  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/maps`), false, 'API catalog still advertises the deprecated maps alias');
+  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/finance`), true, 'API catalog does not advertise the finance endpoint');
+  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/finance/search`), true, 'API catalog does not advertise stock search');
+  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/finance/movers`), true, 'API catalog does not advertise market movers');
   const openApiResponse = await page.request.get(`${origin}/openapi.json`);
   assert.equal(openApiResponse.status(), 200, 'OpenAPI document is unavailable');
   const openApi = await openApiResponse.json();
-  assert.equal(openApi.paths?.['/api/news']?.get?.operationId, 'searchNews', 'OpenAPI does not describe the news endpoint');
-  assert.equal(openApi.paths?.['/api/images']?.get?.operationId, 'searchImages', 'OpenAPI does not describe the image endpoint');
-  assert.equal(openApi.paths?.['/api/videos']?.get?.operationId, 'searchVideos', 'OpenAPI does not describe the video endpoint');
-  assert.equal(openApi.paths?.['/api/places']?.get?.operationId, 'searchPlaces', 'OpenAPI does not describe the place endpoint');
-  assert.equal(openApi.paths?.['/api/maps'], undefined, 'OpenAPI still advertises the deprecated maps alias');
-  assert.equal(openApi.paths?.['/api/finance']?.get?.operationId, 'getMarketData', 'OpenAPI does not describe the finance endpoint');
-  assert.equal(openApi.paths?.['/api/finance/search']?.get?.operationId, 'searchFinanceInstruments', 'OpenAPI does not describe finance instrument search');
-  assert.equal(openApi.paths?.['/api/finance/movers']?.get?.operationId, 'getMarketMovers', 'OpenAPI does not describe market movers');
-  assert.equal(openApi.paths?.['/api/extract']?.post?.operationId, 'extractUploadedPdf', 'OpenAPI does not describe PDF uploads');
-  assert.equal(openApi.paths?.['/api/search']?.get?.parameters?.some((parameter) => parameter.name === 'filetype'), true, 'OpenAPI does not describe PDF search');
+  assert.equal(openApi.servers?.[0]?.url, `${apiOrigin}/v1`, 'OpenAPI uses the wrong canonical API server');
+  assert.equal(openApi.paths?.['/news']?.get?.operationId, 'searchNews', 'OpenAPI does not describe the news endpoint');
+  assert.equal(openApi.paths?.['/images']?.get?.operationId, 'searchImages', 'OpenAPI does not describe the image endpoint');
+  assert.equal(openApi.paths?.['/videos']?.get?.operationId, 'searchVideos', 'OpenAPI does not describe the video endpoint');
+  assert.equal(openApi.paths?.['/places']?.get?.operationId, 'searchPlaces', 'OpenAPI does not describe the place endpoint');
+  assert.equal(openApi.paths?.['/maps'], undefined, 'OpenAPI still advertises the deprecated maps alias');
+  assert.equal(openApi.paths?.['/finance']?.get?.operationId, 'getMarketData', 'OpenAPI does not describe the finance endpoint');
+  assert.equal(openApi.paths?.['/finance/search']?.get?.operationId, 'searchFinanceInstruments', 'OpenAPI does not describe finance instrument search');
+  assert.equal(openApi.paths?.['/finance/movers']?.get?.operationId, 'getMarketMovers', 'OpenAPI does not describe market movers');
+  assert.equal(openApi.paths?.['/extract']?.post?.operationId, 'extractUploadedPdf', 'OpenAPI does not describe PDF uploads');
+  assert.equal(openApi.paths?.['/search']?.get?.parameters?.some((parameter) => parameter.name === 'filetype'), true, 'OpenAPI does not describe PDF search');
+
+  const versionCatalogResponse = await page.request.get(`${apiOrigin}/v1/`);
+  assert.equal(versionCatalogResponse.status(), 200, 'Versioned API catalog is unavailable');
+  const versionCatalog = await versionCatalogResponse.json();
+  assert.equal(versionCatalog.baseUrl, `${apiOrigin}/v1`);
+  assert.equal(versionCatalog.endpoints.includes(`${apiOrigin}/v1/search`), true);
+  const preflight = await page.request.fetch(`${apiOrigin}/v1/search`, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: 'https://client.example',
+      'Access-Control-Request-Headers': 'Authorization',
+      'Access-Control-Request-Method': 'GET',
+    },
+  });
+  assert.equal(preflight.status(), 204, 'Versioned API CORS preflight failed');
+  assert.equal(preflight.headers()['access-control-allow-origin'], '*');
+  assert.match(preflight.headers()['access-control-allow-headers'] || '', /Authorization/i);
+  assert.match(preflight.headers()['access-control-allow-methods'] || '', /GET/i);
 
   // A stable public WeChat article currently serves WeChat's verification
   // document to datacenter requests. Its dedicated adapter must surface that
   // safely instead of silently using generic extraction or Browser Run.
-  const wechatVerificationUrl = new URL('/api/extract', origin);
+  const wechatVerificationUrl = new URL('/v1/extract', apiOrigin);
   wechatVerificationUrl.searchParams.set('url', 'https://mp.weixin.qq.com/s/1oasPjzoDmS5FnSmR5nwBQ');
   wechatVerificationUrl.searchParams.set('format', 'json');
   const wechatJson = await page.request.get(wechatVerificationUrl.toString());
@@ -445,7 +465,7 @@ try {
   // Exercise both public representations before MCP. The repeated identical
   // JSON GET proves the new route participates in the Worker cache rather than
   // charging every agent for the same query.
-  const searchJsonUrl = new URL('/api/search', origin);
+  const searchJsonUrl = new URL('/v1/search', apiOrigin);
   // Use a broad, durable documentation query here. Very small domains can
   // legitimately disappear from an index and turn the browser smoke into an
   // upstream-indexing check rather than a product regression check.
@@ -457,9 +477,14 @@ try {
   searchJsonUrl.searchParams.set('site', 'cloudflare.com');
   const searchMiss = await page.request.get(searchJsonUrl.toString());
   assert.equal(searchMiss.status(), 200, `Web search returned HTTP ${searchMiss.status()}`);
+  assert.equal(searchMiss.headers()['x-webstractor-api-version'], '1');
+  assert.equal(searchMiss.headers().deprecation, undefined, 'Canonical API response is marked deprecated');
+  assert.equal(searchMiss.headers()['content-location'], searchJsonUrl.toString());
   const searchPayload = await searchMiss.json();
   assert.equal(searchPayload.schemaVersion, 1);
   assertEntity(searchPayload, 'web-search', 'feed');
+  assert.equal(new URL(searchPayload.url).origin, apiOrigin);
+  assert.equal(new URL(searchPayload.url).pathname, '/v1/search');
   assert.equal(searchPayload.attributes.language, 'en-US');
   assert.equal(searchPayload.attributes.country, 'US');
   assert.equal(searchPayload.attributes.site, 'cloudflare.com');
@@ -483,7 +508,17 @@ try {
   }
   assert.equal(searchCacheStatus, 'HIT', 'Repeated web search was not served from the Worker cache');
 
-  const pdfSearchUrl = new URL('/api/search', origin);
+  const legacySearchUrl = new URL('/api/search', origin);
+  legacySearchUrl.search = searchJsonUrl.search;
+  const legacySearch = await page.request.get(legacySearchUrl.toString());
+  assert.equal(legacySearch.status(), 200, 'Legacy web-search compatibility alias failed');
+  assert.equal(legacySearch.headers()['x-extractor-cache'], 'HIT', 'Legacy URL did not reuse the versioned API cache entry');
+  assert.equal(legacySearch.headers().deprecation, 'true', 'Legacy API response omits its deprecation header');
+  assert.equal(legacySearch.headers()['content-location'], searchJsonUrl.toString());
+  assert.match(legacySearch.headers().link || '', /rel="successor-version"/);
+  assert.equal(new URL((await legacySearch.json()).url).pathname, '/v1/search');
+
+  const pdfSearchUrl = new URL('/v1/search', apiOrigin);
   pdfSearchUrl.searchParams.set('q', 'AI Index Report 2025');
   pdfSearchUrl.searchParams.set('filetype', 'pdf');
   pdfSearchUrl.searchParams.set('limit', '3');
@@ -499,7 +534,7 @@ try {
     return new URL(item.url).pathname.toLowerCase().endsWith('.pdf') && item.attributes.fileType === 'pdf';
   }), true, 'PDF search returned a non-PDF result');
 
-  const remotePdfUrl = new URL('/api/extract', origin);
+  const remotePdfUrl = new URL('/v1/extract', apiOrigin);
   remotePdfUrl.searchParams.set('url', 'https://pdfobject.com/pdf/sample.pdf');
   remotePdfUrl.searchParams.set('format', 'json');
   const remotePdf = await page.request.get(remotePdfUrl.toString());
@@ -516,7 +551,7 @@ try {
   assert.equal(remotePdfMarkdown.headers()['x-extractor-cache'], 'HIT', 'Remote PDF Markdown did not reuse the JSON extraction cache entry');
   assert.match(await remotePdfMarkdown.text(), /This is a simple PDF file/i);
 
-  const uploadPdfUrl = new URL('/api/extract', origin);
+  const uploadPdfUrl = new URL('/v1/extract', apiOrigin);
   uploadPdfUrl.searchParams.set('format', 'markdown');
   const uploadPdf = await page.request.post(uploadPdfUrl.toString(), {
     multipart: {
@@ -555,7 +590,7 @@ try {
   assert.match(searchMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
   assert.match(await searchMarkdown.text(), /^# Search results for Workers runtime APIs/m);
 
-  const newsJsonUrl = new URL('/api/news', origin);
+  const newsJsonUrl = new URL('/v1/news', apiOrigin);
   newsJsonUrl.searchParams.set('q', 'Cloudflare');
   newsJsonUrl.searchParams.set('limit', '3');
   newsJsonUrl.searchParams.set('format', 'json');
@@ -589,7 +624,7 @@ try {
   assert.match(newsMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
   assert.match(await newsMarkdown.text(), /^# News results for Cloudflare/m);
 
-  const imageJsonUrl = new URL('/api/images', origin);
+  const imageJsonUrl = new URL('/v1/images', apiOrigin);
   imageJsonUrl.searchParams.set('q', 'coral reef');
   imageJsonUrl.searchParams.set('limit', '3');
   imageJsonUrl.searchParams.set('format', 'json');
@@ -623,7 +658,7 @@ try {
   assert.match(imageMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
   assert.match(await imageMarkdown.text(), /^# Image results for coral reef/m);
 
-  const videoJsonUrl = new URL('/api/videos', origin);
+  const videoJsonUrl = new URL('/v1/videos', apiOrigin);
   videoJsonUrl.searchParams.set('q', 'Taylor Swift');
   videoJsonUrl.searchParams.set('limit', '3');
   videoJsonUrl.searchParams.set('format', 'json');
@@ -671,7 +706,7 @@ try {
   assert.match(videoMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
   assert.match(await videoMarkdown.text(), /^# Video results for Taylor Swift/m);
 
-  const placeJsonUrl = new URL('/api/places', origin);
+  const placeJsonUrl = new URL('/v1/places', apiOrigin);
   placeJsonUrl.searchParams.set('q', 'Brandenburg Gate Berlin');
   placeJsonUrl.searchParams.set('limit', '3');
   placeJsonUrl.searchParams.set('format', 'json');
@@ -712,15 +747,15 @@ try {
   // The deprecated alias must reuse the already-warm canonical Places entry,
   // return the canonical represented URL, and perform no duplicate search.
   const mapAliasUrl = new URL(placeJsonUrl);
-  mapAliasUrl.pathname = '/api/maps';
+  mapAliasUrl.pathname = '/v1/maps';
   const mapAliasResponse = await page.request.get(mapAliasUrl.toString());
   assert.equal(mapAliasResponse.status(), 200, `Deprecated maps alias returned HTTP ${mapAliasResponse.status()}`);
   assert.equal(mapAliasResponse.headers()['x-extractor-cache'], 'HIT', 'Deprecated maps alias did not share the Places cache entry');
   const mapAliasPayload = await mapAliasResponse.json();
   assertEntity(mapAliasPayload, 'place-search', 'feed');
-  assert.equal(new URL(mapAliasPayload.url).pathname, '/api/places');
+  assert.equal(new URL(mapAliasPayload.url).pathname, '/v1/places');
 
-  const stockSearchUrl = new URL('/api/finance/search', origin);
+  const stockSearchUrl = new URL('/v1/finance/search', apiOrigin);
   stockSearchUrl.searchParams.set('q', 'Apple');
   stockSearchUrl.searchParams.set('limit', '5');
   stockSearchUrl.searchParams.set('format', 'json');
@@ -744,7 +779,7 @@ try {
   assert.equal(stockSearchMarkdown.headers()['x-extractor-cache'], 'HIT', 'Stock-search Markdown did not reuse the JSON cache entry');
   assert.match(stockSearchMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
 
-  const moversJsonUrl = new URL('/api/finance/movers', origin);
+  const moversJsonUrl = new URL('/v1/finance/movers', apiOrigin);
   moversJsonUrl.searchParams.set('list', 'gainers');
   moversJsonUrl.searchParams.set('limit', '3');
   moversJsonUrl.searchParams.set('format', 'json');
@@ -776,7 +811,7 @@ try {
   assert.match(moversMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
   assert.match(await moversMarkdown.text(), /^# Daily stock gainers/m);
 
-  const financeJsonUrl = new URL('/api/finance', origin);
+  const financeJsonUrl = new URL('/v1/finance', apiOrigin);
   financeJsonUrl.searchParams.set('symbol', 'AAPL');
   financeJsonUrl.searchParams.set('timeframe', '5d');
   financeJsonUrl.searchParams.set('quote', 'EUR');

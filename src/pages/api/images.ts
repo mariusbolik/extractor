@@ -104,6 +104,6 @@ export const GET: APIRoute = async ({ request, url }) => {
 };
 
 export const ALL: APIRoute = () => new Response(
-  JSON.stringify({ error: { code: 'method_not_allowed', message: 'Use GET /api/images.' } }),
+  JSON.stringify({ error: { code: 'method_not_allowed', message: 'Use GET https://api.webstractor.com/v1/images.' } }),
   { status: 405, headers: { Allow: 'GET', 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' } },
 );

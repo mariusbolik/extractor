@@ -33,7 +33,7 @@ export async function runPublicPdfExtraction(
   }
 
   const extracted = await extractPdfBytes(bytes, {
-    url: 'https://webstractor.com/api/extract',
+    url: 'https://api.webstractor.com/v1/extract',
     ...(fileName ? { fileName } : {}),
   });
   return toPublicExtractionResult(extracted);

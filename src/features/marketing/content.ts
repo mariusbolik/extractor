@@ -239,7 +239,7 @@ export const platformArticles: PlatformArticle[] = [
     sourcePath: '/docs/search/',
     sourceLinkLabel: 'Read the web search API docs',
     exampleUrl: 'https://webstractor.com/docs/search/',
-    apiExample: `curl --get 'https://webstractor.com/api/search' \\
+    apiExample: `curl --get 'https://api.webstractor.com/v1/search' \\
   --data-urlencode 'q=best web extraction APIs for AI agents' \\
   --data-urlencode 'limit=5' \\
   --data-urlencode 'format=json'`,
@@ -262,7 +262,7 @@ export const platformArticles: PlatformArticle[] = [
     sourcePath: '/docs/news/',
     sourceLinkLabel: 'Read the news search API docs',
     exampleUrl: 'https://webstractor.com/docs/news/',
-    apiExample: `curl --get 'https://webstractor.com/api/news' \\
+    apiExample: `curl --get 'https://api.webstractor.com/v1/news' \\
   --data-urlencode 'q=artificial intelligence' \\
   --data-urlencode 'limit=10' \\
   --data-urlencode 'format=json'`,
@@ -285,7 +285,7 @@ export const platformArticles: PlatformArticle[] = [
     sourcePath: '/docs/images/',
     sourceLinkLabel: 'Read the image search API docs',
     exampleUrl: 'https://webstractor.com/docs/images/',
-    apiExample: `curl --get 'https://webstractor.com/api/images' \\
+    apiExample: `curl --get 'https://api.webstractor.com/v1/images' \\
   --data-urlencode 'q=solar panels' \\
   --data-urlencode 'limit=10' \\
   --data-urlencode 'format=json'`,
@@ -308,7 +308,7 @@ export const platformArticles: PlatformArticle[] = [
     sourcePath: '/docs/places/',
     sourceLinkLabel: 'Read the place search API docs',
     exampleUrl: 'https://webstractor.com/docs/places/',
-    apiExample: `curl --get 'https://webstractor.com/api/places' \\
+    apiExample: `curl --get 'https://api.webstractor.com/v1/places' \\
   --data-urlencode 'q=Brandenburg Gate Berlin' \\
   --data-urlencode 'limit=5' \\
   --data-urlencode 'format=json'`,
@@ -367,7 +367,7 @@ export const platformArticles: PlatformArticle[] = [
     sourcePath: '/docs/api/',
     sourceLinkLabel: 'Explore all API endpoints',
     exampleUrl: 'https://webstractor.com/docs/api/',
-    apiExample: `curl --get 'https://webstractor.com/api/extract' \\
+    apiExample: `curl --get 'https://api.webstractor.com/v1/extract' \\
   --data-urlencode 'url=https://example.com/' \\
   --data-urlencode 'format=json'`,
     quickAnswerTitle: 'Use one API for extraction and focused search.',

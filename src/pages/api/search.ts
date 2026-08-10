@@ -115,7 +115,7 @@ export const GET: APIRoute = async ({ request, url }) => {
 };
 
 export const ALL: APIRoute = () => new Response(
-  JSON.stringify({ error: { code: 'method_not_allowed', message: 'Use GET /api/search.' } }),
+  JSON.stringify({ error: { code: 'method_not_allowed', message: 'Use GET https://api.webstractor.com/v1/search.' } }),
   {
     status: 405,
     headers: {

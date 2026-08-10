@@ -16,7 +16,7 @@ The server exposes nine read-only tools: `extract_public_url`, `search_web`, `se
 
 ## Extraction endpoint
 
-`GET /api/extract`
+`GET /v1/extract`
 
 Query parameters:
 
@@ -27,7 +27,7 @@ Query parameters:
 Example Markdown request:
 
 ```sh
-curl --get 'https://webstractor.com/api/extract' \
+curl --get 'https://api.webstractor.com/v1/extract' \
   --data-urlencode 'url=https://example.com/article' \
   --data-urlencode 'format=markdown'
 ```
@@ -35,7 +35,7 @@ curl --get 'https://webstractor.com/api/extract' \
 Remote PDF URLs use the same GET request. To upload a local PDF of up to 5 MB and 100 pages, send multipart form data. Uploads are parsed in memory, never stored, and never edge-cached:
 
 ```sh
-curl 'https://webstractor.com/api/extract?format=markdown' \
+curl 'https://api.webstractor.com/v1/extract?format=markdown' \
   --form 'file=@report.pdf;type=application/pdf'
 ```
 
@@ -43,7 +43,7 @@ Image-only PDFs require OCR and are not supported. JSON returns PDF metadata wit
 
 ## Search endpoint
 
-`GET /api/search`
+`GET /v1/search`
 
 - `q` — Required search query. Maximum length: 200 characters.
 - `limit` — Optional integer from 1 to 10. Default: 10.
@@ -54,7 +54,7 @@ Image-only PDFs require OCR and are not supported. JSON returns PDF metadata wit
 - `filetype` — Optional `any` (default) or `pdf`; PDF mode returns only direct PDF document URLs.
 
 ```sh
-curl --get 'https://webstractor.com/api/search' \
+curl --get 'https://api.webstractor.com/v1/search' \
   --data-urlencode 'q=Cloudflare Workers documentation' \
   --data-urlencode 'format=json'
 ```
@@ -63,7 +63,7 @@ Search JSON is a schema-v1 `web-search` feed. Its ordered `document` items conta
 
 ## News endpoint
 
-`GET /api/news`
+`GET /v1/news`
 
 - `q` — Required news query. Maximum length: 200 characters.
 - `limit` — Optional integer from 1 to 50. Default: 10.
@@ -72,7 +72,7 @@ Search JSON is a schema-v1 `web-search` feed. Its ordered `document` items conta
 - `timeframe` — Optional `any`, `1h`, `1d`, `7d`, or `30d`.
 
 ```sh
-curl --get 'https://webstractor.com/api/news' \
+curl --get 'https://api.webstractor.com/v1/news' \
   --data-urlencode 'q=AI infrastructure' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'format=json'
@@ -82,7 +82,7 @@ News JSON is a schema-v1 `google-news` feed containing `article` items. Results 
 
 ## Image endpoint
 
-`GET /api/images`
+`GET /v1/images`
 
 - `q` — Required image query. Maximum length: 200 characters.
 - `limit` — Optional integer from 1 to 20. Default: 10.
@@ -94,7 +94,7 @@ Image JSON is a schema-v1 `image-search` feed. Document items include source pag
 
 ## Video endpoint
 
-`GET /api/videos`
+`GET /v1/videos`
 
 - `q` — Required video query. Maximum length: 200 characters.
 - `limit` — Optional integer from 1 to 20. Default: 10.
@@ -109,7 +109,7 @@ Video JSON is a schema-v1 `video-search` feed. Semantic `video` items contain pu
 
 ## Place endpoint
 
-`GET /api/places`
+`GET /v1/places`
 
 - `q` — Required address, business, landmark, or local-category query. Maximum length: 200 characters.
 - `limit` — Optional integer from 1 to 10. Default: 5.
@@ -120,7 +120,7 @@ Place JSON is a schema-v1 `place-search` feed. Document items can include coordi
 
 ## Finance endpoint
 
-`GET /api/finance`
+`GET /v1/finance`
 
 - `symbol` — Required market symbol, up to 32 supported characters.
 - `timeframe` — Optional `1d`, `5d`, `1mo`, `3mo`, `6mo`, `1y`, `5y`, or `max`. Default: `1mo`.
@@ -129,7 +129,7 @@ Place JSON is a schema-v1 `place-search` feed. Document items can include coordi
 
 Without `quote`, values remain in the instrument listing currency. With `quote`, snapshot fields and chart-ready history are converted in the same operation and expose `listingCurrency`, `quoteCurrency`, `exchangeRate`, and `exchangeRateTimestamp`. The interval is selected automatically, history is capped at 512 points, and successful responses may be cached for five minutes.
 
-`GET /api/finance/search`
+`GET /v1/finance/search`
 
 - `q` — Required company or asset name, brand, or partial ticker, up to 200 characters.
 - `limit` — Optional integer from 1 to 10. Default: 10.
@@ -138,7 +138,7 @@ Without `quote`, values remain in the instrument listing currency. With `quote`,
 
 Finance search returns a schema-v1 `finance` feed containing the requested equity or crypto listings and may be cached for one hour. MCP clients use `search_stocks`, then pass the selected symbol to `get_market_data`. When a user requests a currency, pass it as `quote` to `get_market_data` instead of making a separate currency-pair call.
 
-`GET /api/finance/movers`
+`GET /v1/finance/movers`
 
 - `list` — Optional `gainers` (default), `losers`, or `active`.
 - `limit` — Optional integer from 1 to 10. Default: 10.
@@ -149,7 +149,7 @@ Market movers returns one already-ranked daily equity list with available price,
 Example JSON extraction request:
 
 ```sh
-curl --get 'https://webstractor.com/api/extract' \
+curl --get 'https://api.webstractor.com/v1/extract' \
   --data-urlencode 'url=https://example.com/article' \
   --data-urlencode 'format=json'
 ```
@@ -166,12 +166,12 @@ Successful JSON responses contain:
 - `title` — Extracted title or `null`.
 - `author` — Extracted author or `null`.
 - `publishedAt` — ISO timestamp when available, otherwise `null`.
-- `content` — Extracted Markdown on `/api/extract` JSON responses. Discovery and finance JSON omit this field.
+- `content` — Extracted Markdown on `/v1/extract` JSON responses. Discovery and finance JSON omit this field.
 - `media` — Public image, video, or audio references.
 - `attributes` — Fields specific to the semantic entity type.
 - `items` — Present for feed and profile responses; omitted for individual entities.
 
-Items follow the same endpoint-specific entity shape: `/api/extract` includes Markdown `content` on the root entity and nested items, while discovery and finance JSON remain content-free. Product and variant `price` fields are non-negative integers in the currency's minor unit; for example, `1999` with `EUR` means €19.99. Use `priceDisplay` for presentation. Products and variants can expose SKU, GTIN, seller, category, specifications, stock state, variants, and multiple images when present. Shared nullable fields are present with `null`, while unavailable optional attributes are omitted. Select `format=markdown` when you want the readable body, summary, snippets, or feed text without JSON metadata.
+Items follow the same endpoint-specific entity shape: `/v1/extract` includes Markdown `content` on the root entity and nested items, while discovery and finance JSON remain content-free. Product and variant `price` fields are non-negative integers in the currency's minor unit; for example, `1999` with `EUR` means €19.99. Use `priceDisplay` for presentation. Products and variants can expose SKU, GTIN, seller, category, specifications, stock state, variants, and multiple images when present. Shared nullable fields are present with `null`, while unavailable optional attributes are omitted. Select `format=markdown` when you want the readable body, summary, snippets, or feed text without JSON metadata.
 
 Software products can additionally include `softwareVersion`, `operatingSystem`, `contentRating`, and `developerUrl` attributes.
 

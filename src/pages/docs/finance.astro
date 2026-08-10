@@ -12,7 +12,7 @@ const description = 'Search equity or crypto symbols and retrieve market snapsho
   <p class="text-[1.08rem]">Retrieve a latest available market snapshot and configurable price history for equities, indices, cryptocurrency pairs, and currency pairs. Keep the native listing currency or request a three-letter quote currency such as EUR in the same call. Data may be delayed.</p>
 
   <h2>Request</h2>
-  <pre><code>curl --get 'https://webstractor.com/api/finance' \
+  <pre><code>curl --get 'https://api.webstractor.com/v1/finance' \
   --data-urlencode 'symbol=AAPL' \
   --data-urlencode 'timeframe=3mo' \
   --data-urlencode 'quote=EUR' \
@@ -56,12 +56,12 @@ const description = 'Search equity or crypto symbols and retrieve market snapsho
   </ul>
 
   <h2>Search finance symbols</h2>
-  <p>When the company or crypto asset is known but its symbol is not, call <code>GET /api/finance/search</code>. It returns an ordered schema-v1 <code>finance</code> feed without fetching every quote. <code>instrument</code> accepts <code>equity</code> or <code>crypto</code> and defaults to <code>equity</code>.</p>
-  <pre><code>curl --get 'https://webstractor.com/api/finance/search' \
+  <p>When the company or crypto asset is known but its symbol is not, call <code>GET /v1/finance/search</code>. It returns an ordered schema-v1 <code>finance</code> feed without fetching every quote. <code>instrument</code> accepts <code>equity</code> or <code>crypto</code> and defaults to <code>equity</code>.</p>
+  <pre><code>curl --get 'https://api.webstractor.com/v1/finance/search' \
   --data-urlencode 'q=Apple' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'format=json'</code></pre>
-  <pre><code>curl --get 'https://webstractor.com/api/finance/search' \
+  <pre><code>curl --get 'https://api.webstractor.com/v1/finance/search' \
   --data-urlencode 'q=Bitcoin' \
   --data-urlencode 'instrument=crypto' \
   --data-urlencode 'limit=10' \
@@ -69,11 +69,11 @@ const description = 'Search equity or crypto symbols and retrieve market snapsho
   <p><code>q</code> accepts an asset name, brand, or partial ticker up to 200 characters. <code>limit</code> is 1–10 and defaults to 10. Successful searches may be cached for one hour; an empty valid search is HTTP 200.</p>
 
   <h2>Daily market movers</h2>
-  <p>Use <code>GET /api/finance/movers</code> for market-wide questions such as “what stock rose the most today?”, “what fell the most?”, or “what stocks are most active?”. This is a distinct ranked-list operation; finance name search cannot answer those questions honestly.</p>
-  <pre><code>curl --get 'https://webstractor.com/api/finance/movers' \
+  <p>Use <code>GET /v1/finance/movers</code> for market-wide questions such as “what stock rose the most today?”, “what fell the most?”, or “what stocks are most active?”. This is a distinct ranked-list operation; finance name search cannot answer those questions honestly.</p>
+  <pre><code>curl --get 'https://api.webstractor.com/v1/finance/movers' \
   --data-urlencode 'list=gainers' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'format=json'</code></pre>
   <p><code>list</code> accepts <code>gainers</code> (default), <code>losers</code>, or <code>active</code>. JSON returns a schema-v1 <code>market-movers</code> feed with already-ranked equity documents and available symbol, exchange, currency, price, daily change, daily percentage change, volume, ranges, market state, and timestamp fields. Results may be delayed, are cached for up to five minutes, and a successful uncached request costs one credit.</p>
-  <p>Ordinary public Yahoo Finance quote and price-history URLs remain supported by <a href="/docs/api/"><code>/api/extract</code></a> and keep their one-month daily-history default.</p>
+  <p>Ordinary public Yahoo Finance quote and price-history URLs remain supported by <a href="/docs/api/"><code>/v1/extract</code></a> and keep their one-month daily-history default.</p>
 </DocsLayout>

@@ -5,7 +5,7 @@ export const prerender = true;
 const title = 'API quickstart — Webstractor docs';
 const description = 'Make your first webstractor.com GET request and receive public page content as Markdown or JSON.';
 const javascriptExample = `const endpoint = new URL(
-  'https://webstractor.com/api/extract'
+  'https://api.webstractor.com/v1/extract'
 );
 
 endpoint.searchParams.set('url', 'https://example.com/article');
@@ -20,28 +20,28 @@ const result = await response.json();`;
 <DocsLayout {title} {description} path="/docs/quickstart/">
   <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Quickstart</p>
   <h1>Extract your first URL.</h1>
-  <p class="text-[1.08rem]">Call <code>GET /api/extract</code> with a public page URL and your preferred output format.</p>
+  <p class="text-[1.08rem]">Call <code>GET /v1/extract</code> with a public page URL and your preferred output format.</p>
 
   <h2>Markdown</h2>
-  <pre><code>curl --get 'https://webstractor.com/api/extract' \
+  <pre><code>curl --get 'https://api.webstractor.com/v1/extract' \
   --data-urlencode 'url=https://example.com/article' \
   --data-urlencode 'format=markdown'</code></pre>
   <p>A successful request returns a raw <code>text/markdown; charset=utf-8</code> body.</p>
 
   <h2>JSON</h2>
-  <pre><code>curl --get 'https://webstractor.com/api/extract' \
+  <pre><code>curl --get 'https://api.webstractor.com/v1/extract' \
   --data-urlencode 'url=https://example.com/article' \
   --data-urlencode 'format=json'</code></pre>
   <p>JSON is the default, so <code>format=json</code> may be omitted. It contains typed metadata and attributes plus the extracted Markdown body in <code>content</code>. Request Markdown when you want only the readable body.</p>
 
   <h2>Search</h2>
   <p>Use the dedicated GET endpoints when you need to discover webpages, current news, openly licensed images, public videos, places, stocks, or market movers before extracting a known URL.</p>
-  <pre><code>GET /api/search?q=AI+web+data
-GET /api/news?q=AI+infrastructure
-GET /api/images?q=coral+reef
-GET /api/videos?q=Cloudflare+Workers+tutorial
-GET /api/places?q=Brandenburg+Gate+Berlin
-GET /api/places?q=coffee+Berlin&amp;lat=52.52&amp;lon=13.405</code></pre>
+  <pre><code>GET /v1/search?q=AI+web+data
+GET /v1/news?q=AI+infrastructure
+GET /v1/images?q=coral+reef
+GET /v1/videos?q=Cloudflare+Workers+tutorial
+GET /v1/places?q=Brandenburg+Gate+Berlin
+GET /v1/places?q=coffee+Berlin&amp;lat=52.52&amp;lon=13.405</code></pre>
 
   <h2>JavaScript</h2>
   <pre><code>{javascriptExample}</code></pre>

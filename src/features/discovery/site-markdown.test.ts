@@ -34,7 +34,7 @@ describe('agent-readable site Markdown', () => {
     ]) {
       const markdown = getSiteMarkdown(path);
       expect(markdown).toMatch(/^# /);
-      expect(markdown).toMatch(/\/(?:api\/(?:extract|search|news|images|videos|places|finance)|mcp)/);
+      expect(markdown).toMatch(/\/(?:v1\/(?:extract|search|news|images|videos|places|finance)|mcp)/);
     }
   });
 

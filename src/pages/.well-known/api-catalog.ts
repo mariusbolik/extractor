@@ -3,6 +3,7 @@ import type { APIRoute } from 'astro';
 export const prerender = false;
 
 const origin = 'https://webstractor.com';
+const apiOrigin = 'https://api.webstractor.com/v1';
 const links = [
   '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
   '</openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json"',
@@ -17,47 +18,47 @@ const catalog = {
       anchor: `${origin}/.well-known/api-catalog`,
       item: [
         {
-          href: `${origin}/api/extract`,
+          href: `${apiOrigin}/extract`,
           title: 'Public URL and PDF extraction API, including bounded PDF uploads',
           type: 'application/json',
         },
         {
-          href: `${origin}/api/search`,
+          href: `${apiOrigin}/search`,
           title: 'Public web and PDF-source search API',
           type: 'application/json',
         },
         {
-          href: `${origin}/api/news`,
+          href: `${apiOrigin}/news`,
           title: 'Public news search API',
           type: 'application/json',
         },
         {
-          href: `${origin}/api/images`,
+          href: `${apiOrigin}/images`,
           title: 'Public image search API',
           type: 'application/json',
         },
         {
-          href: `${origin}/api/videos`,
+          href: `${apiOrigin}/videos`,
           title: 'Public video search API',
           type: 'application/json',
         },
         {
-          href: `${origin}/api/places`,
+          href: `${apiOrigin}/places`,
           title: 'Public place search API',
           type: 'application/json',
         },
         {
-          href: `${origin}/api/finance`,
+          href: `${apiOrigin}/finance`,
           title: 'Public finance API',
           type: 'application/json',
         },
         {
-          href: `${origin}/api/finance/search`,
+          href: `${apiOrigin}/finance/search`,
           title: 'Public stock-symbol search API',
           type: 'application/json',
         },
         {
-          href: `${origin}/api/finance/movers`,
+          href: `${apiOrigin}/finance/movers`,
           title: 'Public daily market movers API',
           type: 'application/json',
         },

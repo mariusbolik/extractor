@@ -12,7 +12,7 @@ const description = 'Find current public news coverage for AI agents through a c
   <p class="text-[1.08rem]">Search current public news with one cacheable GET request. Results are normalized article entities with titles, publishers, publication dates, summaries, and public article links when available.</p>
 
   <h2>Request</h2>
-  <pre><code>curl --get 'https://webstractor.com/api/news' \
+  <pre><code>curl --get 'https://api.webstractor.com/v1/news' \
   --data-urlencode 'q=AI infrastructure' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'format=json'</code></pre>
@@ -38,7 +38,7 @@ const description = 'Find current public news coverage for AI agents through a c
   "type": "feed",
   "source": "google-news",
   "id": "news-search:sha256:…",
-  "url": "https://webstractor.com/api/news?q=AI+infrastructure&limit=10&format=json",
+  "url": "https://api.webstractor.com/v1/news?q=AI+infrastructure&limit=10&format=json",
   "title": "News results for AI infrastructure",
   "author": null,
   "publishedAt": "2026-08-02T10:00:00.000Z",

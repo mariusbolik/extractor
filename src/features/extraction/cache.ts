@@ -4,6 +4,7 @@ import {
   type OutputFormat,
   type PublicExtractionResult,
 } from '@webstractor/core';
+import { canonicalApiUrlForInternal } from './public-api-route';
 
 export const API_CACHE_VERSION = '2026-08-extract-content-json-v20';
 const SEARCH_CACHE_VERSION = '2026-08-direct-safe-search-v17';
@@ -70,13 +71,15 @@ export function publicResultRepresentation(
   path: string,
   format: OutputFormat,
 ): { text: string; contentType: string; structuredContent?: ReturnType<typeof toPublicJsonExtractionResult> } {
+  const canonicalUrl = path === '/api/extract' ? null : canonicalApiUrlForInternal(result.url);
+  const publicResult = canonicalUrl ? { ...result, url: canonicalUrl.toString() } : result;
   if (format === 'markdown') {
-    return { text: result.content, contentType: 'text/markdown; charset=utf-8' };
+    return { text: publicResult.content, contentType: 'text/markdown; charset=utf-8' };
   }
   if (path === '/api/extract') {
-    return { text: JSON.stringify(result), contentType: 'application/json; charset=utf-8' };
+    return { text: JSON.stringify(publicResult), contentType: 'application/json; charset=utf-8' };
   }
-  const structuredContent = toPublicJsonExtractionResult(result);
+  const structuredContent = toPublicJsonExtractionResult(publicResult);
   return {
     text: JSON.stringify(structuredContent),
     contentType: 'application/json; charset=utf-8',
