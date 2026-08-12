@@ -7,7 +7,7 @@ import {
   type ExtractionDependencies,
   type PublicExtractionResult,
 } from '@webstractor/core';
-import { renderPageHtml } from './browser';
+import { fetchCopartLotJson, renderPageHtml } from './browser';
 
 type ExtractionRuntime = Pick<Env, 'BROWSER_RATE_LIMITER' | 'EXTRACT_RATE_LIMITER'> & {
   BROWSER?: BrowserRun;
@@ -65,6 +65,9 @@ export async function runPublicExtraction(
     googleNewsFetcher: options.googleNewsFetcher
       ?? options.fetcher
       ?? workerGoogleNewsFetcher,
+    ...(runtime.BROWSER
+      ? { fetchCopartLot: (lotNumber: string) => fetchCopartLotJson(lotNumber, runtime.BROWSER!) }
+      : {}),
     ...(runtime.BROWSER
       ? { renderPageHtml: (url: URL) => renderPageHtml(url, runtime.BROWSER!) }
       : {}),

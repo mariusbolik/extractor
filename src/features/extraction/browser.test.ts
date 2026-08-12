@@ -5,6 +5,7 @@ import {
   alignedBrowserUserAgent,
   browserRunBindingForEngine,
   clientRenderRootSelector,
+  fetchCopartLotJson,
   normalizeBrowserRunError,
   renderPageHtml,
   shouldFallbackFromKitesurf,
@@ -101,5 +102,13 @@ describe('Browser Run normalization', () => {
       expect(renderer).toHaveBeenCalledOnce();
       expect(shouldFallbackFromKitesurf(error)).toBe(false);
     }
+  });
+
+  it('uses Kitesurf first for the fixed Copart lot transport', async () => {
+    const binding = {} as BrowserRun;
+    const fetcher = vi.fn().mockResolvedValue({ returnCode: 1 });
+
+    await expect(fetchCopartLotJson('52547036', binding, fetcher)).resolves.toEqual({ returnCode: 1 });
+    expect(fetcher).toHaveBeenCalledWith('52547036', binding, 'kitesurf');
   });
 });

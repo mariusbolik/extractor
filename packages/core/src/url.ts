@@ -94,6 +94,11 @@ export function isXUrl(url: URL): boolean {
   );
 }
 
+export function copartLotNumber(url: URL): string | null {
+  if (!['copart.com', 'www.copart.com'].includes(url.hostname.toLowerCase())) return null;
+  return url.pathname.match(/^\/lot\/(\d{6,12})(?:\/|$)/i)?.[1] ?? null;
+}
+
 export function isRedditUrl(url: URL): boolean {
   const hostname = url.hostname.toLowerCase();
   return hostname === 'reddit.com' || hostname === 'www.reddit.com' || hostname.endsWith('.reddit.com');

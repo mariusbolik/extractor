@@ -214,6 +214,29 @@ describe('extractUrl', () => {
     expect(toPublicExtractionResult(result)).not.toHaveProperty('method');
   });
 
+  it('extracts an exact Copart lot through its bounded structured transport', async () => {
+    const copartLot = {
+      dynamicLotDetails: { buyTodayFlag: 'Y', buyTodayBid: 3200, saleStatus: 'MINIMUM_BID' },
+      lotNumberStr: '52547036', ln: 52547036, mkn: 'BMW', lm: '320', lcy: 2014,
+      ld: '2014 BMW 320 I XDRIVE', cuc: 'USD', orr: 121584, ord: 'ACTUAL',
+      dd: 'MECHANICAL', tgd: 'CLEAN TITLE', locCity: 'CANDIA', locState: 'NH',
+      vehTypDesc: 'AUTOMOBILE',
+    };
+    const result = await extractUrl('https://www.copart.com/lot/52547036/example', {
+      fetchCopartLot: async () => ({ returnCode: 1, data: { lotDetails: copartLot } }),
+      renderPageHtml: renderPageHtmlMock,
+      allowBrowser: async () => true,
+    });
+
+    expect(result).toMatchObject({
+      type: 'product', id: '52547036', method: 'copart-embedded-json',
+      attributes: { price: 320_000, currency: 'USD' },
+    });
+    expect(result.content).toContain('121,584 miles (ACTUAL)');
+    expect(toPublicExtractionResult(result)).not.toHaveProperty('method');
+    expect(renderPageHtmlMock).not.toHaveBeenCalled();
+  });
+
   it('uses descriptive publisher metadata before Browser Rendering', async () => {
     const description = 'This public application description is detailed enough to give an agent useful context without launching an expensive browser session.';
     const result = await extractUrl('https://example.com/app', {

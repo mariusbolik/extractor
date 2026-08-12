@@ -12,6 +12,7 @@ const CLIENT_RENDER_SETTLE_TIMEOUT_MS = 4_000;
 const CLIENT_RENDER_STABILITY_MS = 500;
 const BROWSER_CLOSE_TIMEOUT_MS = 1_000;
 const MAX_RENDERED_BYTES = 5 * 1024 * 1024;
+const MAX_COPART_LOT_BYTES = 500_000;
 
 const UNNEEDED_RESOURCE_TYPES = new Set(['font', 'image', 'media']);
 const CLIENT_ROOT_SELECTORS = [
@@ -26,6 +27,12 @@ type BrowserRenderer = (
   binding: BrowserRun,
   engine: BrowserEngine,
 ) => Promise<string>;
+
+type BrowserJsonFetcher = (
+  lotNumber: string,
+  binding: BrowserRun,
+  engine: BrowserEngine,
+) => Promise<unknown>;
 
 /** Select a Browser Run engine without introducing a runtime API credential. */
 export function browserRunBindingForEngine(
@@ -310,5 +317,65 @@ export async function renderPageHtml(
   } catch (error) {
     if (!shouldFallbackFromKitesurf(error)) throw error;
     return renderer(url, binding, 'chromium');
+  }
+}
+
+async function fetchCopartLotJsonWithEngine(
+  lotNumber: string,
+  binding: BrowserRun,
+  engine: BrowserEngine,
+): Promise<unknown> {
+  if (!/^\d{6,12}$/.test(lotNumber)) {
+    throw new ExtractionError('invalid_url', 'A valid Copart lot number is required.', 400);
+  }
+
+  let browser: Awaited<ReturnType<typeof puppeteer.launch>> | null = null;
+  try {
+    browser = await puppeteer.launch(browserRunBindingForEngine(binding, engine));
+    const page = await browser.newPage();
+    const endpoint = `https://www.copart.com/public/data/lotdetails/solr/${lotNumber}`;
+    const response = await page.goto(endpoint, {
+      waitUntil: 'domcontentloaded',
+      timeout: BROWSER_TIMEOUT_MS,
+    });
+    if (!response) throw new ExtractionError('upstream_error', 'The source did not return an HTTP response.', 502);
+    if (!response.ok()) {
+      if (response.status() === 404 || response.status() === 410) {
+        throw new ExtractionError('not_found', 'The Copart lot was not found.', 404);
+      }
+      throw sourceResponseError(response.status());
+    }
+
+    const body = await page.evaluate(() => document.body?.innerText ?? '');
+    if (new TextEncoder().encode(body).byteLength > MAX_COPART_LOT_BYTES) {
+      throw new ExtractionError('content_too_large', 'The Copart lot data is larger than 500 KB.', 413);
+    }
+    if (!/^\s*\{/.test(body)) {
+      assertNoAccessInterstitial(body);
+      throw new ExtractionError('extraction_failed', 'The Copart lot did not return structured data.', 422);
+    }
+    try {
+      return JSON.parse(body);
+    } catch {
+      throw new ExtractionError('extraction_failed', 'The Copart lot returned malformed structured data.', 422);
+    }
+  } catch (error) {
+    throw normalizeBrowserRunError(error, Boolean(browser));
+  } finally {
+    if (browser) await closeBrowserWithinDeadline(browser);
+  }
+}
+
+/** Fetch one numeric Copart lot from its fixed public structured representation. */
+export async function fetchCopartLotJson(
+  lotNumber: string,
+  binding: BrowserRun,
+  fetcher: BrowserJsonFetcher = fetchCopartLotJsonWithEngine,
+): Promise<unknown> {
+  try {
+    return await fetcher(lotNumber, binding, 'kitesurf');
+  } catch (error) {
+    if (!shouldFallbackFromKitesurf(error)) throw error;
+    return fetcher(lotNumber, binding, 'chromium');
   }
 }

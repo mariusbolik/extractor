@@ -1017,11 +1017,11 @@ try {
     text: /HubSpot Blog/i,
   });
   await submitExtraction({
-    url: 'https://www.copart.com/',
+    url: 'https://www.copart.com/lot/52547036/clean-title-2014-bmw-320-i-xdrive-nh-candia',
     format: 'json',
     source: 'web',
-    type: 'article',
-    text: /Online Auto Auctions/i,
+    type: 'product',
+    text: /2014 BMW 320 I XDRIVE/i,
   });
   await submitExtraction({
     url: 'https://bsky.app/profile/bsky.app/post/3mqcp5qjdfs26',

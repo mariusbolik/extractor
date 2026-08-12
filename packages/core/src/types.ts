@@ -17,6 +17,7 @@ export type ExtractionMethod =
   | 'product-list-html'
   | 'product-jsonld'
   | 'browser'
+  | 'copart-embedded-json'
   | 'amazon-html'
   | 'amazon-search-html'
   | 'amazon-list-html'
@@ -294,6 +295,8 @@ export function toPublicJsonExtractionResult(result: PublicExtractionResult): Pu
 
 export interface ExtractionDependencies {
   fetcher?: typeof fetch;
+  /** Optional host transport for one fixed numeric Copart lot-data request. */
+  fetchCopartLot?: (lotNumber: string) => Promise<unknown>;
   /** Optional host transport for the exact Google News RSS request only. */
   googleNewsFetcher?: typeof fetch;
   /** Optional high-cost renderer supplied by the hosting application. */
