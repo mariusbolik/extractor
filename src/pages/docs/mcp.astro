@@ -35,7 +35,7 @@ const description = 'Connect an MCP client to webstractor.com for webpage, news,
       <tr><td><code>focus</code></td><td>No</td><td>A short requested topic, such as <code>pricing</code>, <code>features</code>, or <code>FAQ</code>.</td></tr>
     </tbody>
   </table>
-  <p>Choose Markdown when an agent needs only the readable body. Choose JSON for stable, typed fields plus the same extracted Markdown in <code>content</code>, using <a href="/docs/schema/">schema version 1</a>.</p>
+  <p>Choose Markdown when an agent needs the readable body or combined collection. Choose JSON for stable, typed fields; individual entities include Markdown <code>content</code>, while feed and profile collections stay content-free, using <a href="/docs/schema/">schema version 1</a>.</p>
 
   <h3><code>search_web</code></h3>
   <p>Find public pages when no exact URL is known. The tool returns ordered titles, URLs, and snippets and accepts:</p>
@@ -50,6 +50,12 @@ const description = 'Connect an MCP client to webstractor.com for webpage, news,
     </tbody>
   </table>
   <p>Use <code>search_web</code> for discovery and <code>extract_public_url</code> for the full content of a selected result.</p>
+
+  <h3><code>search_x_posts</code></h3>
+  <p>Find public X posts by keyword, phrase, hashtag, or supported search expression. It accepts a required <code>query</code>, optional <code>format</code>, a <code>limit</code> from 1 to 20, and <code>feed=latest|top|media</code>. JSON calls include schema-v1 post entities for compatible clients.</p>
+
+  <h3><code>search_x_users</code></h3>
+  <p>Resolve public X profiles by display name, handle, brand, or organization. It accepts a required <code>query</code>, optional <code>format</code>, and a <code>limit</code> from 1 to 20. Results include canonical profile links and available profile metadata.</p>
 
   <h3><code>search_images</code></h3>
   <p>Find openly licensed public images with source pages, media URLs, creators, dimensions, and license metadata. It accepts a required <code>query</code>, optional <code>format</code>, a <code>limit</code> from 1 to 20, and the same <code>usage</code> and <code>orientation</code> controls as the image GET API.</p>

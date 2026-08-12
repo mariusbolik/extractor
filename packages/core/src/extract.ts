@@ -14,12 +14,12 @@ import { extractVimeo } from './adapters/vimeo';
 import { extractWebPage } from './adapters/web';
 import { extractWeChatArticle } from './adapters/wechat';
 import { extractWikipediaArticle } from './adapters/wikipedia';
-import { extractTweet } from './adapters/x';
+import { extractTweet, extractXProfile } from './adapters/x';
 import { extractYahooFinanceQuote } from './adapters/yahoo-finance';
 import { extractYouTube } from './adapters/youtube';
 import { ExtractionError } from './errors';
 import { toPublicExtractionResult, type ExtractionDependencies, type ExtractionResult } from './types';
-import { amazonProductAsin, amazonPublicListInfo, amazonSearchQuery, appStoreTrackId, copartLotNumber, googlePlayPackageId, isBlueskyPostUrl, isBlueskyProfileUrl, isGoogleNewsUrl, isInstagramUrl, isPossibleMastodonStatusUrl, isRedditUrl, isSoundCloudUrl, isSpotifyUrl, isTikTokUrl, isVimeoUrl, isWeChatArticleUrl, isXUrl, isYouTubeUrl, validateTargetUrl, wikipediaArticleInfo, yahooFinanceSymbol } from './url';
+import { amazonProductAsin, amazonPublicListInfo, amazonSearchQuery, appStoreTrackId, copartLotNumber, googlePlayPackageId, isBlueskyPostUrl, isBlueskyProfileUrl, isGoogleNewsUrl, isInstagramUrl, isPossibleMastodonStatusUrl, isRedditUrl, isSoundCloudUrl, isSpotifyUrl, isTikTokUrl, isVimeoUrl, isWeChatArticleUrl, isXUrl, isYouTubeUrl, validateTargetUrl, wikipediaArticleInfo, xProfileHandle, yahooFinanceSymbol } from './url';
 
 const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
 
@@ -46,6 +46,7 @@ export async function extractUrl(
   else if (isTikTokUrl(url)) result = await extractTikTok(url, dependencies);
   else if (isWeChatArticleUrl(url)) result = await extractWeChatArticle(url, dependencies);
   else if (wikipediaArticleInfo(url)) result = await extractWikipediaArticle(url, dependencies);
+  else if (xProfileHandle(url)) result = await extractXProfile(url, dependencies);
   else if (isXUrl(url)) result = await extractTweet(url, dependencies);
   else if (yahooFinanceSymbol(url)) result = await extractYahooFinanceQuote(url, dependencies);
   else if (isRedditUrl(url)) result = await extractReddit(url, dependencies);

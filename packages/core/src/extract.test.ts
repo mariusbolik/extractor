@@ -453,6 +453,66 @@ describe('extractUrl', () => {
     expect(renderPageHtmlMock).not.toHaveBeenCalled();
   });
 
+  it('uses the public Bluesky profile and author feed when the advertised feed is unavailable', async () => {
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      const url = new URL(input instanceof Request ? input.url : input.toString());
+      if (url.pathname.endsWith('/rss')) return new Response('Unavailable', { status: 503 });
+      if (url.pathname.endsWith('/app.bsky.actor.getProfile')) {
+        return Response.json({
+          did: 'did:plc:alice',
+          handle: 'alice.example',
+          displayName: 'Alice',
+          description: 'A public profile.',
+          avatar: 'https://cdn.bsky.app/img/avatar/plain/did:plc:alice/example@jpeg',
+          followersCount: 12,
+          followsCount: 4,
+          postsCount: 30,
+          verification: { verifiedStatus: 'valid' },
+        });
+      }
+      return Response.json({
+        feed: [{
+          post: {
+            uri: 'at://did:plc:alice/app.bsky.feed.post/3abc',
+            author: { handle: 'alice.example', displayName: 'Alice' },
+            record: { text: 'A recent public post. #Public', createdAt: '2026-07-31T19:00:00Z', tags: ['Public'] },
+            likeCount: 8,
+            replyCount: 1,
+            repostCount: 2,
+            quoteCount: 1,
+          },
+        }],
+      });
+    });
+
+    const result = await extractUrl('https://bsky.app/profile/alice.example', {
+      fetcher,
+      renderPageHtml: renderPageHtmlMock,
+      allowBrowser: async () => true,
+    });
+
+    expect(result).toMatchObject({
+      source: 'bluesky',
+      type: 'profile',
+      method: 'bluesky-api',
+      id: 'did:plc:alice',
+      author: 'Alice (@alice.example)',
+      attributes: {
+        verified: true,
+        followerCount: 12,
+        followingCount: 4,
+        postCount: 30,
+      },
+    });
+    expect(result.items).toHaveLength(1);
+    expect(result.items![0]).toMatchObject({
+      id: '3abc',
+      attributes: { hashtags: ['Public'], likeCount: 8, replyCount: 1, repostCount: 2, quoteCount: 1 },
+    });
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(renderPageHtmlMock).not.toHaveBeenCalled();
+  });
+
   it('returns normalized YouTube oEmbed video metadata', async () => {
     const result = await extractUrl('https://youtu.be/abcdefghijk', {
       fetcher: mockFetch(JSON.stringify({
@@ -593,6 +653,137 @@ describe('extractUrl', () => {
     expect(publicResult.attributes).toMatchObject({ hashtags: ['firstpost'], likeCount: 100, replyCount: 8 });
     expect(publicResult).not.toHaveProperty('method');
     expect(result.method).toBe('react-tweet');
+  });
+
+  it('returns an X profile with recent public posts through the injected guest transport', async () => {
+    const profile = {
+      data: {
+        user: {
+          result: {
+            __typename: 'User',
+            rest_id: '32499999',
+            is_blue_verified: true,
+            core: { screen_name: 'Cloudflare', name: 'Cloudflare' },
+            profile_bio: { description: 'Helping build a better Internet.' },
+            relationship_counts: { followers: 300000, following: 5000 },
+            tweet_counts: { tweets: 48000 },
+            avatar: { image_url: 'https://pbs.twimg.com/profile_images/cloudflare.jpg' },
+            banner: { image_url: 'https://pbs.twimg.com/profile_banners/cloudflare.jpg' },
+          },
+        },
+      },
+    };
+    const timeline = {
+      data: {
+        user: {
+          result: {
+            timeline: {
+              timeline: {
+                instructions: [{
+                  type: 'TimelineAddEntries',
+                  entries: [{
+                    content: {
+                      __typename: 'TimelineTimelineItem',
+                      itemContent: {
+                        __typename: 'TimelineTweet',
+                        tweet_results: {
+                          result: {
+                            __typename: 'Tweet',
+                            rest_id: '2086800991945425033',
+                            core: {
+                              user_results: {
+                                result: {
+                                  __typename: 'User',
+                                  is_blue_verified: true,
+                                  core: { screen_name: 'Cloudflare', name: 'Cloudflare' },
+                                  avatar: { image_url: 'https://pbs.twimg.com/profile_images/cloudflare.jpg' },
+                                },
+                              },
+                            },
+                            views: { count: '1200' },
+                            legacy: {
+                              id_str: '2086800991945425033',
+                              full_text: 'A recent public X post. #Internet',
+                              created_at: 'Mon Aug 10 16:00:00 +0000 2026',
+                              lang: 'en',
+                              favorite_count: 20,
+                              reply_count: 2,
+                              retweet_count: 3,
+                              quote_count: 1,
+                              entities: { hashtags: [{ text: 'Internet' }] },
+                              extended_entities: {
+                                media: [{
+                                  type: 'photo',
+                                  media_url_https: 'https://pbs.twimg.com/media/public.jpg',
+                                  ext_alt_text: 'A public image',
+                                  original_info: { width: 1200, height: 630 },
+                                }],
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  }],
+                }],
+              },
+            },
+          },
+        },
+      },
+    };
+    const xGuestFetcher = vi.fn<typeof fetch>(async (input) => {
+      const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
+      const body = requestUrl.pathname.endsWith('/UserByScreenName') ? profile : timeline;
+      return Response.json(body);
+    });
+
+    const result = await extractUrl('https://x.com/Cloudflare', { xGuestFetcher });
+    const publicResult = toPublicExtractionResult(result);
+
+    expect(result).toMatchObject({
+      source: 'x',
+      type: 'profile',
+      method: 'x-guest',
+      id: '32499999',
+      url: 'https://x.com/Cloudflare',
+      author: 'Cloudflare (@Cloudflare)',
+      attributes: {
+        handle: '@Cloudflare',
+        biography: 'Helping build a better Internet.',
+        verified: true,
+        followerCount: 300000,
+        followingCount: 5000,
+        postCount: 48000,
+      },
+    });
+    expect(result.items).toHaveLength(1);
+    expect(result.items![0]).toMatchObject({
+      type: 'post',
+      id: '2086800991945425033',
+      author: 'Cloudflare (@Cloudflare)',
+      publishedAt: '2026-08-10T16:00:00.000Z',
+      attributes: {
+        hashtags: ['Internet'],
+        likeCount: 20,
+        replyCount: 2,
+        repostCount: 3,
+        quoteCount: 1,
+        viewCount: 1200,
+        mediaType: 'image',
+      },
+    });
+    expect(result.items![0].media[0]).toMatchObject({
+      url: 'https://pbs.twimg.com/media/public.jpg',
+      alt: 'A public image',
+      width: 1200,
+      height: 630,
+    });
+    expect(publicResult).not.toHaveProperty('method');
+    expect(xGuestFetcher).toHaveBeenCalledTimes(2);
+    for (const [input] of xGuestFetcher.mock.calls) {
+      expect(new URL(input instanceof Request ? input.url : input.toString()).hostname).toBe('api.x.com');
+    }
   });
 
   it('uses an advertised WordPress post endpoint before Browser Rendering', async () => {

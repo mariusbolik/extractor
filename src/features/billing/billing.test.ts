@@ -162,7 +162,7 @@ describe('pricing tiers', () => {
     expect(pricing).toContain('>New users</strong>');
     expect(pricing).toContain('items-baseline gap-3 whitespace-nowrap');
     expect(pricing).toContain('/ 1,000 credits');
-    expect(pricing).toContain('Each extraction, web search, news search, image search, video search, place or map search, or finance request counts as one credit.');
+    expect(pricing).toContain('Each extraction, search, finance, or website screenshot request counts as one credit.');
     expect(pricing).toContain('<span>Extract data from any supported source</span>');
     expect(pricing.match(/name="heroicons:check"/g)).toHaveLength(5);
     expect(pricing).not.toContain('/ 1,000 extractions');

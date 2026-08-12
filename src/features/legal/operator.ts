@@ -21,4 +21,4 @@ export const legalOperator = {
   email: 'support@webstractor.com',
 } as const;
 
-export const LEGAL_LAST_UPDATED = 'August 4, 2026';
+export const LEGAL_LAST_UPDATED = 'August 11, 2026';

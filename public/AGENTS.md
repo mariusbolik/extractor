@@ -22,7 +22,13 @@ MCP clients can instead connect to `https://webstractor.com/mcp` and call the re
 
 For discovery, call `GET https://api.webstractor.com/v1/search` with a required `q`, optional `limit`, canonical BCP 47 `language`, two-letter `country`, optional `filetype=pdf`, and `format=json|markdown`. MCP clients can call `search_web`. Safe search is always strict.
 
+For partial query input, call `GET https://api.webstractor.com/v1/autocomplete` with a required `q`, optional `limit`, canonical BCP 47 `language`, two-letter `country`, and `format=json|markdown`. Suggestions link to the equivalent `/v1/search` request. Safe search is always strict.
+
 For current coverage, call `GET https://api.webstractor.com/v1/news` with a required `q`, optional locale, `timeframe=any|1h|1d|7d|30d`, limit, and format. MCP clients can call `search_news`.
+
+For public posts on X, call `GET https://api.webstractor.com/v1/x/search` with a required `q`, optional `feed=latest|top|media`, limit from 1 to 20, and format. MCP clients can call `search_x_posts`. Results are bounded schema-v1 feeds of semantic `post` entities and may include authors, timestamps, engagement counts, and media metadata when the public result exposes them.
+
+To resolve public X profiles by display name, handle, brand, or organization, call `GET https://api.webstractor.com/v1/x/users` with a required `q`, optional limit from 1 to 20, and format. MCP clients can call `search_x_users`. Results are schema-v1 feeds of semantic `profile` entities; unavailable counts are omitted.
 
 For openly licensed images, call `GET https://api.webstractor.com/v1/images` with a required `q`, optional `limit`, `usage`, `orientation`, and format. MCP clients can call `search_images`.
 

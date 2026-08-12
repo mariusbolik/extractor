@@ -24,7 +24,7 @@ const description = 'The versioned webstractor.com JSON entity schema, including
         <tr><td><code>title</code></td><td>string or null</td><td>The entity title or display label.</td></tr>
         <tr><td><code>author</code></td><td>string or null</td><td>The public author, publisher, or creator name.</td></tr>
         <tr><td><code>publishedAt</code></td><td>ISO date or null</td><td>The publication timestamp when the source exposes one.</td></tr>
-        <tr><td><code>content</code></td><td>string</td><td>Extracted Markdown on <code>/v1/extract</code> JSON responses. Discovery and finance JSON omit it.</td></tr>
+        <tr><td><code>content</code></td><td>string</td><td>Extracted Markdown for singular <code>/v1/extract</code> JSON entities. Collection-shaped feeds and profiles, discovery, and finance JSON omit it.</td></tr>
         <tr><td><code>media</code></td><td>array</td><td>Typed public image, video, or audio references.</td></tr>
         <tr><td><code>attributes</code></td><td>object</td><td>Fields specific to the selected entity type.</td></tr>
       </tbody>
@@ -64,7 +64,7 @@ const description = 'The versioned webstractor.com JSON entity schema, including
   <p>Posts can expose <code>handle</code>, <code>authorImageUrl</code>, <code>language</code>, <code>verified</code>, <code>edited</code>, <code>sensitive</code>, reply and quoted-post URLs, <code>coauthors</code>, <code>locationName</code>, <code>sponsored</code>, <code>contentWarning</code>, <code>mediaType</code>, <code>durationSeconds</code>, <code>hashtags</code>, and available non-negative engagement counts such as likes, replies, reposts, shares, quotes, and views.</p>
 
   <h2>Feeds and profiles</h2>
-  <p><code>feed</code> and <code>profile</code> responses include an <code>items</code> array. On <code>/v1/extract</code>, the root entity and nested items include <code>content</code>. Discovery and finance endpoints keep their root entities and items content-free. Other response types omit <code>items</code>.</p>
+  <p><code>feed</code> and <code>profile</code> responses include a structured <code>items</code> array. Their JSON root and nested items omit <code>content</code> to avoid embedding Markdown inside collection responses. Request <code>format=markdown</code> for the readable combined feed or profile. Other response types omit <code>items</code>.</p>
   <p>Profiles can expose <code>verified</code>, <code>pronouns</code>, follower, following, post, and total-like counts when the public page provides them.</p>
   <p>Web search returns a <code>feed</code> whose ordered <code>document</code> items contain result titles, URLs, and snippets. Item order represents relevance rank.</p>
   <p>News search returns a <code>google-news</code> <code>feed</code> whose <code>article</code> items can include publishers, publication dates, summaries, and public links.</p>
@@ -89,7 +89,7 @@ const description = 'The versioned webstractor.com JSON entity schema, including
 
   <h2>Nulls and omitted fields</h2>
   <p>Shared nullable fields are always present and use <code>null</code> when the source does not provide a value. Optional type-specific details inside <code>attributes</code> and optional media details are omitted when unavailable.</p>
-  <p><code>/v1/extract?format=json</code> includes readable Markdown in <code>content</code>. Search, news, image, video, place, and finance JSON remain content-free; their Markdown formats provide readable summaries or snippets.</p>
+  <p><code>/v1/extract?format=json</code> includes readable Markdown in <code>content</code> for singular entities. Feed and profile JSON and all search, news, image, video, place, and finance JSON remain content-free; their Markdown formats provide readable summaries or snippets.</p>
 
   <h2>Machine-readable definitions</h2>
   <ul>

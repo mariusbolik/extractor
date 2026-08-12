@@ -1,6 +1,9 @@
 export { extractUrl } from './extract';
 export { extractPdfBytes, isPdfBytes, MAX_PDF_BYTES, MAX_PDF_PAGES } from './pdf';
 export { normalizeSearchQuery, normalizeSearchSite, searchWeb } from './search';
+export { autocompleteSearch } from './autocomplete';
+export { searchXPosts } from './x-search';
+export { searchXUsers } from './x-user-search';
 export { searchImages } from './images';
 export { normalizeVideoCreator, searchVideos } from './videos';
 export { searchPlaces } from './places';
@@ -13,7 +16,7 @@ export { normalizeChoice, normalizeCoordinate, normalizeCountryCode, normalizeLa
 export { ExtractionError, sourceResponseError, toExtractionError } from './errors';
 export { assertNoAccessInterstitial, isAccessInterstitialHtml } from './access-interstitial';
 export { extractionTtl } from './cache';
-export { toPublicExtractionResult, toPublicJsonExtractionResult } from './types';
+export { toPublicExtractionResult, toPublicExtractJsonExtractionResult, toPublicJsonExtractionResult } from './types';
 export type {
   ExtractedItem,
   ExtractedMedia,
@@ -25,9 +28,14 @@ export type {
   ExtractionSource,
   OutputFormat,
   PublicExtractionResult,
+  PublicExtractJsonExtractionResult,
   PublicJsonExtractedItem,
   PublicJsonExtractionResult,
   SearchDependencies,
+  AutocompleteDependencies,
+  XSearchDependencies,
+  XSearchFeed,
+  XUserSearchDependencies,
   ImageSearchDependencies,
   ImageOrientation,
   ImageUsage,
@@ -49,6 +57,7 @@ export type {
 export {
   ExtractionEntitySchema,
   ExtractionResponseSchema,
+  PublicExtractJsonExtractionResponseSchema,
   PublicJsonExtractionEntitySchema,
   PublicJsonExtractionResponseSchema,
   contentFreeExtractionJsonSchema,

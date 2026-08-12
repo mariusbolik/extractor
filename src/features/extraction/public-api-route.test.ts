@@ -13,15 +13,23 @@ describe("public API hostname routing", () => {
     expect(CANONICAL_PUBLIC_API_PATHS).toEqual([
       "/v1/extract",
       "/v1/search",
+      "/v1/autocomplete",
+      "/v1/x/search",
+      "/v1/x/users",
       "/v1/news",
       "/v1/images",
       "/v1/videos",
       "/v1/places",
+      "/v1/screenshot",
       "/v1/finance",
       "/v1/finance/search",
       "/v1/finance/movers",
     ]);
     expect(internalApiPathForCanonical("/v1/search")).toBe("/api/search");
+    expect(internalApiPathForCanonical("/v1/autocomplete")).toBe("/api/autocomplete");
+    expect(internalApiPathForCanonical("/v1/x/search")).toBe("/api/x/search");
+    expect(internalApiPathForCanonical("/v1/x/users")).toBe("/api/x/users");
+    expect(internalApiPathForCanonical("/v1/screenshot")).toBe("/api/screenshot");
     expect(internalApiPathForCanonical("/v1/unknown")).toBeNull();
     expect(isInternalPublicApiPath("/api/finance/movers")).toBe(true);
     expect(isInternalPublicApiPath("/api/account/keys")).toBe(false);

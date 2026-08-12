@@ -18,6 +18,8 @@ import {
   runPublicSearch,
   runPublicStockSearch,
   runPublicVideoSearch,
+  runPublicXSearch,
+  runPublicXUserSearch,
   toExtractionError,
   toPublicJsonExtractionResult,
   type OutputFormat,
@@ -91,7 +93,7 @@ function searchApiRequestFor(
 
 function verticalSearchApiRequestFor(
   requestInfo: Request | undefined,
-  path: '/api/news' | '/api/images' | '/api/videos' | '/api/places' | '/api/finance/search',
+  path: '/api/news' | '/api/images' | '/api/videos' | '/api/places' | '/api/x/search' | '/api/x/users' | '/api/finance/search',
   query: string,
   _format: 'json' | 'markdown',
   limit: number,
@@ -264,9 +266,9 @@ async function placeSearchToolResult(
  */
 function createExtractorMcpServer(context: McpRequestContext): McpServer {
   const server = new McpServer(
-    { name: 'webstractor.com', version: '1.10.0' },
+    { name: 'webstractor.com', version: '1.12.0' },
     {
-      instructions: 'Use extract_public_url when a user names a known public URL or domain and asks to read, extract, summarize, analyze, or retrieve its current content. It supports public Wikipedia article URLs and exact public WeChat Official Account article URLs as well as other supported public pages. Pass a requested page topic, such as pricing, in focus. Use search_web for public webpage discovery and pass site when discovery must stay on one hostname. Use search_news for current coverage, search_images for openly licensed images, and search_videos for public videos; for a named creator’s latest upload, pass creator, sort=date, and limit=1. Use search_places for named places, addresses, businesses, landmarks, and local categories; pass optional coordinates for nearby-result bias. Use search_stocks when a company or crypto asset name must be resolved to a market symbol, selecting the matching instrument family. Use get_market_movers for daily gainers, losers, and most-active equity rankings. Use get_market_data for current market snapshots with bounded history. When a user requests a currency such as EUR, pass it as quote to get_market_data; do not make a second currency-pair call. get_market_data returns typed schema-v1 data and offers an inline price chart in MCP Apps-capable chats. Extract promising webpage result URLs when full content is needed. Prefer Markdown for reading and JSON for typed fields. Never send credentials or private URLs, and do not use these tools to bypass access controls.',
+      instructions: 'Use extract_public_url when a user names a known public URL or domain and asks to read, extract, summarize, analyze, or retrieve its current content. It supports public Wikipedia article URLs and exact public WeChat Official Account article URLs as well as other supported public pages. Pass a requested page topic, such as pricing, in focus. Use search_web for public webpage discovery and pass site when discovery must stay on one hostname. Use search_x_posts for public posts on X and search_x_users to resolve an X profile by name or handle. Use search_news for current coverage, search_images for openly licensed images, and search_videos for public videos; for a named creator’s latest upload, pass creator, sort=date, and limit=1. Use search_places for named places, addresses, businesses, landmarks, and local categories; pass optional coordinates for nearby-result bias. Use search_stocks when a company or crypto asset name must be resolved to a market symbol, selecting the matching instrument family. Use get_market_movers for daily gainers, losers, and most-active equity rankings. Use get_market_data for current market snapshots with bounded history. When a user requests a currency such as EUR, pass it as quote to get_market_data; do not make a second currency-pair call. get_market_data returns typed schema-v1 data and offers an inline price chart in MCP Apps-capable chats. Extract promising webpage result URLs when full content is needed. Prefer Markdown for reading and JSON for typed fields. Never send credentials or private URLs, and do not use these tools to bypass access controls.',
     },
   );
 
@@ -325,6 +327,99 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
         await cache.put(cacheKey, canonicalResultResponse(extraction.result, extraction.ttl));
 
         return { content: [{ type: 'text' as const, text: representation.text }] };
+      } catch (error) {
+        return mcpError(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    'search_x_posts',
+    {
+      title: 'Search public X posts',
+      description: 'Find public posts on X by keyword, phrase, hashtag, or supported X search operator. Use latest for recent posts, top for ranked results, or media for posts with media. Results contain public post links, text, authors, timestamps, engagement counts, and media metadata when available.',
+      inputSchema: z.object({
+        query: z.string().trim().min(1).max(200).describe('A concise X post query, hashtag, phrase, or supported public search expression.'),
+        format: z.enum(['markdown', 'json']).default('json').describe('JSON for typed post metadata or Markdown for a readable result list.'),
+        limit: z.number().int().min(1).max(20).default(10).describe('Maximum number of ordered public posts to return.'),
+        feed: z.enum(['latest', 'top', 'media']).default('latest').describe('Newest posts, ranked posts, or posts with media.'),
+      }),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+    },
+    async ({ query, format, limit, feed }) => {
+      try {
+        const apiRequest = verticalSearchApiRequestFor(context.requestInfo, '/api/x/search', query, format, limit, { feed });
+        const cache = (caches as CacheStorage & { default: Cache }).default;
+        const cacheKey = apiCacheKey(apiRequest);
+        const cached = await cache.match(cacheKey);
+        if (cached) {
+          const representation = await cachedToolRepresentation(cached, '/api/x/search', format);
+          return {
+            content: [{ type: 'text' as const, text: representation.text }],
+            ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+          };
+        }
+
+        const search = await meteredMcpMiss(context, () => runPublicXSearch(
+          query,
+          clientKeyFor(context.requestInfo),
+          env,
+          { limit, feed, resultUrl: apiRequest.url },
+        ));
+        const representation = toolRepresentation(search.result, '/api/x/search', format);
+        await cache.put(cacheKey, canonicalResultResponse(search.result, search.ttl));
+        return {
+          content: [{ type: 'text' as const, text: representation.text }],
+          ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+        };
+      } catch (error) {
+        return mcpError(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    'search_x_users',
+    {
+      title: 'Search public X users',
+      description: 'Resolve a public X profile by display name, handle, brand, or organization. Results contain canonical public profile links plus available names, biographies, verification, and profile images.',
+      inputSchema: z.object({
+        query: z.string().trim().min(1).max(200).describe('A public X display name, handle, brand, or organization.'),
+        format: z.enum(['markdown', 'json']).default('json').describe('JSON for typed profile metadata or Markdown for a readable result list.'),
+        limit: z.number().int().min(1).max(20).default(10).describe('Maximum number of ordered profiles to return.'),
+      }),
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    async ({ query, format, limit }) => {
+      try {
+        const apiRequest = verticalSearchApiRequestFor(context.requestInfo, '/api/x/users', query, format, limit);
+        const cache = (caches as CacheStorage & { default: Cache }).default;
+        const cacheKey = apiCacheKey(apiRequest);
+        const cached = await cache.match(cacheKey);
+        if (cached) {
+          const representation = await cachedToolRepresentation(cached, '/api/x/users', format);
+          return {
+            content: [{ type: 'text' as const, text: representation.text }],
+            ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+          };
+        }
+        const search = await meteredMcpMiss(context, () => runPublicXUserSearch(
+          query,
+          clientKeyFor(context.requestInfo),
+          env,
+          { limit, resultUrl: apiRequest.url },
+        ));
+        const representation = toolRepresentation(search.result, '/api/x/users', format);
+        await cache.put(cacheKey, canonicalResultResponse(search.result, search.ttl));
+        return {
+          content: [{ type: 'text' as const, text: representation.text }],
+          ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+        };
       } catch (error) {
         return mcpError(error);
       }

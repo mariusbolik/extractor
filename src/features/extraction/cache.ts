@@ -1,13 +1,17 @@
 import {
   ExtractionResponseSchema,
+  toPublicExtractJsonExtractionResult,
   toPublicJsonExtractionResult,
   type OutputFormat,
   type PublicExtractionResult,
 } from '@webstractor/core';
 import { canonicalApiUrlForInternal } from './public-api-route';
 
-export const API_CACHE_VERSION = '2026-08-extract-content-json-v20';
+export const API_CACHE_VERSION = '2026-08-structured-collections-v23';
 const SEARCH_CACHE_VERSION = '2026-08-direct-safe-search-v17';
+const AUTOCOMPLETE_CACHE_VERSION = '2026-08-autocomplete-v2';
+const X_SEARCH_CACHE_VERSION = '2026-08-x-search-v1';
+const X_USER_SEARCH_CACHE_VERSION = '2026-08-x-user-search-v1';
 const NEWS_CACHE_VERSION = '2026-08-hashed-id-v4';
 const IMAGE_CACHE_VERSION = '2026-08-hashed-id-v3';
 const VIDEO_CACHE_VERSION = '2026-08-hashed-id-v8';
@@ -60,6 +64,16 @@ export function isCanonicalResultRequest(request: Request): boolean {
   return request.headers.get(CANONICAL_RESULT_HEADER) === '1';
 }
 
+/** Keep the full entity only on the Worker's private canonical-cache lane. */
+export function extractionRouteJsonResult(
+  request: Request,
+  result: PublicExtractionResult,
+): PublicExtractionResult | ReturnType<typeof toPublicExtractJsonExtractionResult> {
+  return isCanonicalResultRequest(request)
+    ? result
+    : toPublicExtractJsonExtractionResult(result);
+}
+
 export async function readCanonicalResult(response: Response): Promise<PublicExtractionResult> {
   const parsed = ExtractionResponseSchema.safeParse(await response.json());
   if (!parsed.success) throw new Error('Cached API result failed schema validation.');
@@ -77,7 +91,10 @@ export function publicResultRepresentation(
     return { text: publicResult.content, contentType: 'text/markdown; charset=utf-8' };
   }
   if (path === '/api/extract') {
-    return { text: JSON.stringify(publicResult), contentType: 'application/json; charset=utf-8' };
+    return {
+      text: JSON.stringify(toPublicExtractJsonExtractionResult(publicResult)),
+      contentType: 'application/json; charset=utf-8',
+    };
   }
   const structuredContent = toPublicJsonExtractionResult(publicResult);
   return {
@@ -141,6 +158,21 @@ export function apiCacheKey(request: Request): Request {
       output.set('site', site);
     }
   }
+  if (url.pathname === '/api/autocomplete') {
+    output.set('q', normalizedQuery(input.get('q')));
+    output.set('limit', input.get('limit') || '10');
+    output.set('language', language(input.get('language'), 'en-US'));
+    output.set('country', (input.get('country') || 'US').trim().toUpperCase());
+  }
+  if (url.pathname === '/api/x/search') {
+    output.set('q', normalizedQuery(input.get('q')));
+    output.set('limit', input.get('limit') || '10');
+    output.set('feed', input.get('feed') || 'latest');
+  }
+  if (url.pathname === '/api/x/users') {
+    output.set('q', normalizedQuery(input.get('q')));
+    output.set('limit', input.get('limit') || '10');
+  }
   if (url.pathname === '/api/news') {
     output.set('q', normalizedQuery(input.get('q')));
     output.set('limit', input.get('limit') || '10');
@@ -200,6 +232,12 @@ export function apiCacheKey(request: Request): Request {
     '__webstractor_cache',
     url.pathname === '/api/search'
       ? SEARCH_CACHE_VERSION
+      : url.pathname === '/api/autocomplete'
+        ? AUTOCOMPLETE_CACHE_VERSION
+      : url.pathname === '/api/x/search'
+        ? X_SEARCH_CACHE_VERSION
+      : url.pathname === '/api/x/users'
+        ? X_USER_SEARCH_CACHE_VERSION
       : url.pathname === '/api/news'
         ? NEWS_CACHE_VERSION
         : url.pathname === '/api/images'

@@ -11,6 +11,12 @@
       "database_id": "00000000-0000-0000-0000-000000000001"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "SCREENSHOT_CACHE",
+      "bucket_name": "webstractor-screenshots-test"
+    }
+  ],
   "durable_objects": {
     "bindings": [
       { "name": "ACCOUNT_CREDITS", "class_name": "AccountCredits" },

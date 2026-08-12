@@ -1,16 +1,19 @@
 # webstractor.com
 
-> webstractor.com is a public, cache-first API that searches webpages and PDF sources, then turns known public URLs or bounded PDF uploads into clean Markdown or normalized JSON.
+> webstractor.com is a public, cache-first API that searches webpages and PDF sources, turns known public URLs or bounded PDF uploads into clean Markdown or normalized JSON, and captures website screenshots.
 
-No account is required for 10 successful uncached operations per IP each UTC day. New accounts receive a one-time welcome bonus of 1,000 non-expiring credits. Signed-in website tools use the account balance automatically; external integrations use the same balance with `Authorization: Bearer ext_live_…`. Cache hits are free. JSON and Markdown requests with the same effective inputs share one canonical cached result across HTTP and MCP. All public GET operations return Markdown or schema-versioned JSON and share the 60 uncached requests per minute per-client limit.
+No account is required for 10 successful uncached operations per IP each UTC day. New accounts receive a one-time welcome bonus of 1,000 non-expiring credits. Signed-in website tools use the account balance automatically; external integrations use the same balance with `Authorization: Bearer ext_live_…`. Cache hits are free. JSON and Markdown requests with the same effective inputs share one canonical cached result across HTTP and MCP. Search and extraction data APIs return Markdown or schema-versioned JSON; the screenshot API returns raw WebP or PNG bytes. Public GET operations share the 60 uncached requests per minute per-client limit.
 
 ## API
 
 - [Web search](https://webstractor.com/docs/search/): Discover relevant public pages or direct PDF sources through `GET /v1/search`.
+- [Autocomplete](https://webstractor.com/docs/autocomplete/): Complete partial search input through `GET /v1/autocomplete`.
+- [X search](https://webstractor.com/docs/x-search/): Find public X posts through `GET /v1/x/search` and public profiles through `GET /v1/x/users`, or use MCP tools `search_x_posts` and `search_x_users`.
 - [News search](https://webstractor.com/docs/news/): Find current public coverage through `GET /v1/news`.
 - [Image search](https://webstractor.com/docs/images/): Find openly licensed images through `GET /v1/images`.
 - [Video search](https://webstractor.com/docs/videos/): Find public videos through `GET /v1/videos`, with `platform=youtube` for YouTube-only results.
 - [Places](https://webstractor.com/docs/places/): Resolve addresses, businesses, landmarks, and local categories through `GET /v1/places`.
+- [Website screenshots](https://webstractor.com/docs/screenshots/): Capture bounded public webpages through `GET /v1/screenshot` as WebP or PNG with 30-day reuse.
 - [Finance](https://webstractor.com/docs/finance/): Search equity or crypto symbols, retrieve daily market movers, and get native or converted market snapshots through `GET /v1/finance/search`, `GET /v1/finance/movers`, and `GET /v1/finance`.
 - [Hosted MCP server](https://webstractor.com/docs/mcp/): Connect to the Streamable HTTP endpoint for search, extraction, and typed finance results with an inline chart in MCP Apps-capable chats.
 - [MCP Server Card](https://webstractor.com/.well-known/mcp/server-card.json): Machine-readable MCP discovery metadata.
@@ -28,10 +31,12 @@ No account is required for 10 successful uncached operations per IP each UTC day
 - [Web search agent skill](https://webstractor.com/.well-known/agent-skills/search-web/SKILL.md): Instructions for finding relevant public pages.
 - [Video search agent skill](https://webstractor.com/.well-known/agent-skills/search-videos/SKILL.md): Instructions for finding public videos.
 - [Search endpoint](https://api.webstractor.com/v1/search?q=Cloudflare%20Workers&format=json): Example JSON search request.
+- [Autocomplete endpoint](https://api.webstractor.com/v1/autocomplete?q=cloudflare%20wor&format=json): Example JSON autocomplete request.
 - [News endpoint](https://api.webstractor.com/v1/news?q=AI%20infrastructure&format=json): Example JSON news request.
 - [Image endpoint](https://api.webstractor.com/v1/images?q=coral%20reef&format=json): Example JSON image request.
 - [Video endpoint](https://api.webstractor.com/v1/videos?q=Cloudflare%20Workers%20tutorial&format=json): Example JSON video request.
 - [Place endpoint](https://api.webstractor.com/v1/places?q=Brandenburg%20Gate%20Berlin&format=json): Example JSON place request.
+- [Screenshot endpoint](https://api.webstractor.com/v1/screenshot?url=https%3A%2F%2Fexample.com%2F&width=1440&height=900&format=webp): Example WebP screenshot request.
 - [Finance endpoint](https://api.webstractor.com/v1/finance?symbol=AAPL&timeframe=1mo&format=json): Example JSON market request.
 - [Equity search endpoint](https://api.webstractor.com/v1/finance/search?q=Apple&limit=10&format=json): Example JSON equity-symbol search.
 - [Crypto search endpoint](https://api.webstractor.com/v1/finance/search?q=Bitcoin&instrument=crypto&limit=10&format=json): Example JSON crypto-symbol search.
@@ -57,7 +62,7 @@ No account is required for 10 successful uncached operations per IP each UTC day
 - [Reddit extraction](https://webstractor.com/reddit/): Public posts, communities, and user profiles.
 - [WeChat article extraction](https://webstractor.com/docs/sources/): Public WeChat Official Account articles from exact shared article URLs.
 - [Wikipedia article extraction](https://webstractor.com/docs/sources/): Public article URLs from language Wikipedia sites.
-- [X extraction](https://webstractor.com/x/): Public X and Twitter status URLs.
+- [X extraction](https://webstractor.com/x/): Public profiles with recent posts and individual status URLs.
 - [Vimeo extraction](https://webstractor.com/vimeo/): Public video metadata.
 - [Yahoo Finance extraction](https://webstractor.com/yahoo-finance/): Symbol finance playground plus ordinary quote-URL extraction with a one-month default.
 - [YouTube extraction](https://webstractor.com/youtube/): Public video metadata, channels, and playlists.

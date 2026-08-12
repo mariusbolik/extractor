@@ -2,6 +2,7 @@ export {
   ExtractionEntitySchema,
   ExtractionError,
   ExtractionResponseSchema,
+  PublicExtractJsonExtractionResponseSchema,
   PublicJsonExtractionEntitySchema,
   PublicJsonExtractionResponseSchema,
   contentFreeExtractionJsonSchema,
@@ -25,6 +26,8 @@ export {
   searchVideos,
   searchPlaces,
   searchWeb,
+  searchXPosts,
+  searchXUsers,
   extractionJsonSchema,
   extractionTtl,
   isPdfBytes,
@@ -32,6 +35,7 @@ export {
   MAX_PDF_PAGES,
   toExtractionError,
   toPublicExtractionResult,
+  toPublicExtractJsonExtractionResult,
   toPublicJsonExtractionResult,
 } from '@webstractor/core';
 export type {
@@ -45,6 +49,7 @@ export type {
   ExtractionSource,
   OutputFormat,
   PublicExtractionResult,
+  PublicExtractJsonExtractionResult,
   PublicJsonExtractedItem,
   PublicJsonExtractionResult,
   NewsDependencies,
@@ -65,20 +70,48 @@ export type {
   PlaceType,
   NewsTimeframe,
   SearchDependencies,
+  AutocompleteDependencies,
+  XSearchDependencies,
+  XSearchFeed,
+  XUserSearchDependencies,
 } from '@webstractor/core';
 export {
   apiCacheKey,
   cacheTtlForResponse,
   canonicalResultResponse,
   canonicalRouteRequest,
+  extractionRouteJsonResult,
   isCanonicalResultRequest,
   publicResultRepresentation,
   readCanonicalResult,
   renderCanonicalResponse,
 } from './cache';
 export { runPublicExtraction, runPublicPdfExtraction } from './service';
+export {
+  parseScreenshotOptions,
+  runPublicScreenshot,
+  SCREENSHOT_CACHE_TTL_SECONDS,
+  SCREENSHOT_CACHE_VERSION,
+  SCREENSHOT_R2_PREFIX,
+  screenshotCacheKey,
+  screenshotContentType,
+  screenshotErrorResponse,
+  screenshotEtag,
+  screenshotR2Key,
+  screenshotSuccessResponse,
+  type ScreenshotRequestOptions,
+} from './screenshot';
+export {
+  readScreenshotR2,
+  screenshotResponseForEdgeStorage,
+  writeScreenshotR2,
+} from './screenshot-cache';
+export { createXGuestFetcher } from './x-guest-transport';
 export { runPublicNewsSearch } from './news-service';
 export { runPublicSearch } from './search-service';
+export { runPublicAutocomplete } from './autocomplete-service';
+export { runPublicXSearch } from './x-search-service';
+export { runPublicXUserSearch } from './x-user-search-service';
 export { runPublicImageSearch } from './image-search-service';
 export { runPublicVideoSearch } from './video-search-service';
 export { runPublicPlaceSearch } from './place-search-service';

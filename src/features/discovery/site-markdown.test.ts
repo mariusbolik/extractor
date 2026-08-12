@@ -12,10 +12,12 @@ describe('agent-readable site Markdown', () => {
       '/docs/',
       '/docs/quickstart/',
       '/docs/search/',
+      '/docs/autocomplete/',
       '/docs/news/',
       '/docs/images/',
       '/docs/videos/',
       '/docs/places/',
+      '/docs/screenshots/',
       '/docs/finance/',
       '/docs/mcp/',
       '/docs/api/',
@@ -34,7 +36,7 @@ describe('agent-readable site Markdown', () => {
     ]) {
       const markdown = getSiteMarkdown(path);
       expect(markdown).toMatch(/^# /);
-      expect(markdown).toMatch(/\/(?:v1\/(?:extract|search|news|images|videos|places|finance)|mcp)/);
+      expect(markdown).toMatch(/\/(?:v1\/(?:extract|search|autocomplete|news|images|videos|places|screenshot|finance)|mcp)/);
     }
   });
 
@@ -63,10 +65,12 @@ describe('agent-readable site Markdown', () => {
       '../../pages/docs/limits.astro',
       '../../pages/docs/mcp.astro',
       '../../pages/docs/search.astro',
+      '../../pages/docs/autocomplete.astro',
       '../../pages/docs/news.astro',
       '../../pages/docs/images.astro',
       '../../pages/docs/videos.astro',
       '../../pages/docs/places.astro',
+      '../../pages/docs/screenshots.astro',
       '../../pages/docs/finance.astro',
       '../../pages/docs/schema.astro',
       '../../pages/docs/sources.astro',
@@ -78,10 +82,12 @@ describe('agent-readable site Markdown', () => {
       '/',
       '/docs/mcp/',
       '/docs/search/',
+      '/docs/autocomplete/',
       '/docs/news/',
       '/docs/images/',
       '/docs/videos/',
       '/docs/places/',
+      '/docs/screenshots/',
       '/docs/finance/',
       '/docs/api/',
       '/docs/schema/',
@@ -113,6 +119,7 @@ describe('agent-readable site Markdown', () => {
       /bing videos/i,
       /photon/i,
       /komoot/i,
+      /suggestqueries\.google/i,
     ];
 
     for (const document of [...publicDocuments, ...agentMarkdown]) {

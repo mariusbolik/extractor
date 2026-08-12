@@ -198,7 +198,7 @@ export async function extractBlueskyPost(
   };
 }
 
-export async function extractBlueskyProfile(
+async function extractBlueskyProfileRss(
   url: URL,
   dependencies: ExtractionDependencies,
 ): Promise<ExtractionResult> {
@@ -272,4 +272,137 @@ export async function extractBlueskyProfile(
     items,
     method: 'bluesky-rss',
   };
+}
+
+async function extractBlueskyProfileAppView(
+  actor: string,
+  dependencies: ExtractionDependencies,
+): Promise<ExtractionResult> {
+  const fetcher = dependencies.fetcher ?? fetch;
+  const profileEndpoint = new URL('https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile');
+  profileEndpoint.searchParams.set('actor', actor);
+  const profileResponse = await fetchPublicPage(profileEndpoint, fetcher, 'application/json');
+
+  let profile: Record<string, unknown>;
+  try {
+    profile = JSON.parse(profileResponse.body) as Record<string, unknown>;
+  } catch {
+    throw new ExtractionError('upstream_error', 'Bluesky returned invalid public profile data.', 502);
+  }
+  const handle = typeof profile.handle === 'string' && profile.handle.trim() ? profile.handle.trim() : actor;
+  const displayName = typeof profile.displayName === 'string' ? profile.displayName.trim() : '';
+  const name = displayName || handle;
+  const author = displayName ? `${displayName} (@${handle})` : `@${handle}`;
+  const description = typeof profile.description === 'string' ? profile.description.trim() : '';
+  if (!handle) throw new ExtractionError('not_found', 'No public Bluesky profile was found.', 404);
+
+  const feedEndpoint = new URL('https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed');
+  feedEndpoint.searchParams.set('actor', handle);
+  feedEndpoint.searchParams.set('limit', '20');
+  feedEndpoint.searchParams.set('filter', 'posts_no_replies');
+  const feedResponse = await fetchPublicPage(feedEndpoint, fetcher, 'application/json');
+  let feedPayload: Record<string, unknown>;
+  try {
+    feedPayload = JSON.parse(feedResponse.body) as Record<string, unknown>;
+  } catch {
+    throw new ExtractionError('upstream_error', 'Bluesky returned invalid public profile data.', 502);
+  }
+
+  const items: ExtractedItem[] = list(feedPayload.feed as Record<string, unknown>[] | undefined)
+    .flatMap((feedItem) => {
+      const post = feedItem.post as Record<string, unknown> | undefined;
+      const record = post?.record as Record<string, unknown> | undefined;
+      const body = recordText(record);
+      const uri = typeof post?.uri === 'string' ? post.uri : '';
+      const rkey = uri.match(/\/app\.bsky\.feed\.post\/([^/]+)$/)?.[1] ?? '';
+      const authorData = post?.author as Record<string, unknown> | undefined;
+      const itemHandle = typeof authorData?.handle === 'string' ? authorData.handle : handle;
+      if (!post || !body || !rkey) return [];
+      const itemDisplayName = typeof authorData?.displayName === 'string' ? authorData.displayName.trim() : '';
+      const itemAuthor = itemDisplayName ? `${itemDisplayName} (@${itemHandle})` : `@${itemHandle}`;
+      const itemUrl = `https://bsky.app/profile/${encodeURIComponent(itemHandle)}/post/${encodeURIComponent(rkey)}`;
+      const hashtags = postHashtags(record ?? {});
+      const likeCount = nonNegativeCount(post.likeCount);
+      const replyCount = nonNegativeCount(post.replyCount);
+      const repostCount = nonNegativeCount(post.repostCount);
+      const quoteCount = nonNegativeCount(post.quoteCount);
+      return [{
+        type: 'post' as const,
+        source: 'bluesky' as const,
+        id: rkey,
+        url: itemUrl,
+        title: `Post by @${itemHandle}`,
+        author: itemAuthor,
+        publishedAt: isoDate(record?.createdAt),
+        content: [
+          escapeMarkdown(body),
+          ...embeddedSections(post.embed),
+          `[View on Bluesky](${itemUrl})`,
+        ].filter(Boolean).join('\n\n'),
+        media: [],
+        attributes: {
+          handle: `@${itemHandle}`,
+          ...(hashtags.length ? { hashtags } : {}),
+          ...(likeCount !== null ? { likeCount } : {}),
+          ...(replyCount !== null ? { replyCount } : {}),
+          ...(repostCount !== null ? { repostCount } : {}),
+          ...(quoteCount !== null ? { quoteCount } : {}),
+        },
+      }];
+    })
+    .slice(0, 20);
+  const canonicalUrl = `https://bsky.app/profile/${encodeURIComponent(handle)}`;
+  const title = `${name} (@${handle})`;
+  const avatar = typeof profile.avatar === 'string' ? profile.avatar : '';
+  const banner = typeof profile.banner === 'string' ? profile.banner : '';
+  const verification = profile.verification as Record<string, unknown> | undefined;
+  const content = [
+    `# ${escapeMarkdown(title)}`,
+    description ? escapeMarkdown(description) : '',
+    ...items.map((item) => [
+      `## [${escapeMarkdown(item.title ?? 'Post')}](${item.url})`,
+      item.publishedAt ? `Published ${item.publishedAt}` : '',
+      item.content,
+    ].filter(Boolean).join('\n\n')),
+  ].filter(Boolean).join('\n\n---\n\n');
+
+  return {
+    type: 'profile',
+    source: 'bluesky',
+    id: typeof profile.did === 'string' ? profile.did : handle,
+    url: canonicalUrl,
+    title,
+    author,
+    publishedAt: items[0]?.publishedAt ?? null,
+    content,
+    media: [
+      ...(avatar ? [{ type: 'image' as const, url: avatar, alt: `${name} profile image` }] : []),
+      ...(banner ? [{ type: 'image' as const, url: banner, alt: `${name} profile banner` }] : []),
+    ],
+    attributes: {
+      handle: `@${handle}`,
+      ...(description ? { biography: description } : {}),
+      verified: verification?.verifiedStatus === 'valid',
+      ...(nonNegativeCount(profile.followersCount) !== null ? { followerCount: nonNegativeCount(profile.followersCount)! } : {}),
+      ...(nonNegativeCount(profile.followsCount) !== null ? { followingCount: nonNegativeCount(profile.followsCount)! } : {}),
+      ...(nonNegativeCount(profile.postsCount) !== null ? { postCount: nonNegativeCount(profile.postsCount)! } : {}),
+    },
+    items,
+    method: 'bluesky-api',
+  };
+}
+
+export async function extractBlueskyProfile(
+  url: URL,
+  dependencies: ExtractionDependencies,
+): Promise<ExtractionResult> {
+  const actor = profileActor(url);
+  try {
+    return await extractBlueskyProfileRss(url, dependencies);
+  } catch (error) {
+    console.warn('Bluesky profile feed unavailable; trying public profile data', {
+      name: error instanceof Error ? error.name : 'UnknownError',
+    });
+  }
+  return extractBlueskyProfileAppView(actor, dependencies);
 }

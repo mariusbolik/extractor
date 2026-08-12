@@ -3,7 +3,14 @@ import {
   apiCacheKey,
   cacheTtlForResponse,
   canonicalRouteRequest,
+  parseScreenshotOptions,
+  readScreenshotR2,
   renderCanonicalResponse,
+  screenshotCacheKey,
+  screenshotErrorResponse,
+  screenshotR2Key,
+  screenshotResponseForEdgeStorage,
+  writeScreenshotR2,
   type OutputFormat,
 } from './features/extraction';
 import {
@@ -69,7 +76,7 @@ type PublicApiContext = {
 function addPublicApiCors(headers: Headers): void {
   headers.set('Access-Control-Allow-Origin', '*');
   headers.set('Access-Control-Expose-Headers', [
-    'Content-Location', 'Deprecation', 'Link', 'X-Webstractor-API-Version', 'X-Webstractor-Cache',
+    'Content-Disposition', 'Content-Location', 'Deprecation', 'ETag', 'Link', 'X-Webstractor-API-Version', 'X-Webstractor-Cache',
     'X-Webstractor-Credits-Remaining', 'X-Webstractor-Credits-Used', 'X-Webstractor-Free-Remaining',
   ].join(', '));
 }
@@ -96,9 +103,14 @@ function publicApiResponse(
 }
 
 function apiPreflightResponse(internalPath: string): Response {
+  const methods = internalPath === '/api/extract'
+    ? 'GET, HEAD, POST, OPTIONS'
+    : internalPath === '/api/screenshot'
+      ? 'GET, OPTIONS'
+      : 'GET, HEAD, OPTIONS';
   const headers = new Headers({
     'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-    'Access-Control-Allow-Methods': internalPath === '/api/extract' ? 'GET, HEAD, POST, OPTIONS' : 'GET, HEAD, OPTIONS',
+    'Access-Control-Allow-Methods': methods,
     'Access-Control-Max-Age': '86400',
     'Cache-Control': 'public, max-age=86400',
     Link: DISCOVERY_LINKS,
@@ -250,11 +262,135 @@ export default {
       });
     }
 
+    const isScreenshotGet = request.method === 'GET' && url.pathname === '/api/screenshot';
+    if (isScreenshotGet) {
+      const api = publicApi ?? {
+        surface: 'legacy' as const,
+        canonicalUrl: canonicalApiUrlForInternal(url)!,
+      };
+      const serviceAuth = await authenticateServiceRequest(
+        request,
+        getSecret('LLMBASE_SERVICE_TOKEN'),
+      );
+      if (serviceAuth.kind === 'invalid') return publicApiResponse(serviceAuth.response, 'MISS', api);
+
+      const apiRequest = serviceAuth.kind === 'service'
+        ? new Request(request, {
+            headers: (() => {
+              const headers = new Headers(request.headers);
+              headers.set('cf-connecting-ip', serviceAuth.limiterKey);
+              return headers;
+            })(),
+          })
+        : request;
+
+      let screenshotOptions;
+      try {
+        screenshotOptions = parseScreenshotOptions(new URL(apiRequest.url));
+      } catch (error) {
+        return publicApiResponse(screenshotErrorResponse(error), 'MISS', api);
+      }
+
+      const cache = (caches as CacheStorage & { default: Cache }).default;
+      const cacheKey = screenshotCacheKey(apiRequest, screenshotOptions);
+      const cached = await cache.match(cacheKey);
+      if (cached) return publicApiResponse(cached, 'HIT', api);
+
+      const objectKey = await screenshotR2Key(cacheKey, screenshotOptions.format);
+      if (env.SCREENSHOT_CACHE) {
+        try {
+          const stored = await readScreenshotR2(env.SCREENSHOT_CACHE, objectKey, screenshotOptions);
+          if (stored) {
+            try {
+              await cache.put(cacheKey, screenshotResponseForEdgeStorage(stored.clone()));
+            } catch (error) {
+              console.error('Screenshot edge-cache warm failed', error);
+            }
+            return publicApiResponse(stored, 'HIT', api);
+          }
+        } catch (error) {
+          console.error('Screenshot R2 read failed', error);
+        }
+      }
+
+      let reservation;
+      try {
+        const useWebsiteSession = serviceAuth.kind === 'public'
+          && !apiRequest.headers.has('Authorization')
+          && (apiRequest.headers.get('X-Webstractor-Web-Client') === '1'
+            || apiRequest.headers.get('X-Extractor-Web-Client') === '1');
+        const session = useWebsiteSession ? await validateHankoSession(apiRequest) : null;
+        reservation = await reserveRequestMeter(
+          apiRequest,
+          env,
+          getSecret('ANONYMOUS_QUOTA_HMAC_SECRET'),
+          session?.userId ?? null,
+          serviceAuth.kind === 'service' ? serviceAuth.limiterKey : null,
+        );
+      } catch (error) {
+        if (error instanceof MeteringError) return publicApiResponse(meteringErrorResponse(error), 'MISS', api);
+        throw error;
+      }
+
+      let response: Response;
+      try {
+        response = await handle(apiRequest, env, context);
+      } catch (error) {
+        await finishRequestMeter(reservation, env, false);
+        throw error;
+      }
+      const ttl = cacheTtlForResponse(response);
+      const commit = ttl !== null;
+      const finish = await finishRequestMeter(reservation, env, commit);
+
+      if (commit && reservation.kind === 'paid') {
+        const dodoApiKey = getSecret('DODOPAYMENTS_API_KEY');
+        if (dodoApiKey && finish.alertPercent && finish.alertEpoch !== undefined && env.ACCOUNT_EMAIL) {
+          context.waitUntil(sendUsageAlert({
+            db: env.DB,
+            email: env.ACCOUNT_EMAIL,
+            dodoApiKey,
+            dodoEnvironment: dodoEnvironment(DODOPAYMENTS_ENVIRONMENT),
+            userId: reservation.userId,
+            percent: finish.alertPercent,
+            epoch: finish.alertEpoch,
+            remaining: finish.remaining,
+          }));
+        }
+        if (dodoApiKey) {
+          context.waitUntil(maybeTriggerAutoTopUp({
+            db: env.DB,
+            env,
+            apiKey: dodoApiKey,
+            environment: dodoEnvironment(DODOPAYMENTS_ENVIRONMENT),
+            userId: reservation.userId,
+            remainingCredits: finish.remaining,
+          }).catch((error) => console.error('Automatic credit top-up failed', error)));
+        }
+      }
+
+      if (ttl !== null) {
+        if (env.SCREENSHOT_CACHE) {
+          try {
+            await writeScreenshotR2(env.SCREENSHOT_CACHE, objectKey, response.clone(), screenshotOptions);
+          } catch (error) {
+            console.error('Screenshot R2 write failed', error);
+          }
+        }
+        try {
+          await cache.put(cacheKey, screenshotResponseForEdgeStorage(response.clone()));
+        } catch (error) {
+          console.error('Screenshot edge-cache write failed', error);
+        }
+      }
+      return addMeterHeaders(publicApiResponse(response, 'MISS', api), finish.kind, finish.remaining);
+    }
+
     // Public GET APIs use one canonical entity per normalized operation. JSON
     // and Markdown are rendered from that entity, so changing representation
     // never repeats upstream extraction or search work.
     const isCacheablePublicGet = request.method === 'GET'
-      && ['/api/extract', '/api/search', '/api/news', '/api/images', '/api/videos', '/api/places', '/api/maps', '/api/finance', '/api/finance/search', '/api/finance/movers'].includes(url.pathname);
+      && ['/api/extract', '/api/search', '/api/autocomplete', '/api/x/search', '/api/x/users', '/api/news', '/api/images', '/api/videos', '/api/places', '/api/maps', '/api/finance', '/api/finance/search', '/api/finance/movers'].includes(url.pathname);
     const isPdfUpload = request.method === 'POST' && url.pathname === '/api/extract';
     if (isCacheablePublicGet || isPdfUpload) {
       const api = publicApi ?? {

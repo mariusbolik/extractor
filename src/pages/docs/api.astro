@@ -10,12 +10,15 @@ const description = 'Reference for webstractor.com URL and PDF extraction, inclu
   <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">API reference</p>
   <h1>GET or POST /v1/extract</h1>
   <p class="text-[1.08rem]">Extract one public URL—including a remote PDF—or upload a PDF as normalized JSON or raw Markdown.</p>
-  <p>To discover URLs from a query first, use <a href="/docs/search/"><code>GET /v1/search</code></a>. Dedicated GET endpoints cover <a href="/docs/news/">news</a>, <a href="/docs/images/">images</a>, <a href="/docs/videos/">videos</a>, <a href="/docs/places/">places</a>, and <a href="/docs/finance/">stock search plus market data</a>.</p>
+  <p>To discover URLs from a query first, use <a href="/docs/search/"><code>GET /v1/search</code></a>, or complete partial query input with <a href="/docs/autocomplete/"><code>GET /v1/autocomplete</code></a>. Dedicated GET endpoints cover <a href="/docs/x-search/">X posts and profiles</a>, <a href="/docs/news/">news</a>, <a href="/docs/images/">images</a>, <a href="/docs/videos/">videos</a>, <a href="/docs/places/">places</a>, <a href="/docs/screenshots/">website screenshots</a>, and <a href="/docs/finance/">stock search plus market data</a>.</p>
 
   <h2>Authentication and credits</h2>
   <p>Authentication is optional. Anonymous successful uncached operations use the free allowance of 10 per IP each UTC day. New accounts receive a one-time 1,000-credit welcome bonus. Signed-in requests from the homepage and platform playgrounds automatically use the account balance, while external integrations use the same balance with <code>Authorization: Bearer ext_live_…</code>. Identical cache hits are always free.</p>
   <pre><code>Authorization: Bearer ext_live_your_key</code></pre>
   <p>Create and revoke up to three active keys in the private <a href="/dashboard/">dashboard</a>. Full keys are stored only as hashes and shown once.</p>
+
+  <h2>Screenshot response</h2>
+  <p><a href="/docs/screenshots/"><code>GET /v1/screenshot</code></a> returns raw <code>image/webp</code> or <code>image/png</code> bytes rather than a schema-v1 entity. It uses the same optional authentication, cache-status, and metering headers as the data APIs.</p>
 
   <h2>Query parameters</h2>
   <div class="overflow-x-auto">
@@ -55,9 +58,9 @@ const description = 'Reference for webstractor.com URL and PDF extraction, inclu
   <ul>
     <li><code>schemaVersion</code> is currently <code>1</code>.</li>
     <li><code>type</code> is <code>document</code>, <code>article</code>, <code>product</code>, <code>post</code>, <code>profile</code>, <code>video</code>, <code>audio</code>, or <code>feed</code>.</li>
-    <li><code>source</code> identifies the recognized platform or provider-neutral capability, including <code>web</code>, <code>pdf</code>, <code>web-search</code>, <code>image-search</code>, <code>video-search</code>, <code>place-search</code>, <code>finance</code>, and supported URL platforms.</li>
-    <li><code>content</code> contains the extracted readable body as Markdown. Request <code>format=markdown</code> when you want that body without the surrounding typed metadata.</li>
-    <li><code>items</code> is present for <code>feed</code> and <code>profile</code> results and omitted for individual entities.</li>
+    <li><code>source</code> identifies the recognized platform or provider-neutral capability, including <code>web</code>, <code>pdf</code>, <code>web-search</code>, <code>autocomplete</code>, <code>image-search</code>, <code>video-search</code>, <code>place-search</code>, <code>finance</code>, and supported URL platforms.</li>
+    <li><code>content</code> contains the extracted readable body as Markdown for individual entities. Request <code>format=markdown</code> when you want that body without the surrounding typed metadata.</li>
+    <li><code>items</code> is present for <code>feed</code> and <code>profile</code> results. Collection JSON omits Markdown <code>content</code> from both the root and every item; request Markdown for the readable combined collection.</li>
   </ul>
 
   <h2>Markdown response</h2>

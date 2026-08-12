@@ -32,16 +32,23 @@ const result = await response.json();`;
   <pre><code>curl --get 'https://api.webstractor.com/v1/extract' \
   --data-urlencode 'url=https://example.com/article' \
   --data-urlencode 'format=json'</code></pre>
-  <p>JSON is the default, so <code>format=json</code> may be omitted. It contains typed metadata and attributes plus the extracted Markdown body in <code>content</code>. Request Markdown when you want only the readable body.</p>
+  <p>JSON is the default, so <code>format=json</code> may be omitted. Individual entities contain typed metadata and the extracted Markdown body in <code>content</code>. Feed and profile collections omit Markdown from the root and their items; request Markdown for the readable body or combined collection.</p>
 
   <h2>Search</h2>
   <p>Use the dedicated GET endpoints when you need to discover webpages, current news, openly licensed images, public videos, places, stocks, or market movers before extracting a known URL.</p>
   <pre><code>GET /v1/search?q=AI+web+data
+GET /v1/autocomplete?q=cloudflare+wor
 GET /v1/news?q=AI+infrastructure
 GET /v1/images?q=coral+reef
 GET /v1/videos?q=Cloudflare+Workers+tutorial
 GET /v1/places?q=Brandenburg+Gate+Berlin
 GET /v1/places?q=coffee+Berlin&amp;lat=52.52&amp;lon=13.405</code></pre>
+
+  <h2>Screenshot</h2>
+  <p>Use the screenshot endpoint when you need a visual capture rather than extracted content. The response contains raw image bytes.</p>
+  <pre><code>curl --get 'https://api.webstractor.com/v1/screenshot' \
+  --data-urlencode 'url=https://example.com/' \
+  --output screenshot.webp</code></pre>
 
   <h2>JavaScript</h2>
   <pre><code>{javascriptExample}</code></pre>

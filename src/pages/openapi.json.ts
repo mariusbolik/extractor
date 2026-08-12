@@ -25,8 +25,8 @@ export const GET: APIRoute = () => {
     openapi: '3.1.0',
     info: {
       title: 'Webstractor API',
-      version: '1.7.0',
-      description: 'Search the public web, including PDF sources, or extract supported webpages and PDF documents from remote URLs or bounded uploads into clean Markdown or normalized JSON. Remote GET operations cache one canonical result, so JSON and Markdown reuse source work across HTTP and MCP.',
+      version: '1.12.0',
+      description: 'Search the public web and public X posts and profiles, extract supported webpages and PDF documents into clean Markdown or normalized JSON, and capture bounded screenshots of public pages. Successful GET operations are cache-first, so identical requests reuse source work.',
       license: { name: 'Proprietary' },
     },
     servers: [{ url: 'https://api.webstractor.com/v1' }],
@@ -39,7 +39,7 @@ export const GET: APIRoute = () => {
         get: {
           operationId: 'extractUrl',
           summary: 'Extract a public URL',
-          description: 'Returns a schema-versioned entity with readable Markdown in its content field as JSON by default, or the readable content alone when format=markdown. Both representations share one canonical cache entry and are subject to per-client rate limits only on a miss.',
+          description: 'Returns a schema-versioned entity as JSON by default. Singular entities include readable Markdown in content; feed and profile collections omit content from the root and nested items. format=markdown returns the readable body or combined collection. Both representations share one canonical cache entry and are subject to per-client rate limits only on a miss.',
           parameters: [
             {
               name: 'url',
@@ -145,6 +145,70 @@ export const GET: APIRoute = () => {
           },
         },
       },
+      '/screenshot': {
+        get: {
+          operationId: 'captureWebsiteScreenshot',
+          summary: 'Capture a public website screenshot',
+          description: 'Returns a deterministic, unauthenticated screenshot as raw WebP or PNG image data. Successful captures are cached for up to 30 days. Identical cache hits are free; a successful uncached capture uses one anonymous allowance operation or account credit.',
+          parameters: [
+            {
+              name: 'url', in: 'query', required: true,
+              description: 'Absolute public HTTP or HTTPS URL to capture.',
+              schema: { type: 'string', format: 'uri', maxLength: 2048 },
+              example: 'https://example.com/',
+            },
+            {
+              name: 'width', in: 'query', required: false,
+              description: 'Viewport width in CSS pixels.',
+              schema: { type: 'integer', minimum: 320, maximum: 1920, default: 1440 },
+            },
+            {
+              name: 'height', in: 'query', required: false,
+              description: 'Viewport height in CSS pixels.',
+              schema: { type: 'integer', minimum: 240, maximum: 1080, default: 900 },
+            },
+            {
+              name: 'fullPage', in: 'query', required: false,
+              description: 'Capture the complete vertical page, up to 10,000 pixels, instead of only the viewport.',
+              schema: { type: 'boolean', default: false },
+            },
+            {
+              name: 'format', in: 'query', required: false,
+              description: 'Image encoding. WebP uses a fixed quality of 82.',
+              schema: { type: 'string', enum: ['webp', 'png'], default: 'webp' },
+            },
+          ],
+          responses: {
+            200: {
+              description: 'Screenshot completed.',
+              headers: {
+                'Cache-Control': { schema: { type: 'string' } },
+                ETag: { description: 'Stable digest for the returned image bytes.', schema: { type: 'string' } },
+                'X-Webstractor-Cache': {
+                  description: 'Whether a Webstractor cache served the image.',
+                  schema: { type: 'string', enum: ['HIT', 'MISS'] },
+                },
+              },
+              content: {
+                'image/webp': { schema: { type: 'string', format: 'binary' } },
+                'image/png': { schema: { type: 'string', format: 'binary' } },
+              },
+            },
+            400: { description: 'Missing, invalid, or unsafe parameter.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            404: { description: 'The public source was not found.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            413: { description: 'The full page or encoded screenshot exceeds its limit.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            422: { description: 'The page loaded but could not be captured.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            429: {
+              description: 'The anonymous daily allowance or a per-client rate limit was exceeded.',
+              headers: { 'Retry-After': { schema: { type: 'integer' } } },
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } },
+            },
+            502: { description: 'The public source failed or denied access.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            503: { description: 'Screenshot capacity is temporarily unavailable.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            504: { description: 'The public source did not finish loading in time.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+          },
+        },
+      },
       '/search': {
         get: {
           operationId: 'searchWeb',
@@ -202,6 +266,121 @@ export const GET: APIRoute = () => {
             500: { description: 'The search result failed internal response validation.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             502: { description: 'The search index failed or returned an unexpected response.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             504: { description: 'The search index timed out.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+          },
+        },
+      },
+      '/autocomplete': {
+        get: {
+          operationId: 'autocompleteSearch',
+          summary: 'Complete a partial search query',
+          description: 'Returns up to ten ordered query suggestions as a schema-versioned feed or raw Markdown. Each suggestion links to the corresponding Webstractor web-search request. Successful responses are cached for one hour.',
+          parameters: [
+            {
+              name: 'q',
+              in: 'query',
+              required: true,
+              description: 'Partial public search query.',
+              schema: { type: 'string', minLength: 1, maxLength: 200 },
+              example: 'cloudflare wor',
+            },
+            {
+              name: 'limit',
+              in: 'query',
+              required: false,
+              description: 'Maximum number of ordered suggestions.',
+              schema: { type: 'integer', minimum: 1, maximum: 10, default: 10 },
+            },
+            {
+              name: 'format',
+              in: 'query',
+              required: false,
+              description: 'Response representation.',
+              schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' },
+            },
+            { name: 'language', in: 'query', required: false, description: 'Canonical BCP 47 suggestion language.', schema: { type: 'string', default: 'en-US' } },
+            { name: 'country', in: 'query', required: false, description: 'Two-letter ISO suggestion country.', schema: { type: 'string', pattern: '^[A-Za-z]{2}$', default: 'US' } },
+          ],
+          responses: {
+            200: {
+              description: 'Autocomplete completed.',
+              headers: {
+                'Cache-Control': { schema: { type: 'string' } },
+                'X-Webstractor-Cache': {
+                  description: 'Whether the versioned Worker cache served the response.',
+                  schema: { type: 'string', enum: ['HIT', 'MISS'] },
+                },
+              },
+              content: {
+                'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } },
+                'text/markdown': { schema: { type: 'string' } },
+              },
+            },
+            400: { description: 'Missing or invalid query parameter.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            429: { description: 'The anonymous daily allowance or a per-client rate limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            500: { description: 'The autocomplete result failed schema validation.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            502: { description: 'Autocomplete is temporarily unavailable.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            504: { description: 'Autocomplete timed out.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+          },
+        },
+      },
+      '/x/search': {
+        get: {
+          operationId: 'searchXPosts',
+          summary: 'Search public X posts',
+          description: 'Returns up to 20 public X posts as a schema-versioned feed or raw Markdown. Search is anonymous, browser-free, and cached for one hour.',
+          parameters: [
+            { name: 'q', in: 'query', required: true, description: 'Public X post query, phrase, hashtag, or supported search expression.', schema: { type: 'string', minLength: 1, maxLength: 200 }, example: 'Cloudflare Workers' },
+            { name: 'limit', in: 'query', required: false, description: 'Maximum number of ordered public posts.', schema: { type: 'integer', minimum: 1, maximum: 20, default: 10 } },
+            { name: 'feed', in: 'query', required: false, description: 'Newest, ranked, or media-bearing posts.', schema: { type: 'string', enum: ['latest', 'top', 'media'], default: 'latest' } },
+            { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
+          ],
+          responses: {
+            200: {
+              description: 'X post search completed.',
+              headers: {
+                'Cache-Control': { schema: { type: 'string' } },
+                'X-Webstractor-Cache': { description: 'Whether the versioned Worker cache served the response.', schema: { type: 'string', enum: ['HIT', 'MISS'] } },
+              },
+              content: {
+                'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } },
+                'text/markdown': { schema: { type: 'string' } },
+              },
+            },
+            400: { description: 'Missing or invalid query parameter.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            429: { description: 'The anonymous daily allowance or per-client rate limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            500: { description: 'The result failed response validation.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            502: { description: 'Public X post search is temporarily unavailable.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            504: { description: 'Public X post search timed out.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+          },
+        },
+      },
+      '/x/users': {
+        get: {
+          operationId: 'searchXUsers',
+          summary: 'Search public X users',
+          description: 'Returns up to 20 public X profiles as a schema-versioned feed or raw Markdown. Search is anonymous, browser-free, and cached for one hour.',
+          parameters: [
+            { name: 'q', in: 'query', required: true, description: 'Public X display name, handle, brand, or organization.', schema: { type: 'string', minLength: 1, maxLength: 200 }, example: 'Cloudflare' },
+            { name: 'limit', in: 'query', required: false, description: 'Maximum number of ordered profiles.', schema: { type: 'integer', minimum: 1, maximum: 20, default: 10 } },
+            { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
+          ],
+          responses: {
+            200: {
+              description: 'X user search completed.',
+              headers: {
+                'Cache-Control': { schema: { type: 'string' } },
+                'X-Webstractor-Cache': { description: 'Whether the versioned Worker cache served the response.', schema: { type: 'string', enum: ['HIT', 'MISS'] } },
+              },
+              content: {
+                'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } },
+                'text/markdown': { schema: { type: 'string' } },
+              },
+            },
+            400: { description: 'Missing or invalid query parameter.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            429: { description: 'The anonymous daily allowance or per-client rate limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            500: { description: 'The result failed response validation.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            502: { description: 'Public X user search is temporarily unavailable.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            504: { description: 'Public X user search timed out.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
           },
         },
       },

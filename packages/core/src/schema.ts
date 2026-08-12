@@ -1,7 +1,7 @@
 import { z } from 'zod/v4';
 
 export const extractionSources = [
-  'web', 'pdf', 'web-search', 'image-search', 'video-search', 'place-search', 'finance', 'amazon', 'app-store', 'bluesky', 'google-news', 'google-play',
+  'web', 'pdf', 'web-search', 'autocomplete', 'image-search', 'video-search', 'place-search', 'finance', 'amazon', 'app-store', 'bluesky', 'google-news', 'google-play',
   'instagram', 'mastodon', 'reddit', 'shopify', 'wechat', 'wikipedia', 'woocommerce', 'soundcloud', 'spotify', 'tiktok', 'vimeo', 'x', 'yahoo-finance', 'youtube',
 ] as const;
 
@@ -202,6 +202,7 @@ const FeedAttributesSchema = z.strictObject({
   videoPlatform: z.enum(['any', 'youtube']).optional(),
   videoSort: z.enum(['relevance', 'date']).optional(),
   videoCreator: z.string().optional(),
+  xSearchFeed: z.enum(['latest', 'top', 'media']).optional(),
   financeMoverList: z.enum(['gainers', 'losers', 'active']).optional(),
   site: z.string().optional(),
   placeType: z.enum(['any', 'house', 'street', 'locality', 'city', 'county', 'state', 'country', 'other']).optional(),
@@ -322,10 +323,26 @@ export const PublicJsonExtractionResponseSchema = z.discriminatedUnion('type', [
   versioned(publicJsonFeedShape),
 ]);
 
+/**
+ * Public `/extract?format=json` responses keep readable Markdown for singular
+ * entities. Collection-shaped profiles and feeds stay fully structured and
+ * omit Markdown from both the root object and every nested item.
+ */
+export const PublicExtractJsonExtractionResponseSchema = z.discriminatedUnion('type', [
+  versioned(documentShape),
+  versioned(articleShape),
+  versioned(productShape),
+  versioned(postShape),
+  versioned(publicJsonProfileShape),
+  versioned(videoShape),
+  versioned(audioShape),
+  versioned(publicJsonFeedShape),
+]);
+
 export function extractionJsonSchema(): Record<string, unknown> {
   return {
     $id: 'https://webstractor.com/schemas/extraction-v1.json',
-    ...z.toJSONSchema(ExtractionResponseSchema, {
+    ...z.toJSONSchema(PublicExtractJsonExtractionResponseSchema, {
       target: 'draft-2020-12',
       cycles: 'ref',
       reused: 'ref',

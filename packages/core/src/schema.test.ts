@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   contentFreeExtractionJsonSchema,
   ExtractionResponseSchema,
+  PublicExtractJsonExtractionResponseSchema,
   PublicJsonExtractionResponseSchema,
   extractionJsonSchema,
 } from './schema';
-import { toPublicJsonExtractionResult } from './types';
+import { toPublicExtractJsonExtractionResult, toPublicJsonExtractionResult } from './types';
 import type { PublicExtractionResult } from './types';
 
 const product = {
@@ -193,5 +194,19 @@ describe('global extraction schema', () => {
     expect(publicJson.items?.[0]).not.toHaveProperty('content');
     expect(internalResult.content).toBe('# Amazon search: keyboard');
     expect(internalResult.items?.[0]?.content).toBe('# Example product');
+
+    const extractionJson = toPublicExtractJsonExtractionResult(internalResult);
+    expect(PublicExtractJsonExtractionResponseSchema.parse(extractionJson)).toEqual(extractionJson);
+    expect(extractionJson).not.toHaveProperty('content');
+    expect(extractionJson.items?.[0]).not.toHaveProperty('content');
+  });
+
+  it('keeps Markdown content on singular extraction JSON entities', () => {
+    const extractionJson = toPublicExtractJsonExtractionResult(
+      ExtractionResponseSchema.parse(product) as PublicExtractionResult,
+    );
+
+    expect(PublicExtractJsonExtractionResponseSchema.parse(extractionJson)).toEqual(extractionJson);
+    expect(extractionJson).toHaveProperty('content', '# Example product');
   });
 });

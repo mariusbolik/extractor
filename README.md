@@ -1,6 +1,6 @@
 # webstractor.com
 
-A public, cache-first API and hosted MCP server that searches webpages and PDF sources, extracts remote or uploaded PDFs, retrieves public data, and turns known public URLs into clean Markdown or normalized JSON.
+A public, cache-first API and hosted MCP server that searches webpages and PDF sources, extracts remote or uploaded PDFs, retrieves public data, turns known public URLs into clean Markdown or normalized JSON, and captures website screenshots.
 
 ## Supported sources
 
@@ -38,19 +38,21 @@ GET https://api.webstractor.com/v1/extract?url=https%3A%2F%2Fexample.com&format=
 GET https://api.webstractor.com/v1/extract?url=https%3A%2F%2Fexample.com&format=markdown
 GET https://api.webstractor.com/v1/search?q=Cloudflare%20Workers&limit=10&format=json
 GET https://api.webstractor.com/v1/search?q=climate%20report&filetype=pdf&limit=10&format=json
+GET https://api.webstractor.com/v1/autocomplete?q=cloudflare%20wor&limit=10&format=json
 POST https://api.webstractor.com/v1/extract?format=markdown (multipart field: file=@report.pdf)
 GET https://api.webstractor.com/v1/news?q=AI%20infrastructure&limit=10&format=json
 GET https://api.webstractor.com/v1/images?q=coral%20reef&limit=10&format=json
 GET https://api.webstractor.com/v1/videos?q=Cloudflare%20Workers%20tutorial&limit=10&format=json
 GET https://api.webstractor.com/v1/places?q=Brandenburg%20Gate%20Berlin&limit=5&format=json
 GET https://api.webstractor.com/v1/places?q=coffee%20Berlin&lat=52.52&lon=13.405&limit=5&format=json
+GET https://api.webstractor.com/v1/screenshot?url=https%3A%2F%2Fexample.com&width=1440&height=900&format=webp
 GET https://api.webstractor.com/v1/finance/search?q=Apple&limit=10&format=json
 GET https://api.webstractor.com/v1/finance/search?q=Bitcoin&instrument=crypto&limit=10&format=json
 GET https://api.webstractor.com/v1/finance/movers?list=gainers&limit=10&format=json
 GET https://api.webstractor.com/v1/finance?symbol=AAPL&quote=EUR&timeframe=1mo&format=json
 ```
 
-MCP clients can connect to the hosted Streamable HTTP endpoint at `/mcp` and call the read-only `search_web`, `search_news`, `search_images`, `search_videos`, `search_places`, `search_stocks`, `get_market_movers`, `get_market_data`, and `extract_public_url` tools. Web search can be restricted to one hostname, video search can select a named creator’s newest upload, and market movers returns daily gainers, losers, or most-active stocks. `get_market_data` accepts an optional quote currency, returns schema-v1 structured content, and bundles an inline line chart for MCP Apps-capable chats, with ordinary text/JSON fallback everywhere else. See `/docs/mcp/` for configuration.
+MCP clients can connect to the hosted Streamable HTTP endpoint at `/mcp` and call the read-only `search_web`, `search_x_posts`, `search_x_users`, `search_news`, `search_images`, `search_videos`, `search_places`, `search_stocks`, `get_market_movers`, `get_market_data`, and `extract_public_url` tools. X post search supports latest, top, and media feeds, while X user search resolves public profiles; web search can be restricted to one hostname, video search can select a named creator’s newest upload, and market movers returns daily gainers, losers, or most-active stocks. `get_market_data` accepts an optional quote currency, returns schema-v1 structured content, and bundles an inline line chart for MCP Apps-capable chats, with ordinary text/JSON fallback everywhere else. See `/docs/mcp/` for configuration.
 
 Anonymous callers receive 10 successful uncached operations per IP each UTC day. New accounts receive a one-time bonus of 1,000 non-expiring credits, shared by signed-in website tools and `ext_live_` Bearer keys; cache hits and errors are free. Hanko protects account sessions, Dodo Payments provides hosted checkout and merchant-of-record billing, D1 stores account and billing references, and SQLite Durable Objects own exact quota, credit, and automatic-funding limits.
 
@@ -129,12 +131,13 @@ CLOUDFLARE_API_TOKEN="$CLOUDFLARE_API_KEY" bunx wrangler d1 migrations apply ext
 - Image searches: 1 hour at Cloudflare’s edge.
 - Video searches: 1 hour at Cloudflare’s edge.
 - Place searches: 1 hour at Cloudflare’s edge.
+- Website screenshots: 30 days in the regional edge cache and private R2 object cache.
 - Other single entities and pages: 30 days at the edge.
-- Cache misses: 60 search or extraction requests per IP per minute.
+- Cache misses: 60 search, extraction, finance, or screenshot requests per IP per minute.
 - Anonymous successful cache misses: 10 per IP per UTC day.
 - New accounts: a one-time 1,000-credit welcome bonus shared by signed-in website tools and active Bearer keys.
 - Paid successful cache misses: 1 prepaid credit with a valid signed-in session or active Bearer key.
-- Rendered-page fallback: 5 launches per IP per minute.
+- High-cost extraction and screenshots: 5 launches per IP per minute.
 
 Each normalized GET operation has one canonical cached result. JSON and Markdown are rendered from that result, so switching `format` does not repeat source work or consume another credit. HTTP and MCP calls share the same entries. Uploaded PDFs remain uncached because they are caller-provided request bodies.
 

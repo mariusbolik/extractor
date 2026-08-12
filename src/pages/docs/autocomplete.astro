@@ -1,0 +1,74 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+
+export const prerender = true;
+const title = 'Search autocomplete API — Webstractor docs';
+const description = 'Complete partial public search queries through a cacheable GET endpoint that returns Markdown or normalized JSON.';
+---
+
+<DocsLayout {title} {description} path="/docs/autocomplete/">
+  <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Autocomplete</p>
+  <h1>Finish the query before searching.</h1>
+  <p class="text-[1.08rem]">Turn partial input into up to ten ordered search-query suggestions. Every result links directly to the equivalent Webstractor web-search request.</p>
+
+  <h2>Request</h2>
+  <pre><code>curl --get 'https://api.webstractor.com/v1/autocomplete' \
+  --data-urlencode 'q=cloudflare wor' \
+  --data-urlencode 'format=json'</code></pre>
+
+  <div class="overflow-x-auto">
+    <table>
+      <thead><tr><th>Parameter</th><th>Required</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>q</code></td><td>Yes</td><td>A partial search query of up to 200 characters.</td></tr>
+        <tr><td><code>limit</code></td><td>No</td><td>An integer from <code>1</code> to <code>10</code>. Default: <code>10</code>.</td></tr>
+        <tr><td><code>language</code></td><td>No</td><td>Canonical BCP 47 language tag. Default: <code>en-US</code>.</td></tr>
+        <tr><td><code>country</code></td><td>No</td><td>Two-letter ISO country code. Default: <code>US</code>.</td></tr>
+        <tr><td><code>format</code></td><td>No</td><td><code>json</code> (default) or <code>markdown</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>JSON response</h2>
+  <p>JSON uses schema version 1 with <code>type: "feed"</code> and <code>source: "autocomplete"</code>. Suggestions are content-free <code>document</code> items in rank order. Their <code>url</code> fields call <code>/v1/search</code> with the suggested text and requested locale.</p>
+  <pre><code>{`{
+  "schemaVersion": 1,
+  "type": "feed",
+  "source": "autocomplete",
+  "id": "autocomplete:sha256:…",
+  "url": "https://api.webstractor.com/v1/autocomplete?q=cloudflare+wor&format=json",
+  "title": "Autocomplete suggestions for cloudflare wor",
+  "author": null,
+  "publishedAt": null,
+  "media": [],
+  "attributes": {
+    "feedType": "autocomplete",
+    "query": "cloudflare wor",
+    "language": "en-US",
+    "country": "US",
+    "resultCount": 2
+  },
+  "items": [
+    {
+      "type": "document",
+      "source": "autocomplete",
+      "id": null,
+      "url": "https://api.webstractor.com/v1/search?q=cloudflare+workers",
+      "title": "cloudflare workers",
+      "author": null,
+      "publishedAt": null,
+      "media": [],
+      "attributes": {}
+    }
+  ]
+}`}</code></pre>
+
+  <h2>Behavior</h2>
+  <ul>
+    <li>Suggestions are ordered by estimated relevance and capped at ten.</li>
+    <li>Successful requests are cached for up to one hour. Identical cache hits are not billed and bypass upstream work.</li>
+    <li>Autocomplete uses the standard 60 requests per client per minute limit.</li>
+    <li>Language and country affect suggestion selection. Strict filtering cannot be disabled.</li>
+    <li>Suggestions and rankings can change, and a partial query may return an empty feed.</li>
+  </ul>
+</DocsLayout>

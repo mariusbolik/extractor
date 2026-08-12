@@ -44,7 +44,7 @@ const gateFailed = Astro.url.searchParams.get('gate') === 'failed';
 
   <h2>2. Data processed when you use the service</h2>
   <h3>Website, API, and MCP requests</h3>
-  <p>When you access the website, public GET APIs, or hosted MCP server, we and our infrastructure provider may process your IP address, request time, requested path and query parameters, response status, user agent, and other technical request information. The API also processes the public URL, search term, output format, and limit you submit.</p>
+  <p>When you access the website, public GET APIs, or hosted MCP server, we and our infrastructure provider may process your IP address, request time, requested path and query parameters, response status, user agent, and other technical request information. The API also processes the public URL, search term, output format, dimensions, and limit you submit.</p>
   <p>We process this information to deliver the requested service, maintain reliability, diagnose errors, prevent abuse, and enforce rate limits. The legal bases are Article 6(1)(b) GDPR where processing is necessary to provide a requested service and Article 6(1)(f) GDPR for our legitimate interests in secure and efficient operation.</p>
 
   <h3>Public-source requests</h3>
@@ -56,6 +56,7 @@ const gateFailed = Astro.url.searchParams.get('gate') === 'failed';
     <li>Most individual pages and entities: up to 30 days.</li>
     <li>Products, profiles, feeds, and search results: generally up to 1 hour.</li>
     <li>Yahoo Finance market results: up to 5 minutes.</li>
+    <li>Website screenshots: up to 30 days in edge and private object caches.</li>
     <li>Errors: not cached.</li>
   </ul>
   <p>Because inputs are sent in GET query parameters and may be cached or logged, never submit secrets, private URLs, personal data, or confidential queries.</p>
@@ -78,7 +79,7 @@ const gateFailed = Astro.url.searchParams.get('gate') === 'failed';
   <p>Dodo Payments hosts checkout, processes payment and transaction details, calculates applicable taxes, and provides merchant-of-record services. webstractor.com receives customer and transaction identifiers, amounts, payment and mandate status, refunds, disputes, and the billing email needed for transactional usage alerts, but not complete card credentials. We retrieve the billing email from Dodo Payments when an alert is due rather than copying it into our billing database. If you explicitly enable automatic funding, we use the approved mandate only under your selected threshold, top-up amount, and monthly subtotal limit.</p>
 
   <h2>5. Infrastructure providers and recipients</h2>
-  <p>Cloudflare provides DNS, content delivery, security, Turnstile verification, Worker execution, strongly consistent counters, database storage, rate limiting, edge caching, operational logging, and transactional email delivery. Hanko provides account authentication. Dodo Payments provides checkout, payment processing, tax handling, and merchant-of-record services. Pirsch Analytics, operated by Emvi Software GmbH in Germany, provides cookie-free audience measurement. Other recipient categories are the public source websites and specialist public-data providers needed to answer a request, and professional advisers or authorities where disclosure is legally required.</p>
+  <p>Cloudflare provides DNS, content delivery, security, Turnstile verification, Worker execution, strongly consistent counters, database and private object storage, rate limiting, edge caching, operational logging, and transactional email delivery. Hanko provides account authentication. Dodo Payments provides checkout, payment processing, tax handling, and merchant-of-record services. Pirsch Analytics, operated by Emvi Software GmbH in Germany, provides cookie-free audience measurement. Other recipient categories are the public source websites and specialist public-data providers needed to answer a request, and professional advisers or authorities where disclosure is legally required.</p>
   <p>Cloudflare and other providers may process data outside the European Economic Area. Where GDPR applies, such transfers use an adequacy decision, Standard Contractual Clauses, or another legally recognized safeguard as applicable.</p>
 
   <h2>6. Retention</h2>

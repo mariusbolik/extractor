@@ -8,8 +8,9 @@ import {
   type PublicExtractionResult,
 } from '@webstractor/core';
 import { fetchCopartLotJson, renderPageHtml } from './browser';
+import { createXGuestFetcher } from './x-guest-transport';
 
-type ExtractionRuntime = Pick<Env, 'BROWSER_RATE_LIMITER' | 'EXTRACT_RATE_LIMITER'> & {
+type ExtractionRuntime = Pick<Env, 'BROWSER_RATE_LIMITER' | 'DB' | 'EXTRACT_RATE_LIMITER'> & {
   BROWSER?: BrowserRun;
 };
 
@@ -65,6 +66,7 @@ export async function runPublicExtraction(
     googleNewsFetcher: options.googleNewsFetcher
       ?? options.fetcher
       ?? workerGoogleNewsFetcher,
+    xGuestFetcher: createXGuestFetcher(runtime.DB, options.fetcher ?? fetch),
     ...(runtime.BROWSER
       ? { fetchCopartLot: (lotNumber: string) => fetchCopartLotJson(lotNumber, runtime.BROWSER!) }
       : {}),

@@ -1,4 +1,5 @@
 import { XMLParser } from 'fast-xml-parser';
+import { parseHTML } from 'linkedom';
 import { ExtractionError } from '../errors';
 import { fetchPublicPage } from '../fetch';
 import { escapeMarkdown, htmlFragmentToMarkdown } from '../markdown';
@@ -36,28 +37,130 @@ function makeRssUrl(url: URL): URL {
   return new URL(`https://www.reddit.com${suffix}`);
 }
 
+function oldRedditUrl(url: URL): URL {
+  const output = new URL(url);
+  output.protocol = 'https:';
+  output.hostname = 'old.reddit.com';
+  output.port = '';
+  output.search = '';
+  output.hash = '';
+  return output;
+}
+
+function publicHttpUrl(value: string | null | undefined, base?: string): string | null {
+  if (!value?.trim()) return null;
+  try {
+    const url = new URL(value, base);
+    if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.username || url.password) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+function positiveInteger(value: string | null): number | undefined {
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number > 0 ? number : undefined;
+}
+
+/** Cheap post-only rescue. It intentionally reads the submission, not comments. */
+async function extractOldRedditPost(
+  url: URL,
+  dependencies: ExtractionDependencies,
+): Promise<ExtractionResult> {
+  const response = await fetchPublicPage(
+    oldRedditUrl(url),
+    dependencies.fetcher ?? fetch,
+    'text/html, application/xhtml+xml;q=0.9',
+  );
+  const { document } = parseHTML(response.body);
+  const post = document.querySelector('.thing.link[data-type="link"], .thing.link[data-fullname^="t3_"]');
+  if (!post) throw new ExtractionError('not_found', 'No public Reddit post was found.', 404);
+
+  const canonical = publicHttpUrl(
+    document.querySelector('link[rel="canonical"]')?.getAttribute('href'),
+    url.toString(),
+  ) ?? new URL(post.getAttribute('data-permalink') || url.pathname, 'https://www.reddit.com').toString();
+  const title = post.querySelector('.entry .title a.title')?.textContent?.trim()
+    || document.querySelector('meta[property="og:title"]')?.getAttribute('content')?.trim()
+    || 'Reddit post';
+  const authorName = post.querySelector('.entry .tagline .author')?.textContent?.trim() || '';
+  const author = authorName ? `u/${authorName}` : null;
+  const publishedAt = post.querySelector('.entry .tagline time')?.getAttribute('datetime')?.trim() || null;
+  const body = post.querySelector('.entry .usertext-body .md');
+  const bodyMarkdown = body ? htmlFragmentToMarkdown(body.innerHTML, canonical) : '';
+  const outbound = publicHttpUrl(post.querySelector('.entry .title a.title')?.getAttribute('href'), canonical);
+  const readable = bodyMarkdown
+    || (outbound && outbound !== canonical ? `[Open linked page](${outbound})` : '');
+  const imageUrl = publicHttpUrl(document.querySelector('meta[property="og:image"]')?.getAttribute('content'));
+  const imageWidth = positiveInteger(document.querySelector('meta[property="og:image:width"]')?.getAttribute('content') ?? null);
+  const imageHeight = positiveInteger(document.querySelector('meta[property="og:image:height"]')?.getAttribute('content') ?? null);
+  const media = imageUrl ? [{
+    type: 'image' as const,
+    url: imageUrl,
+    alt: `${title} thumbnail`,
+    ...(imageWidth ? { width: imageWidth } : {}),
+    ...(imageHeight ? { height: imageHeight } : {}),
+  }] : [];
+  const content = [
+    `# ${escapeMarkdown(title)}`,
+    readable,
+    `[View on Reddit](${canonical})`,
+  ].filter(Boolean).join('\n\n');
+
+  return {
+    type: 'post',
+    source: 'reddit',
+    id: canonical.match(/\/comments\/([a-z0-9]+)/i)?.[1] ?? null,
+    url: canonical,
+    title,
+    author,
+    publishedAt,
+    content,
+    media,
+    attributes: {
+      ...(author ? { handle: author } : {}),
+      mediaType: media.length ? 'image' : 'text',
+    },
+    method: 'reddit-html',
+  };
+}
+
 export async function extractReddit(
   url: URL,
   dependencies: ExtractionDependencies,
 ): Promise<ExtractionResult> {
   const isPost = /\/comments\/[a-z0-9]+/i.test(url.pathname);
   const rssUrl = makeRssUrl(url);
-  const response = await fetchPublicPage(
-    rssUrl,
-    dependencies.fetcher ?? fetch,
-    'application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9',
-  );
+  let response;
+  try {
+    response = await fetchPublicPage(
+      rssUrl,
+      dependencies.fetcher ?? fetch,
+      'application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9',
+    );
+  } catch (error) {
+    if (isPost) return extractOldRedditPost(url, dependencies);
+    throw error;
+  }
 
   let feed: Record<string, unknown>;
   try {
     feed = parser.parse(response.body).feed as Record<string, unknown>;
   } catch {
+    if (isPost) return extractOldRedditPost(url, dependencies);
     throw new ExtractionError('upstream_error', 'Reddit returned an invalid public response.', 502);
   }
 
-  if (!feed) throw new ExtractionError('not_found', 'No public Reddit content was found.', 404);
+  if (!feed) {
+    if (isPost) return extractOldRedditPost(url, dependencies);
+    throw new ExtractionError('not_found', 'No public Reddit content was found.', 404);
+  }
   const entries = list(feed.entry as Record<string, unknown> | Record<string, unknown>[] | undefined);
-  if (!entries.length) throw new ExtractionError('not_found', 'The Reddit page contains no public posts.', 404);
+  if (!entries.length) {
+    if (isPost) return extractOldRedditPost(url, dependencies);
+    throw new ExtractionError('not_found', 'The Reddit page contains no public posts.', 404);
+  }
 
   const items: ExtractedItem[] = entries.map((entry) => {
     const permalink = entryUrl(entry) || url.toString();

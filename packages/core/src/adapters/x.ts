@@ -4,6 +4,8 @@ import { fetchPublicPage } from '../fetch';
 import { escapeMarkdown, htmlFragmentToMarkdown } from '../markdown';
 import type { ExtractedMedia, ExtractionDependencies, ExtractionResult } from '../types';
 
+export { extractXProfile } from './x-profile';
+
 function tweetIdFromUrl(url: URL): string {
   const match = url.pathname.match(/^\/[^/]+\/status\/(\d+)/i);
   if (!match) {

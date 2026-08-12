@@ -28,6 +28,21 @@ const catalog = {
           type: 'application/json',
         },
         {
+          href: `${apiOrigin}/autocomplete`,
+          title: 'Public search-query autocomplete API',
+          type: 'application/json',
+        },
+        {
+          href: `${apiOrigin}/x/search`,
+          title: 'Public X post search API',
+          type: 'application/json',
+        },
+        {
+          href: `${apiOrigin}/x/users`,
+          title: 'Public X user search API',
+          type: 'application/json',
+        },
+        {
           href: `${apiOrigin}/news`,
           title: 'Public news search API',
           type: 'application/json',
@@ -46,6 +61,11 @@ const catalog = {
           href: `${apiOrigin}/places`,
           title: 'Public place search API',
           type: 'application/json',
+        },
+        {
+          href: `${apiOrigin}/screenshot`,
+          title: 'Aggressively cached website screenshot API',
+          type: 'image/webp',
         },
         {
           href: `${apiOrigin}/finance`,

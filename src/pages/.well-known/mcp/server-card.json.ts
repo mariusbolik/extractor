@@ -4,8 +4,8 @@ export const prerender = true;
 
 const endpoint = 'https://webstractor.com/mcp';
 const card = {
-  serverInfo: { name: 'webstractor.com', version: '1.10.0' },
-  description: 'Search webpages, current news, public images, public videos, places, stocks, and market movers or extract supported public URLs—including public Wikipedia articles, exact LinkedIn profiles, and public WeChat Official Account articles—as clean Markdown or normalized JSON. Finance results support requested quote currencies and include an MCP Apps price chart for compatible chats.',
+  serverInfo: { name: 'webstractor.com', version: '1.12.0' },
+  description: 'Search webpages, public X posts and profiles, current news, public images, public videos, places, stocks, and market movers or extract supported public URLs—including public Wikipedia articles and public WeChat Official Account articles—as clean Markdown or normalized JSON. Finance results support requested quote currencies and include an MCP Apps price chart for compatible chats.',
   transport: {
     type: 'streamable-http',
     endpoint,
@@ -31,6 +31,16 @@ const card = {
       name: 'search_web',
       description: 'Find relevant public webpages and return ordered titles, URLs, and snippets.',
       inputs: ['query', 'format', 'limit', 'language', 'country', 'site'],
+    },
+    {
+      name: 'search_x_posts',
+      description: 'Find public X posts by keyword, phrase, hashtag, or supported search expression.',
+      inputs: ['query', 'format', 'limit', 'feed'],
+    },
+    {
+      name: 'search_x_users',
+      description: 'Resolve public X profiles by display name, handle, brand, or organization.',
+      inputs: ['query', 'format', 'limit'],
     },
     {
       name: 'search_images',

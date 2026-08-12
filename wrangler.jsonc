@@ -35,6 +35,12 @@
       "migrations_dir": "migrations"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "SCREENSHOT_CACHE",
+      "bucket_name": "webstractor-screenshots"
+    }
+  ],
   "durable_objects": {
     "bindings": [
       { "name": "ACCOUNT_CREDITS", "class_name": "AccountCredits" },

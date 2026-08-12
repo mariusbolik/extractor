@@ -27,7 +27,7 @@ const gateFailed = Astro.url.searchParams.get('gate') === 'failed';
   <p>These terms apply between you and {legalOperator.name}, {legalOperator.street}, {legalOperator.postalCode} {legalOperator.city}, {legalOperator.country}. Individual written agreements and mandatory law take precedence where they conflict with these terms.</p>
 
   <h2>2. Service</h2>
-  <p>webstractor.com accepts supported public web URLs and search queries and returns Markdown or normalized JSON. Results can be served from an edge cache. Supported sources, formats, limits, and known limitations are described in the <a href="/docs/">developer documentation</a>.</p>
+  <p>webstractor.com accepts supported public web URLs and search queries and returns Markdown, normalized JSON, or bounded website screenshots. Results can be served from shared caches. Supported sources, formats, limits, and known limitations are described in the <a href="/docs/">developer documentation</a>.</p>
   <p>The service offers an anonymous daily allowance without an account, a one-time welcome credit bonus for new accounts, and optional prepaid usage after the account balance is exhausted. A successful response for one URL or source does not guarantee future compatibility or availability.</p>
 
   <h2>3. Acceptable use</h2>
@@ -41,7 +41,7 @@ const gateFailed = Astro.url.searchParams.get('gate') === 'failed';
   </ul>
 
   <h2>4. Results and third-party content</h2>
-  <p>Extraction and search results originate from public third-party sources. They may be incomplete, inaccurate, delayed, reformatted, or unavailable. You must verify information before relying on it for legal, medical, financial, safety-critical, or other consequential decisions.</p>
+  <p>Extraction, search, and screenshot results originate from public third-party sources. They may be incomplete, inaccurate, delayed, reformatted, visually different from another device, or unavailable. You must verify information before relying on it for legal, medical, financial, safety-critical, or other consequential decisions.</p>
   <p>webstractor.com does not grant you ownership of or a license to third-party content, trademarks, or data. Rights remain with their respective owners. A technically accessible result does not determine whether your intended reuse is lawful.</p>
 
   <h2>5. Rate limits and caching</h2>

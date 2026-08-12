@@ -2,6 +2,7 @@ import { ExtractionError } from './errors';
 import {
   entityTypes,
   extractionSources,
+  PublicExtractJsonExtractionResponseSchema,
   ExtractionResponseSchema,
   PublicJsonExtractionResponseSchema,
 } from './schema';
@@ -37,6 +38,7 @@ export type ExtractionMethod =
   | 'oembed'
   | 'wordpress-json'
   | 'reddit-rss'
+  | 'reddit-html'
   | 'shopify-json'
   | 'soundcloud-oembed'
   | 'spotify-oembed'
@@ -47,6 +49,10 @@ export type ExtractionMethod =
   | 'wechat-html'
   | 'wikipedia-rest'
   | 'x-oembed'
+  | 'x-guest'
+  | 'x-search-json'
+  | 'x-search-web'
+  | 'x-user-search-json'
   | 'react-tweet'
   | 'finance-search-json'
   | 'finance-movers-json'
@@ -55,6 +61,7 @@ export type ExtractionMethod =
   | 'youtube-oembed'
   | 'web-search-rss'
   | 'web-search-html'
+  | 'google-autocomplete-json'
   | 'image-search-openverse'
   | 'image-search-wikimedia'
   | 'video-search-json'
@@ -112,6 +119,7 @@ export type VideoSort = 'relevance' | 'date';
 export type FinanceMoverList = 'gainers' | 'losers' | 'active';
 export type PlaceType = 'any' | 'house' | 'street' | 'locality' | 'city' | 'county' | 'state' | 'country' | 'other';
 export type NewsTimeframe = 'any' | '1h' | '1d' | '7d' | '30d';
+export type XSearchFeed = 'latest' | 'top' | 'media';
 
 export interface EntityAttributes {
   productType?: 'physical' | 'software' | 'service';
@@ -161,6 +169,7 @@ export interface EntityAttributes {
   videoPlatform?: VideoPlatform;
   videoSort?: VideoSort;
   videoCreator?: string;
+  xSearchFeed?: XSearchFeed;
   financeMoverList?: FinanceMoverList;
   site?: string;
   timeframe?: NewsTimeframe;
@@ -258,6 +267,10 @@ export interface PublicJsonExtractionResult extends PublicJsonExtractedItem {
   schemaVersion: 1;
 }
 
+export type PublicExtractJsonExtractionResult =
+  | PublicExtractionResult
+  | PublicJsonExtractionResult;
+
 export function toPublicExtractionResult(result: ExtractionResult): PublicExtractionResult {
   const { method: _method, ...entity } = result;
   const parsed = ExtractionResponseSchema.safeParse({ schemaVersion: 1, ...entity });
@@ -293,10 +306,29 @@ export function toPublicJsonExtractionResult(result: PublicExtractionResult): Pu
   return parsed.data as PublicJsonExtractionResult;
 }
 
+/** Keep content for singular extraction entities and omit it for collections. */
+export function toPublicExtractJsonExtractionResult(
+  result: PublicExtractionResult,
+): PublicExtractJsonExtractionResult {
+  const candidate = result.type === 'profile' || result.type === 'feed'
+    ? { schemaVersion: result.schemaVersion, ...withoutContent(result) }
+    : result;
+  const parsed = PublicExtractJsonExtractionResponseSchema.safeParse(candidate);
+  if (!parsed.success) {
+    console.error('Public extraction JSON result failed schema validation', {
+      issues: parsed.error.issues.map((issue) => ({ path: issue.path.join('.'), code: issue.code })),
+    });
+    throw new ExtractionError('extraction_failed', 'The extracted data did not match the JSON response schema.', 500);
+  }
+  return parsed.data as PublicExtractJsonExtractionResult;
+}
+
 export interface ExtractionDependencies {
   fetcher?: typeof fetch;
   /** Optional host transport for one fixed numeric Copart lot-data request. */
   fetchCopartLot?: (lotNumber: string) => Promise<unknown>;
+  /** Optional host transport that adds a bounded anonymous X guest session to fixed GraphQL requests. */
+  xGuestFetcher?: typeof fetch;
   /** Optional host transport for the exact Google News RSS request only. */
   googleNewsFetcher?: typeof fetch;
   /** Optional high-cost renderer supplied by the hosting application. */
@@ -318,6 +350,34 @@ export interface SearchDependencies {
   site?: string;
   /** Restrict discovery to direct PDF document links. */
   filetype?: 'any' | 'pdf';
+}
+
+export interface AutocompleteDependencies {
+  fetcher?: typeof fetch;
+  /** Public, provider-neutral URL represented by the returned feed. */
+  resultUrl?: string;
+  /** Suggestions are relevance ordered and capped at ten. */
+  limit?: number;
+  language?: string;
+  country?: string;
+}
+
+export interface XSearchDependencies {
+  fetcher?: typeof fetch;
+  /** Public Webstractor URL represented by the returned feed. */
+  resultUrl?: string;
+  /** X post results are capped at twenty. */
+  limit?: number;
+  /** Select newest, ranked, or media-bearing public posts. */
+  feed?: XSearchFeed;
+}
+
+export interface XUserSearchDependencies {
+  fetcher?: typeof fetch;
+  /** Public Webstractor URL represented by the returned feed. */
+  resultUrl?: string;
+  /** User results are capped at twenty. */
+  limit?: number;
 }
 
 export interface ImageSearchDependencies {

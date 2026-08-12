@@ -1,6 +1,6 @@
 # webstractor.com agent documentation
 
-> webstractor.com searches webpages and PDF sources, then converts known public URLs or bounded PDF uploads into reusable Markdown or normalized JSON.
+> webstractor.com searches webpages and PDF sources, converts known public URLs or bounded PDF uploads into reusable Markdown or normalized JSON, and captures cacheable website screenshots.
 
 Base URL: `https://webstractor.com`
 
@@ -12,7 +12,7 @@ Connect an MCP-compatible client to the stateless Streamable HTTP endpoint:
 
 `https://webstractor.com/mcp`
 
-The server exposes nine read-only tools: `extract_public_url`, `search_web`, `search_news`, `search_images`, `search_videos`, `search_places`, `search_stocks`, `get_market_movers`, and `get_market_data`. MCP and GET requests share their corresponding cache entries, anonymous allowance, prepaid metering, and rate limits. MCP clients may forward the optional Bearer key. `search_web` can restrict discovery to one hostname. `search_videos` accepts an exact creator constraint. `search_places` handles addresses, businesses, landmarks, and local categories with optional coordinate bias. `search_stocks` keeps its stable name while resolving equity or crypto asset names into market symbols. `get_market_movers` returns daily gainers, losers, or most-active equities. `get_market_data` accepts an optional quote currency, returns the public schema-v1 entity as structured content, and links a bundled line-chart resource for MCP Apps-capable chats. Other clients receive the same ordinary JSON or Markdown fallback, and the chart does not make a separate market-data request.
+The server exposes eleven read-only tools: `extract_public_url`, `search_web`, `search_x_posts`, `search_x_users`, `search_news`, `search_images`, `search_videos`, `search_places`, `search_stocks`, `get_market_movers`, and `get_market_data`. MCP and GET requests share their corresponding cache entries, anonymous allowance, prepaid metering, and rate limits. MCP clients may forward the optional Bearer key. `search_web` can restrict discovery to one hostname. `search_x_posts` finds bounded public X posts with latest, top, or media ordering, while `search_x_users` resolves public profiles. `search_videos` accepts an exact creator constraint. `search_places` handles addresses, businesses, landmarks, and local categories with optional coordinate bias. `search_stocks` keeps its stable name while resolving equity or crypto asset names into market symbols. `get_market_movers` returns daily gainers, losers, or most-active equities. `get_market_data` accepts an optional quote currency, returns the public schema-v1 entity as structured content, and links a bundled line-chart resource for MCP Apps-capable chats. Other clients receive the same ordinary JSON or Markdown fallback, and the chart does not make a separate market-data request.
 
 ## Extraction endpoint
 
@@ -41,6 +41,24 @@ curl 'https://api.webstractor.com/v1/extract?format=markdown' \
 
 Image-only PDFs require OCR and are not supported. JSON returns PDF metadata without readable text; request Markdown for the extracted text.
 
+## Screenshot endpoint
+
+`GET /v1/screenshot`
+
+- `url` — Required absolute public HTTP or HTTPS URL. Maximum length: 2048 characters.
+- `width` — Optional integer from 320 to 1920. Default: 1440.
+- `height` — Optional integer from 240 to 1080. Default: 900.
+- `fullPage` — Optional `true` or `false`. Default: `false`; complete pages are limited to 10,000 vertical pixels.
+- `format` — Optional `webp` (default, quality 82) or `png`.
+
+```sh
+curl --get 'https://api.webstractor.com/v1/screenshot' \
+  --data-urlencode 'url=https://example.com/' \
+  --output screenshot.webp
+```
+
+Success returns raw image bytes rather than schema-v1 JSON. Images are limited to 10 MB and cached for up to 30 days with no caller-controlled refresh bypass. Identical cache hits are free; a successful uncached capture uses one anonymous allowance operation or account credit. Captures accept no cookies, credentials, custom headers, scripts, selectors, custom delays, private URLs, or authenticated sessions.
+
 ## Search endpoint
 
 `GET /v1/search`
@@ -60,6 +78,30 @@ curl --get 'https://api.webstractor.com/v1/search' \
 ```
 
 Search JSON is a schema-v1 `web-search` feed. Its ordered `document` items contain titles, public URLs, and short snippets. Use extraction on a selected URL for full page content.
+
+## Autocomplete endpoint
+
+`GET /v1/autocomplete`
+
+- `q` — Required partial search query. Maximum length: 200 characters.
+- `limit` — Optional integer from 1 to 10. Default: 10.
+- `format` — Optional. Use `json` (default) or `markdown`.
+- `language` — Optional canonical BCP 47 tag. Default: `en-US`.
+- `country` — Optional two-letter country. Default: `US`.
+
+```sh
+curl --get 'https://api.webstractor.com/v1/autocomplete' \
+  --data-urlencode 'q=cloudflare wor' \
+  --data-urlencode 'format=json'
+```
+
+Autocomplete JSON is a schema-v1 `autocomplete` feed. Its ordered `document` items contain suggestion text and links to the corresponding Webstractor search request.
+
+## X post search endpoint
+
+Call `GET https://api.webstractor.com/v1/x/search` with a required `q`, optional `limit=1..20`, optional `feed=latest|top|media`, and `format=json|markdown`. JSON returns a schema-v1 `x-search` feed containing semantic public `post` items with source links and available author, timestamp, engagement, and media metadata. MCP clients can call `search_x_posts` with the same controls. Successful searches may be cached for one hour.
+
+Call `GET https://api.webstractor.com/v1/x/users` with a required `q`, optional `limit=1..20`, and `format=json|markdown` to resolve public profiles. JSON returns an `x-user-search` feed containing semantic `profile` items. MCP clients can call `search_x_users`.
 
 ## News endpoint
 
@@ -166,12 +208,12 @@ Successful JSON responses contain:
 - `title` — Extracted title or `null`.
 - `author` — Extracted author or `null`.
 - `publishedAt` — ISO timestamp when available, otherwise `null`.
-- `content` — Extracted Markdown on `/v1/extract` JSON responses. Discovery and finance JSON omit this field.
+- `content` — Extracted Markdown for singular `/v1/extract` JSON entities. Feed and profile collections, discovery, and finance JSON omit this field.
 - `media` — Public image, video, or audio references.
 - `attributes` — Fields specific to the semantic entity type.
 - `items` — Present for feed and profile responses; omitted for individual entities.
 
-Items follow the same endpoint-specific entity shape: `/v1/extract` includes Markdown `content` on the root entity and nested items, while discovery and finance JSON remain content-free. Product and variant `price` fields are non-negative integers in the currency's minor unit; for example, `1999` with `EUR` means €19.99. Use `priceDisplay` for presentation. Products and variants can expose SKU, GTIN, seller, category, specifications, stock state, variants, and multiple images when present. Shared nullable fields are present with `null`, while unavailable optional attributes are omitted. Select `format=markdown` when you want the readable body, summary, snippets, or feed text without JSON metadata.
+Singular `/v1/extract` JSON entities include Markdown `content`. Feed and profile JSON keep the root and every nested item content-free; select `format=markdown` for the readable combined collection. Discovery and finance JSON are also content-free. Product and variant `price` fields are non-negative integers in the currency's minor unit; for example, `1999` with `EUR` means €19.99. Use `priceDisplay` for presentation. Products and variants can expose SKU, GTIN, seller, category, specifications, stock state, variants, and multiple images when present. Shared nullable fields are present with `null`, while unavailable optional attributes are omitted.
 
 Software products can additionally include `softwareVersion`, `operatingSystem`, `contentRating`, and `developerUrl` attributes.
 
@@ -291,7 +333,11 @@ Example: `https://vimeo.com/286898202`
 
 ### X
 
-Public `x.com` and legacy `twitter.com` status URLs. Private, deleted, and age-gated posts are unsupported.
+Public `x.com` and legacy `twitter.com` profile pages return a profile entity with public account details and up to 20 recent public post items. Exact status URLs return one post entity. Private, deleted, login-only, and age-gated content is unsupported; complete account history, reply trees, search, and media downloads are unavailable.
+
+Profile example: `https://x.com/Cloudflare`
+
+Post example: `https://x.com/jack/status/20`
 
 ### [Yahoo Finance](https://webstractor.com/yahoo-finance/)
 
@@ -309,18 +355,22 @@ Example: `https://www.youtube.com/@Cloudflare`
 
 - Anonymous allowance: 10 successful uncached operations per IP per UTC day.
 - New-account welcome bonus: 1,000 non-expiring credits granted once.
-- General limit: 60 uncached search or extraction requests per client per 60 seconds.
-- High-cost extraction limit: 5 requests per client per 60 seconds.
+- General limit: 60 uncached search, extraction, finance, or screenshot requests per client per 60 seconds.
+- High-cost extraction and screenshot limit: 5 requests per client per 60 seconds.
 - Product, profile, and feed results may be cached for 1 hour.
 - Yahoo Finance market documents may be cached for 5 minutes.
 - Finance API responses may be cached for 5 minutes.
 - Web search results may be cached for 1 hour.
+- Autocomplete results may be cached for 1 hour.
 - News search results may be cached for 1 hour.
 - Image search results may be cached for 1 hour.
 - Place search results may be cached for 1 hour.
 - Map search results may be cached for 1 hour.
+- Website screenshots may be cached for 30 days.
 - Other single-entity results may be cached for 30 days.
 - Maximum extracted result size: 2 MB.
+- Screenshot viewport: 320–1,920 by 240–1,080 pixels at device scale factor 1.
+- Full-page screenshot limit: 10,000 vertical pixels and 10 MB encoded output.
 
 Rate-limited responses use HTTP `429` and include `Retry-After` when available. Errors use a JSON object with `error.code` and `error.message`.
 
@@ -334,9 +384,12 @@ When a source blocks extraction or returns an upstream failure, the error messag
 - llms.txt: `https://webstractor.com/llms.txt`
 - Developer docs: `https://webstractor.com/docs/`
 - Web search docs: `https://webstractor.com/docs/search/`
+- Autocomplete docs: `https://webstractor.com/docs/autocomplete/`
+- X post search docs: `https://webstractor.com/docs/x-search/`
 - News search docs: `https://webstractor.com/docs/news/`
 - Image search docs: `https://webstractor.com/docs/images/`
 - Places docs: `https://webstractor.com/docs/places/`
+- Website screenshot docs: `https://webstractor.com/docs/screenshots/`
 - Authentication: `https://webstractor.com/auth.md`
 - Agent Skills index: `https://webstractor.com/.well-known/agent-skills/index.json`
 - Hosted MCP server: `https://webstractor.com/mcp`
@@ -348,4 +401,4 @@ When a source blocks extraction or returns an upstream failure, the error messag
 
 ## Pricing
 
-Prepaid credits cost $0.49 / 1,000 credits and never expire. Each successful uncached extraction, web search, news search, image search, video search, place or map search, or finance request counts as one credit. One-time pay-as-you-go top-ups accept exact amounts from $10.00 to $4,900.00. Optional capped automatic funding is off by default and requires separate approval. Dodo Payments provides the hosted checkout and acts as merchant of record. Usage alerts are sent at 80%, 90%, and 100% with a direct top-up link.
+Prepaid credits cost $0.49 / 1,000 credits and never expire. Each successful uncached extraction, search, finance, or website screenshot request counts as one credit. One-time pay-as-you-go top-ups accept exact amounts from $10.00 to $4,900.00. Optional capped automatic funding is off by default and requires separate approval. Dodo Payments provides the hosted checkout and acts as merchant of record. Usage alerts are sent at 80%, 90%, and 100% with a direct top-up link.

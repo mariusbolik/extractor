@@ -13,6 +13,8 @@ const CLIENT_RENDER_STABILITY_MS = 500;
 const BROWSER_CLOSE_TIMEOUT_MS = 1_000;
 const MAX_RENDERED_BYTES = 5 * 1024 * 1024;
 const MAX_COPART_LOT_BYTES = 500_000;
+export const MAX_SCREENSHOT_BYTES = 10 * 1024 * 1024;
+export const MAX_SCREENSHOT_PAGE_HEIGHT = 10_000;
 
 const UNNEEDED_RESOURCE_TYPES = new Set(['font', 'image', 'media']);
 const CLIENT_ROOT_SELECTORS = [
@@ -163,6 +165,144 @@ async function closeBrowserWithinDeadline(
     // Cleanup must not replace the extraction result or its error.
   } finally {
     if (timeout) clearTimeout(timeout);
+  }
+}
+
+export interface BrowserScreenshotOptions {
+  width: number;
+  height: number;
+  fullPage: boolean;
+  format: 'webp' | 'png';
+}
+
+/** Render one deterministic, unauthenticated public-page screenshot. */
+export async function captureWebsiteScreenshot(
+  url: URL,
+  binding: BrowserRun,
+  options: BrowserScreenshotOptions,
+): Promise<Uint8Array<ArrayBuffer>> {
+  let browser: Awaited<ReturnType<typeof puppeteer.launch>> | null = null;
+
+  try {
+    browser = await puppeteer.launch(binding);
+    const page = await browser.newPage();
+    await page.setViewport({
+      width: options.width,
+      height: options.height,
+      deviceScaleFactor: 1,
+      isMobile: false,
+      hasTouch: false,
+    });
+    await page.emulateMediaType('screen');
+    await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
+
+    try {
+      const [originalUserAgent, browserVersion] = await Promise.all([
+        browser.userAgent(),
+        browser.version(),
+      ]);
+      const userAgent = alignedBrowserUserAgent(originalUserAgent, browserVersion);
+      if (userAgent !== originalUserAgent) await page.setUserAgent(userAgent);
+    } catch {
+      // The managed browser's default identity is a safe fallback.
+    }
+
+    await page.setExtraHTTPHeaders({ 'Accept-Language': 'en-US,en;q=0.9' });
+    await page.setRequestInterception(true);
+    page.on('request', (request) => {
+      const requestUrl = request.url();
+      if (requestUrl.startsWith('data:') || requestUrl.startsWith('blob:')) {
+        void request.continue();
+        return;
+      }
+      try {
+        validateTargetUrl(requestUrl);
+        void request.continue();
+      } catch {
+        void request.abort('blockedbyclient');
+      }
+    });
+
+    const response = await page.goto(url.toString(), {
+      waitUntil: 'domcontentloaded',
+      timeout: BROWSER_TIMEOUT_MS,
+    });
+    if (!response) {
+      throw new ExtractionError('upstream_error', 'The source did not return an HTTP response.', 502);
+    }
+    if (!response.ok()) {
+      const status = response.status();
+      if (status === 404 || status === 410) {
+        throw new ExtractionError('not_found', `The source was not found (HTTP ${status}).`, 404);
+      }
+      throw sourceResponseError(status);
+    }
+
+    try {
+      await page.waitForNetworkIdle({
+        concurrency: 2,
+        idleTime: 500,
+        timeout: NETWORK_SETTLE_TIMEOUT_MS,
+      });
+    } catch {
+      // Streaming and analytics requests must not make capture unbounded.
+    }
+
+    const interstitialSample = await page.evaluate(() =>
+      document.documentElement?.outerHTML.slice(0, 1_000_000) ?? '');
+    assertNoAccessInterstitial(interstitialSample);
+
+    await page.addStyleTag({
+      content: `
+        *, *::before, *::after {
+          animation-delay: 0s !important;
+          animation-duration: 0s !important;
+          caret-color: transparent !important;
+          scroll-behavior: auto !important;
+          transition-delay: 0s !important;
+          transition-duration: 0s !important;
+        }
+      `,
+    }).catch(() => undefined);
+
+    let clip: { x: number; y: number; width: number; height: number } | undefined;
+    if (options.fullPage) {
+      const pageHeight = await page.evaluate(() => Math.max(
+        document.body?.scrollHeight ?? 0,
+        document.body?.offsetHeight ?? 0,
+        document.documentElement?.clientHeight ?? 0,
+        document.documentElement?.scrollHeight ?? 0,
+        document.documentElement?.offsetHeight ?? 0,
+      ));
+      if (!Number.isFinite(pageHeight) || pageHeight < 1 || pageHeight > MAX_SCREENSHOT_PAGE_HEIGHT) {
+        throw new ExtractionError(
+          'content_too_large',
+          `Full-page screenshots are limited to ${MAX_SCREENSHOT_PAGE_HEIGHT.toLocaleString('en-US')} pixels in height.`,
+          413,
+        );
+      }
+      clip = { x: 0, y: 0, width: options.width, height: Math.ceil(pageHeight) };
+    }
+
+    const output = await page.screenshot({
+      type: options.format,
+      ...(options.format === 'webp' ? { quality: 82 } : {}),
+      ...(clip ? { clip, captureBeyondViewport: true } : {}),
+      optimizeForSpeed: true,
+    });
+    const bytes = Uint8Array.from(output);
+    if (bytes.byteLength > MAX_SCREENSHOT_BYTES) {
+      throw new ExtractionError('content_too_large', 'The screenshot is larger than 10 MB.', 413);
+    }
+    return bytes;
+  } catch (error) {
+    const normalized = normalizeBrowserRunError(error, Boolean(browser));
+    if (normalized.code === 'extraction_failed') {
+      throw new ExtractionError('extraction_failed', 'The page loaded, but a screenshot could not be created.', 422);
+    }
+    throw normalized;
+  } finally {
+    if (browser) await closeBrowserWithinDeadline(browser);
   }
 }
 

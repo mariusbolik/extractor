@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ExtractionError } from './errors';
-import { amazonProductAsin, amazonPublicListInfo, amazonSearchQuery, appStoreTrackId, googlePlayPackageId, isBlueskyProfileUrl, isGoogleNewsUrl, isInstagramUrl, isPossibleMastodonStatusUrl, isRedditUrl, isSoundCloudUrl, isSpotifyUrl, isTikTokUrl, isVimeoUrl, isWeChatArticleUrl, isXUrl, isYouTubeUrl, validateTargetUrl, wikipediaArticleInfo, yahooFinanceSymbol } from './url';
+import { amazonProductAsin, amazonPublicListInfo, amazonSearchQuery, appStoreTrackId, copartLotNumber, googlePlayPackageId, isBlueskyProfileUrl, isGoogleNewsUrl, isInstagramUrl, isPossibleMastodonStatusUrl, isRedditUrl, isSoundCloudUrl, isSpotifyUrl, isTikTokUrl, isVimeoUrl, isWeChatArticleUrl, isXUrl, isYouTubeUrl, validateTargetUrl, wikipediaArticleInfo, xProfileHandle, yahooFinanceSymbol } from './url';
 
 describe('validateTargetUrl', () => {
   it('accepts and normalizes public HTTP URLs', () => {
@@ -55,6 +55,10 @@ describe('source URL detection', () => {
   it('recognizes supported platforms without matching lookalike hosts', () => {
     expect(isXUrl(new URL('https://x.com/user/status/123'))).toBe(true);
     expect(isXUrl(new URL('https://x.com.example.org/user/status/123'))).toBe(false);
+    expect(xProfileHandle(new URL('https://x.com/Cloudflare'))).toBe('Cloudflare');
+    expect(xProfileHandle(new URL('https://twitter.com/jack/'))).toBe('jack');
+    expect(xProfileHandle(new URL('https://x.com/home'))).toBeNull();
+    expect(xProfileHandle(new URL('https://x.com/Cloudflare/status/123'))).toBeNull();
     expect(isRedditUrl(new URL('https://old.reddit.com/r/webdev/'))).toBe(true);
     expect(isYouTubeUrl(new URL('https://youtu.be/abc123'))).toBe(true);
     expect(isBlueskyProfileUrl(new URL('https://bsky.app/profile/bsky.app'))).toBe(true);
@@ -92,6 +96,9 @@ describe('source URL detection', () => {
     expect(yahooFinanceSymbol(new URL('https://finance.yahoo.com/quote/BTC-USD/'))).toBe('BTC-USD');
     expect(yahooFinanceSymbol(new URL('https://finance.yahoo.com/markets/stocks/'))).toBeNull();
     expect(yahooFinanceSymbol(new URL('https://finance.yahoo.com.example.org/quote/AAPL/'))).toBeNull();
+    expect(copartLotNumber(new URL('https://www.copart.com/lot/52547036/example'))).toBe('52547036');
+    expect(copartLotNumber(new URL('https://www.copart.com/search/52547036'))).toBeNull();
+    expect(copartLotNumber(new URL('https://copart.com.example.org/lot/52547036/example'))).toBeNull();
   });
 
   it('recognizes public oEmbed provider URLs without accepting lookalike hosts', () => {

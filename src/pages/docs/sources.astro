@@ -108,11 +108,13 @@ https://de.wikipedia.org/wiki/Deutschland</code></pre>
 
   <h2>X</h2>
   <ul>
+    <li>Public <code>x.com</code> and <code>twitter.com</code> profile URLs</li>
     <li>Public <code>x.com</code> status URLs</li>
     <li>Legacy <code>twitter.com</code> status URLs</li>
   </ul>
-  <pre><code>https://x.com/jack/status/20</code></pre>
-  <p>Private, deleted, and age-gated posts are not supported.</p>
+  <pre><code>https://x.com/Cloudflare
+https://x.com/jack/status/20</code></pre>
+  <p>Profiles return public profile details and up to 20 recent public post items. Exact status URLs return one post. Private, deleted, login-only, and age-gated content is not supported; complete account history, reply trees, search, and media downloads are unavailable.</p>
 
   <h2>Yahoo Finance</h2>
   <p>Public quote and price-history pages submitted to the generic extractor return one market document with listing-currency quote values and up to one month of daily OHLCV history. For configurable history, use the provider-neutral <a href="/docs/finance/">finance endpoint</a>.</p>

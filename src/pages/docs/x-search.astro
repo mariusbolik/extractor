@@ -1,0 +1,74 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+
+export const prerender = true;
+const title = 'X post search API — Webstractor';
+const description = 'Search public posts on X by keyword, phrase, hashtag, or supported search expression and receive Markdown or normalized schema-v1 JSON.';
+---
+
+<DocsLayout {title} {description} path="/docs/x-search/">
+  <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">X post search</p>
+  <h1>Find public posts on X.</h1>
+  <p>Search public X posts with one bounded GET request. Results are semantic post entities with public source links, text, authors, timestamps, engagement counts, and media metadata when available.</p>
+
+  <pre><code>curl --get 'https://api.webstractor.com/v1/x/search' \
+  --data-urlencode 'q=Cloudflare Workers' \
+  --data-urlencode 'feed=latest' \
+  --data-urlencode 'limit=10' \
+  --data-urlencode 'format=json'</code></pre>
+
+  <h2>Query parameters</h2>
+  <table>
+    <thead><tr><th>Parameter</th><th>Required</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>q</code></td><td>Yes</td><td>Keyword, phrase, hashtag, or supported public X search expression, up to 200 characters.</td></tr>
+      <tr><td><code>limit</code></td><td>No</td><td>1–20 ordered posts. Default: 10.</td></tr>
+      <tr><td><code>feed</code></td><td>No</td><td><code>latest</code>, <code>top</code>, or <code>media</code>. Default: <code>latest</code>.</td></tr>
+      <tr><td><code>format</code></td><td>No</td><td><code>json</code> or <code>markdown</code>. Default: <code>json</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>JSON response</h2>
+  <p>JSON returns a schema-v1 <code>x-search</code> feed whose ordered items are semantic <code>post</code> entities with <code>source: "x"</code>. Optional counts and media fields appear only when the public search result supplies them.</p>
+  <pre><code>{`{
+  "schemaVersion": 1,
+  "type": "feed",
+  "source": "x",
+  "attributes": {
+    "feedType": "x-search",
+    "query": "Cloudflare Workers",
+    "xSearchFeed": "latest",
+    "resultCount": 1
+  },
+  "items": [{
+    "type": "post",
+    "source": "x",
+    "url": "https://x.com/example/status/123",
+    "title": "A public post about Cloudflare Workers",
+    "author": "Example (@example)",
+    "publishedAt": "2026-08-12T18:00:00.000Z",
+    "media": [],
+    "attributes": { "handle": "@example", "mediaType": "text" }
+  }]
+}`}</code></pre>
+
+  <h2>Behavior and limits</h2>
+  <ul>
+    <li>Search sends no caller credentials, cookies, private session state, or caller-controlled destination.</li>
+    <li>The operation never launches browser rendering and never returns video streams or downloads.</li>
+    <li>Results are bounded discovery data, not a complete archive of X.</li>
+    <li>Successful searches are cached for up to one hour. Identical cache hits are free.</li>
+    <li>Uncached work shares the standard request limit and anonymous or account metering.</li>
+  </ul>
+
+  <h2>Search public X users</h2>
+  <p>Use <code>GET /v1/x/users</code> to resolve profiles by display name, handle, brand, or organization. It accepts <code>q</code>, <code>limit=1..20</code>, and <code>format=json|markdown</code>.</p>
+  <pre><code>curl --get 'https://api.webstractor.com/v1/x/users' \
+  --data-urlencode 'q=Cloudflare' \
+  --data-urlencode 'limit=10' \
+  --data-urlencode 'format=json'</code></pre>
+  <p>JSON returns an <code>x-user-search</code> feed containing semantic <code>profile</code> entities with canonical profile links and available names, biographies, verification, and profile images. Counts that are unavailable from the public search result are omitted.</p>
+
+  <h2>MCP</h2>
+  <p>Hosted MCP clients can call <code>search_x_posts</code> or <code>search_x_users</code> with the same controls, cache, metering, and rate-limit behavior.</p>
+</DocsLayout>

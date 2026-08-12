@@ -2,9 +2,11 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import {
   ExtractionError,
+  extractionRouteJsonResult,
   MAX_PDF_BYTES,
   runPublicExtraction,
   runPublicPdfExtraction,
+  toPublicExtractJsonExtractionResult,
   toExtractionError,
   type OutputFormat,
 } from '../../features/extraction';
@@ -113,7 +115,7 @@ export const GET: APIRoute = async ({ request, url }) => {
       });
     }
 
-    return new Response(JSON.stringify(result), {
+    return new Response(JSON.stringify(extractionRouteJsonResult(request, result)), {
       headers: successHeaders(ttl, 'application/json; charset=utf-8'),
     });
   } catch (error) {
@@ -181,7 +183,7 @@ export const POST: APIRoute = async ({ request, url }) => {
         headers: uploadSuccessHeaders('text/markdown; charset=utf-8'),
       });
     }
-    return new Response(JSON.stringify(result), {
+    return new Response(JSON.stringify(toPublicExtractJsonExtractionResult(result)), {
       headers: uploadSuccessHeaders('application/json; charset=utf-8'),
     });
   } catch (error) {

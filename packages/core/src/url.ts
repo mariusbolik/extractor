@@ -99,6 +99,16 @@ export function copartLotNumber(url: URL): string | null {
   return url.pathname.match(/^\/lot\/(\d{6,12})(?:\/|$)/i)?.[1] ?? null;
 }
 
+export function xProfileHandle(url: URL): string | null {
+  if (!isXUrl(url)) return null;
+  const match = /^\/([A-Za-z0-9_]{1,15})\/?$/.exec(url.pathname);
+  if (!match) return null;
+  const reserved = new Set([
+    'compose', 'explore', 'home', 'i', 'messages', 'notifications', 'search', 'settings',
+  ]);
+  return reserved.has(match[1].toLowerCase()) ? null : match[1];
+}
+
 export function isRedditUrl(url: URL): boolean {
   const hostname = url.hostname.toLowerCase();
   return hostname === 'reddit.com' || hostname === 'www.reddit.com' || hostname.endsWith('.reddit.com');

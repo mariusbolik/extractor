@@ -4,6 +4,7 @@ import {
   cacheTtlForResponse,
   canonicalResultResponse,
   canonicalRouteRequest,
+  extractionRouteJsonResult,
   publicResultRepresentation,
   readCanonicalResult,
 } from './cache';
@@ -29,7 +30,7 @@ describe('apiCacheKey', () => {
     const request = new Request('https://extractor.test/api/extract?url=https%3A%2F%2Fexample.com&format=json');
     const key = apiCacheKey(request);
 
-    expect(new URL(key.url).searchParams.get('__webstractor_cache')).toBe('2026-08-extract-content-json-v20');
+    expect(new URL(key.url).searchParams.get('__webstractor_cache')).toBe('2026-08-structured-collections-v23');
     expect(new URL(request.url).searchParams.has('__webstractor_cache')).toBe(false);
   });
 
@@ -37,6 +38,7 @@ describe('apiCacheKey', () => {
     const requests = [
       '/api/extract?url=https%3A%2F%2Fexample.com',
       '/api/search?q=clean+web+data',
+      '/api/autocomplete?q=clean+web',
       '/api/news?q=AI',
       '/api/images?q=coral',
       '/api/videos?q=workers',
@@ -87,6 +89,26 @@ describe('apiCacheKey', () => {
     expect(internal.headers.get('X-Webstractor-Canonical-Result')).toBe('1');
   });
 
+  it('omits Markdown content from extraction collection JSON', () => {
+    const { schemaVersion: _schemaVersion, ...nestedArticle } = article;
+    const feed: PublicExtractionResult = {
+      ...article,
+      type: 'feed',
+      content: '# Results\n\nReadable combined result list.',
+      attributes: { feedType: 'listing' },
+      items: [nestedArticle],
+    };
+
+    const payload = JSON.parse(publicResultRepresentation(feed, '/api/extract', 'json').text);
+    expect(payload).not.toHaveProperty('content');
+    expect(payload.items[0]).not.toHaveProperty('content');
+    expect(publicResultRepresentation(feed, '/api/extract', 'markdown').text).toBe(feed.content);
+
+    const publicRequest = new Request('https://extractor.test/api/extract?url=https://example.com/feed');
+    expect(extractionRouteJsonResult(publicRequest, feed)).not.toHaveProperty('content');
+    expect(extractionRouteJsonResult(canonicalRouteRequest(publicRequest), feed)).toEqual(feed);
+  });
+
   it('never caches error responses even when they accidentally carry a TTL', () => {
     const blocked = new Response(JSON.stringify({ error: { code: 'source_blocked' } }), {
       status: 502,
@@ -124,6 +146,34 @@ describe('apiCacheKey', () => {
 
     expect(concise.url).toBe(explicit.url);
     expect(new URL(concise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-hashed-id-v4');
+  });
+
+  it('canonicalizes and independently versions autocomplete keys', () => {
+    const concise = apiCacheKey(new Request('https://extractor.test/api/autocomplete?q=cloudflare'));
+    const explicit = apiCacheKey(new Request('https://extractor.test/api/autocomplete?q=%20cloudflare%20&format=json&limit=10&language=en-US&country=us&ignored=1'));
+
+    expect(concise.url).toBe(explicit.url);
+    expect(new URL(concise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-autocomplete-v2');
+    expect(new URL(explicit.url).searchParams.has('ignored')).toBe(false);
+    const german = apiCacheKey(new Request('https://extractor.test/api/autocomplete?q=cloudflare&language=de-DE&country=DE'));
+    expect(german.url).not.toBe(concise.url);
+  });
+
+  it('canonicalizes and independently versions X post search keys', () => {
+    const concise = apiCacheKey(new Request('https://extractor.test/api/x/search?q=cloudflare'));
+    const explicit = apiCacheKey(new Request('https://extractor.test/api/x/search?q=%20cloudflare%20&format=markdown&limit=10&feed=latest&ignored=1'));
+    expect(concise.url).toBe(explicit.url);
+    expect(new URL(concise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-x-search-v1');
+
+    const media = apiCacheKey(new Request('https://extractor.test/api/x/search?q=cloudflare&feed=media'));
+    expect(media.url).not.toBe(concise.url);
+  });
+
+  it('canonicalizes and independently versions X user search keys', () => {
+    const concise = apiCacheKey(new Request('https://extractor.test/api/x/users?q=cloudflare'));
+    const explicit = apiCacheKey(new Request('https://extractor.test/api/x/users?q=%20cloudflare%20&format=markdown&limit=10&ignored=1'));
+    expect(concise.url).toBe(explicit.url);
+    expect(new URL(concise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-x-user-search-v1');
   });
 
   it('canonicalizes image, video, and place searches with their own defaults', () => {

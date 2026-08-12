@@ -13,7 +13,7 @@ const loadingResult = 'Loading the cached example…';
             <span class="live-result__title"><span class="live-indicator" aria-hidden="true"></span><span data-result-label>Loading example…</span></span>
             <div class="flex items-center gap-4">
               <button type="button" data-result-copy><Icon class="size-4" name="heroicons:clipboard-document" aria-hidden="true" /><span>Copy</span></button>
-              <a href="/api/search?q=Cloudflare+Workers&amp;limit=10&amp;format=json" target="_blank" rel="noopener" data-result-raw>Open raw ↗</a>
+              <a href="https://api.webstractor.com/v1/search?q=Cloudflare+Workers&amp;limit=10&amp;format=json" target="_blank" rel="noopener" data-result-raw>Open raw ↗</a>
             </div>
           </div>
           <div class="live-result__body">
@@ -30,11 +30,14 @@ const loadingResult = 'Loading the cached example…';
       <div class="live-copy">
         <div class="live-card__meta">Search across sources</div>
         <h3>Search the public web.</h3>
-        <p>Find webpages, current news, openly licensed images, public videos, and places through one consistent interface.</p>
+        <p>Find webpages, public X posts and profiles, current news, openly licensed images, public videos, and places through one consistent interface.</p>
         <form id="stacked-search-form" action="/api/search" method="get" data-example-form data-form-kind="search">
           <input type="hidden" name="limit" value="10" />
           <div class="live-mode-tabs" aria-label="Choose a search source">
             <button type="button" data-search-mode="search" aria-pressed="true"><Icon class="size-[13px]" name="heroicons:magnifying-glass" aria-hidden="true" />Web</button>
+            <button type="button" data-search-mode="autocomplete" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:cursor-arrow-rays" aria-hidden="true" />Autocomplete</button>
+            <button type="button" data-search-mode="x" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:chat-bubble-left-right" aria-hidden="true" />X posts</button>
+            <button type="button" data-search-mode="x-users" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:user-group" aria-hidden="true" />X users</button>
             <button type="button" data-search-mode="news" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:newspaper" aria-hidden="true" />News</button>
             <button type="button" data-search-mode="images" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:photo" aria-hidden="true" />Images</button>
             <button type="button" data-search-mode="videos" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:video-camera" aria-hidden="true" />Videos</button>
@@ -42,9 +45,13 @@ const loadingResult = 'Loading the cached example…';
           </div>
           <label class="sr-only" data-input-label for="stacked-search-input">Search query</label>
           <div class="live-control-row">
-            <div class="live-input-shell">
-              <Icon class="size-4" name="heroicons:magnifying-glass" aria-hidden="true" />
-              <input id="stacked-search-input" name="q" type="text" inputmode="search" autocomplete="off" maxlength="200" value="Cloudflare Workers" required data-primary-input />
+            <div class="live-autocomplete" data-autocomplete-root>
+              <div class="live-input-shell">
+                <Icon class="size-4" name="heroicons:magnifying-glass" aria-hidden="true" />
+                <input id="stacked-search-input" name="q" type="text" inputmode="search" autocomplete="off" maxlength="200" value="Cloudflare Workers" required data-primary-input role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="stacked-search-suggestions" />
+              </div>
+              <div class="live-suggestions" id="stacked-search-suggestions" role="listbox" aria-label="Suggested web searches" data-autocomplete-list hidden></div>
+              <span class="sr-only" aria-live="polite" data-autocomplete-status></span>
             </div>
           </div>
         </form>
@@ -81,7 +88,7 @@ const loadingResult = 'Loading the cached example…';
             <span class="live-result__title"><span class="live-indicator" aria-hidden="true"></span><span data-result-label>Loading example…</span></span>
             <div class="flex items-center gap-4">
               <button type="button" data-result-copy><Icon class="size-4" name="heroicons:clipboard-document" aria-hidden="true" /><span>Copy</span></button>
-              <a href="/api/extract?url=https%3A%2F%2Fen.wikipedia.org%2Fwiki%2FAlan_Turing&amp;format=markdown" target="_blank" rel="noopener" data-result-raw>Open raw ↗</a>
+              <a href="https://api.webstractor.com/v1/extract?url=https%3A%2F%2Fen.wikipedia.org%2Fwiki%2FAlan_Turing&amp;format=markdown" target="_blank" rel="noopener" data-result-raw>Open raw ↗</a>
             </div>
           </div>
           <div class="live-result__body">
@@ -96,46 +103,51 @@ const loadingResult = 'Loading the cached example…';
       </div>
     </article>
 
-    <article class="live-card live-card--reverse" style="--card-index: 2" data-live-card="finance">
-      <div class="live-stage live-stage--finance">
-        <div class="live-result" data-example-result aria-live="polite" aria-busy="false">
+    <article class="live-card live-card--reverse" style="--card-index: 2" data-live-card="screenshot">
+      <div class="live-stage live-stage--screenshot">
+        <div class="live-result live-result--screenshot" data-example-result aria-live="polite" aria-busy="false">
           <div class="live-result__header">
             <span class="live-result__title"><span class="live-indicator" aria-hidden="true"></span><span data-result-label>Loading example…</span></span>
             <div class="flex items-center gap-4">
-              <button type="button" data-result-copy><Icon class="size-4" name="heroicons:clipboard-document" aria-hidden="true" /><span>Copy</span></button>
-              <a href="/api/finance?symbol=NVDA&amp;timeframe=1mo&amp;format=json" target="_blank" rel="noopener" data-result-raw>Open raw ↗</a>
+              <button type="button" data-result-copy><Icon class="size-4" name="heroicons:clipboard-document" aria-hidden="true" /><span>Copy URL</span></button>
+              <a href="https://api.webstractor.com/v1/screenshot?url=https%3A%2F%2Fen.wikipedia.org%2Fwiki%2FAlan_Turing&amp;width=1440&amp;height=900&amp;format=webp" target="_blank" rel="noopener" data-result-raw>Open screenshot ↗</a>
             </div>
           </div>
-          <div class="live-result__body">
-            <pre data-example-code data-language="text"><code>{loadingResult}</code></pre>
+          <div class="live-result__body live-result__body--image">
+            <div class="live-screenshot-state" data-screenshot-state>{loadingResult}</div>
+            <img class="live-screenshot-image" data-example-image alt="Live screenshot of the requested public webpage" hidden />
             <fieldset class="live-format live-result-format" data-result-format>
-              <legend class="sr-only">Output format</legend>
-              <label><input form="stacked-finance-form" type="radio" name="format" value="markdown" /> MD</label>
-              <label><input form="stacked-finance-form" type="radio" name="format" value="json" checked /> JSON</label>
+              <legend class="sr-only">Screenshot format</legend>
+              <label><input form="stacked-screenshot-form" type="radio" name="format" value="webp" checked /> WebP</label>
+              <label><input form="stacked-screenshot-form" type="radio" name="format" value="png" /> PNG</label>
             </fieldset>
           </div>
         </div>
       </div>
 
       <div class="live-copy">
-        <div class="live-card__meta">Current market data</div>
-        <h3>Give agents current market context.</h3>
-        <p>Look up a public market symbol and receive its latest snapshot with a bounded price history.</p>
-        <form id="stacked-finance-form" action="/api/finance" method="get" data-example-form data-form-kind="finance">
-          <label class="sr-only" for="stacked-finance-symbol">Market symbol</label>
-          <div class="live-control-row live-control-row--finance">
+        <div class="live-card__meta">Website screenshots</div>
+        <h3>Capture any public webpage.</h3>
+        <p>Render a consistent WebP or PNG preview. Identical captures come straight from the cache without using another credit.</p>
+        <form id="stacked-screenshot-form" action="/api/screenshot" method="get" data-example-form data-form-kind="screenshot">
+          <input type="hidden" name="width" value="1440" data-screenshot-width />
+          <input type="hidden" name="height" value="900" data-screenshot-height />
+          <div class="live-mode-tabs" aria-label="Choose a screenshot viewport">
+            <button type="button" data-screenshot-viewport="desktop" data-width="1440" data-height="900" aria-pressed="true"><Icon class="size-[13px]" name="heroicons:computer-desktop" aria-hidden="true" />Desktop</button>
+            <button type="button" data-screenshot-viewport="tablet" data-width="768" data-height="1024" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:device-tablet" aria-hidden="true" />Tablet</button>
+            <button type="button" data-screenshot-viewport="mobile" data-width="390" data-height="844" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:device-phone-mobile" aria-hidden="true" />Mobile</button>
+          </div>
+          <label class="sr-only" for="stacked-screenshot-url">Public website URL</label>
+          <div class="live-control-row">
             <div class="live-input-shell">
-              <Icon class="size-4" name="heroicons:magnifying-glass" aria-hidden="true" />
-              <input id="stacked-finance-symbol" name="symbol" type="text" maxlength="32" value="NVDA" required data-primary-input />
+              <Icon class="size-4" name="heroicons:link" aria-hidden="true" />
+              <input id="stacked-screenshot-url" name="url" type="url" inputmode="url" autocomplete="url" maxlength="2048" value="https://en.wikipedia.org/wiki/Alan_Turing" required data-primary-input />
             </div>
-            <select name="timeframe" aria-label="History timeframe">
-              <option value="1d">1 day</option><option value="5d">5 days</option><option value="1mo" selected>1 month</option><option value="3mo">3 months</option><option value="1y">1 year</option>
-            </select>
           </div>
         </form>
         <div class="live-actions">
-          <button class="live-submit" type="submit" form="stacked-finance-form"><Icon class="size-4" name="heroicons:play" aria-hidden="true" /><span>Get market data</span></button>
-          <a class="live-docs-link" href="/docs/finance/"><Icon class="size-4" name="heroicons:book-open" aria-hidden="true" />View docs</a>
+          <button class="live-submit" type="submit" form="stacked-screenshot-form"><Icon class="size-4" name="heroicons:camera" aria-hidden="true" /><span>Capture screenshot</span></button>
+          <a class="live-docs-link" href="/docs/screenshots/"><Icon class="size-4" name="heroicons:book-open" aria-hidden="true" />View docs</a>
         </div>
       </div>
     </article>
@@ -143,10 +155,14 @@ const loadingResult = 'Loading the cached example…';
 </section>
 
 <script>
-  type SearchMode = 'search' | 'news' | 'images' | 'videos' | 'places';
+  type SearchMode = 'search' | 'autocomplete' | 'x' | 'x-users' | 'news' | 'images' | 'videos' | 'places';
+  type AutocompleteItem = { title?: unknown; url?: unknown };
 
   const searchModes = {
     search: { action: '/api/search', docs: '/docs/search/', example: 'Cloudflare Workers', label: 'Search query', submit: 'Run web search' },
+    autocomplete: { action: '/api/autocomplete', docs: '/docs/autocomplete/', example: 'cloudflare wor', label: 'Partial search query', submit: 'Get suggestions' },
+    x: { action: '/api/x/search', docs: '/docs/x-search/', example: 'Cloudflare Workers', label: 'X post query', submit: 'Search X posts' },
+    'x-users': { action: '/api/x/users', docs: '/docs/x-search/', example: 'Cloudflare', label: 'X user or handle', submit: 'Search X users' },
     news: { action: '/api/news', docs: '/docs/news/', example: 'artificial intelligence', label: 'News query', submit: 'Search news' },
     images: { action: '/api/images', docs: '/docs/images/', example: 'humanoid robot', label: 'Image query', submit: 'Search images' },
     videos: { action: '/api/videos', docs: '/docs/videos/', example: 'Claude Code tutorial', label: 'Video query', submit: 'Search videos' },
@@ -156,6 +172,7 @@ const loadingResult = 'Loading the cached example…';
   document.querySelectorAll<HTMLElement>('[data-stacked-examples]').forEach((root) => {
     const copyValues = new Map<HTMLElement, string>();
     const activeRequests = new Map<HTMLFormElement, AbortController>();
+    const activeImageUrls = new Map<HTMLElement, string>();
 
     function getCard(form: HTMLFormElement) {
       return form.closest<HTMLElement>('[data-live-card]');
@@ -168,6 +185,15 @@ const loadingResult = 'Loading the cached example…';
         if (typeof value === 'string' && value) params.append(key, value);
       });
       endpoint.search = params.toString();
+      return endpoint;
+    }
+
+    function getPublicEndpoint(form: HTMLFormElement) {
+      const endpoint = getEndpoint(form);
+      endpoint.protocol = 'https:';
+      endpoint.hostname = 'api.webstractor.com';
+      endpoint.port = '';
+      endpoint.pathname = endpoint.pathname.replace(/^\/api(?=\/|$)/, '/v1');
       return endpoint;
     }
 
@@ -198,7 +224,7 @@ const loadingResult = 'Loading the cached example…';
     function updateRawLink(form: HTMLFormElement) {
       const card = getCard(form);
       if (!card) return;
-      const endpoint = getEndpoint(form);
+      const endpoint = getPublicEndpoint(form);
       const raw = card.querySelector<HTMLAnchorElement>('[data-result-raw]');
       if (raw) raw.href = endpoint.toString();
     }
@@ -220,16 +246,28 @@ const loadingResult = 'Loading the cached example…';
         if (!card || !result || !label || !raw || !submit) return;
 
         const endpoint = getEndpoint(form);
-        const format = endpoint.searchParams.get('format') === 'json' ? 'json' : 'markdown';
+        const isScreenshot = form.dataset.formKind === 'screenshot';
+        const requestedFormat = endpoint.searchParams.get('format') ?? '';
+        const format = requestedFormat === 'json' ? 'json' : 'markdown';
         activeRequests.get(form)?.abort();
         const controller = new AbortController();
         activeRequests.set(form, controller);
         result.setAttribute('aria-busy', 'true');
         result.dataset.state = 'loading';
         submit.disabled = true;
-        label.textContent = 'Loading live result…';
-        raw.href = endpoint.toString();
-        writeCode(card, 'Loading. Please wait.', 'text');
+        label.textContent = isScreenshot ? 'Capturing live screenshot…' : 'Loading live result…';
+        const publicEndpoint = getPublicEndpoint(form);
+        raw.href = publicEndpoint.toString();
+        if (isScreenshot) {
+          const state = card.querySelector<HTMLElement>('[data-screenshot-state]');
+          if (state) {
+            state.hidden = false;
+            state.textContent = 'Capturing the page…';
+          }
+          copyValues.set(card, publicEndpoint.toString());
+        } else {
+          writeCode(card, 'Loading. Please wait.', 'text');
+        }
 
         try {
           const response = await fetch(endpoint, {
@@ -242,7 +280,21 @@ const loadingResult = 'Loading the cached example…';
             throw new Error(payload?.error?.message || `Request failed with status ${response.status}.`);
           }
 
-          if (format === 'json') {
+          if (isScreenshot) {
+            const image = card.querySelector<HTMLImageElement>('[data-example-image]');
+            const state = card.querySelector<HTMLElement>('[data-screenshot-state]');
+            const blob = await response.blob();
+            if (!image || !blob.type.startsWith('image/')) throw new Error('The screenshot response was not an image.');
+            const previousUrl = activeImageUrls.get(card);
+            const imageUrl = URL.createObjectURL(blob);
+            activeImageUrls.set(card, imageUrl);
+            image.src = imageUrl;
+            await image.decode();
+            image.hidden = false;
+            if (state) state.hidden = true;
+            if (previousUrl) URL.revokeObjectURL(previousUrl);
+            label.textContent = `Live ${requestedFormat.toUpperCase()} screenshot`;
+          } else if (format === 'json') {
             const payload = await response.json();
             writeCode(card, formatJsonResult(payload), 'json');
             label.textContent = 'Live JSON result';
@@ -253,7 +305,16 @@ const loadingResult = 'Loading the cached example…';
           result.dataset.state = 'success';
         } catch (error) {
           if (error instanceof DOMException && error.name === 'AbortError') return;
-          writeCode(card, error instanceof Error ? error.message : 'The request could not be completed.', 'text');
+          const message = error instanceof Error ? error.message : 'The request could not be completed.';
+          if (isScreenshot) {
+            const state = card.querySelector<HTMLElement>('[data-screenshot-state]');
+            if (state) {
+              state.hidden = false;
+              state.textContent = message;
+            }
+          } else {
+            writeCode(card, message, 'text');
+          }
           label.textContent = 'Request unavailable';
           result.dataset.state = 'error';
         } finally {
@@ -267,6 +328,182 @@ const loadingResult = 'Loading the cached example…';
 
     const searchForm = root.querySelector<HTMLFormElement>('[data-form-kind="search"]');
     const searchButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-search-mode]')];
+    const autocompleteRoot = searchForm?.querySelector<HTMLElement>('[data-autocomplete-root]');
+    const autocompleteInput = searchForm?.querySelector<HTMLInputElement>('[data-primary-input]');
+    const autocompleteList = searchForm?.querySelector<HTMLElement>('[data-autocomplete-list]');
+    const autocompleteStatus = searchForm?.querySelector<HTMLElement>('[data-autocomplete-status]');
+    let autocompleteTimer = 0;
+    let autocompleteRequest: AbortController | null = null;
+    let autocompleteOptions: HTMLButtonElement[] = [];
+    let activeAutocompleteIndex = -1;
+
+    function isWebSearchMode() {
+      return searchForm ? new URL(searchForm.action, window.location.origin).pathname === '/api/search' : false;
+    }
+
+    function setAutocompleteStatus(message: string) {
+      if (autocompleteStatus) autocompleteStatus.textContent = message;
+    }
+
+    function setActiveAutocomplete(index: number) {
+      activeAutocompleteIndex = index;
+      autocompleteOptions.forEach((option, optionIndex) => {
+        const active = optionIndex === index;
+        option.setAttribute('aria-selected', String(active));
+        option.tabIndex = active ? 0 : -1;
+      });
+      const active = autocompleteOptions[index];
+      if (active && autocompleteInput) {
+        autocompleteInput.setAttribute('aria-activedescendant', active.id);
+        active.scrollIntoView({ block: 'nearest' });
+      } else {
+        autocompleteInput?.removeAttribute('aria-activedescendant');
+      }
+    }
+
+    function closeAutocomplete({ abort = false } = {}) {
+      window.clearTimeout(autocompleteTimer);
+      if (abort) autocompleteRequest?.abort();
+      if (autocompleteList) autocompleteList.hidden = true;
+      autocompleteInput?.setAttribute('aria-expanded', 'false');
+      autocompleteOptions = [];
+      setActiveAutocomplete(-1);
+    }
+
+    function showAutocompleteState(message: string) {
+      if (!autocompleteList || !autocompleteInput) return;
+      autocompleteList.replaceChildren();
+      const state = document.createElement('div');
+      state.className = 'live-suggestions__state';
+      state.textContent = message;
+      autocompleteList.appendChild(state);
+      autocompleteList.hidden = false;
+      autocompleteInput.setAttribute('aria-expanded', 'true');
+      autocompleteOptions = [];
+      setActiveAutocomplete(-1);
+      setAutocompleteStatus(message);
+    }
+
+    function chooseAutocomplete(option: HTMLButtonElement) {
+      if (!searchForm || !autocompleteInput) return;
+      const value = option.dataset.autocompleteValue;
+      if (!value) return;
+      autocompleteInput.value = value;
+      updateRawLink(searchForm);
+      closeAutocomplete({ abort: true });
+      searchForm.requestSubmit();
+    }
+
+    function showAutocompleteItems(items: AutocompleteItem[]) {
+      if (!autocompleteList || !autocompleteInput) return;
+      const suggestions = items
+        .filter((item): item is AutocompleteItem & { title: string } => typeof item.title === 'string' && item.title.trim().length > 0)
+        .slice(0, 5);
+      if (suggestions.length === 0) {
+        showAutocompleteState('No suggestions found.');
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      suggestions.forEach((item, index) => {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.id = `stacked-search-suggestion-${index}`;
+        option.className = 'live-suggestions__option';
+        option.dataset.autocompleteOption = '';
+        option.dataset.autocompleteValue = item.title;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', 'false');
+        option.tabIndex = -1;
+
+        const rank = document.createElement('span');
+        rank.className = 'live-suggestions__rank';
+        rank.setAttribute('aria-hidden', 'true');
+        rank.textContent = String(index + 1).padStart(2, '0');
+        const title = document.createElement('span');
+        title.className = 'live-suggestions__title';
+        title.textContent = item.title;
+        const action = document.createElement('span');
+        action.className = 'live-suggestions__action';
+        action.setAttribute('aria-hidden', 'true');
+        action.textContent = 'SEARCH →';
+        option.appendChild(rank);
+        option.appendChild(title);
+        option.appendChild(action);
+        option.addEventListener('pointerdown', (event) => event.preventDefault());
+        option.addEventListener('click', () => chooseAutocomplete(option));
+        fragment.append(option);
+      });
+
+      autocompleteList.replaceChildren(fragment);
+      autocompleteList.hidden = false;
+      autocompleteInput.setAttribute('aria-expanded', 'true');
+      autocompleteOptions = [...autocompleteList.querySelectorAll<HTMLButtonElement>('[data-autocomplete-option]')];
+      setActiveAutocomplete(-1);
+      setAutocompleteStatus(`${autocompleteOptions.length} suggestions available. Use the arrow keys to review them.`);
+    }
+
+    async function requestAutocomplete(query: string) {
+      if (!isWebSearchMode() || !autocompleteInput || query !== autocompleteInput.value.trim()) return;
+      autocompleteRequest?.abort();
+      const controller = new AbortController();
+      autocompleteRequest = controller;
+      showAutocompleteState('Finding suggestions…');
+      const endpoint = new URL('/api/autocomplete', window.location.origin);
+      endpoint.searchParams.set('q', query);
+      endpoint.searchParams.set('limit', '5');
+      endpoint.searchParams.set('format', 'json');
+
+      try {
+        const response = await fetch(endpoint, {
+          credentials: 'same-origin',
+          headers: { 'X-Webstractor-Web-Client': '1' },
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error(`Autocomplete failed with status ${response.status}.`);
+        const payload = await response.json() as { items?: AutocompleteItem[] };
+        if (controller !== autocompleteRequest || query !== autocompleteInput.value.trim() || !isWebSearchMode()) return;
+        showAutocompleteItems(Array.isArray(payload.items) ? payload.items : []);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        if (controller === autocompleteRequest) showAutocompleteState('Suggestions are unavailable.');
+      }
+    }
+
+    function scheduleAutocomplete(delay = 260) {
+      window.clearTimeout(autocompleteTimer);
+      const query = autocompleteInput?.value.trim() ?? '';
+      if (!isWebSearchMode() || query.length < 2) {
+        closeAutocomplete({ abort: true });
+        return;
+      }
+      autocompleteTimer = window.setTimeout(() => void requestAutocomplete(query), delay);
+    }
+
+    autocompleteInput?.addEventListener('input', () => scheduleAutocomplete());
+    autocompleteInput?.addEventListener('focus', () => scheduleAutocomplete(0));
+    autocompleteInput?.addEventListener('blur', () => window.setTimeout(() => {
+      if (!autocompleteRoot?.contains(document.activeElement)) closeAutocomplete();
+    }, 100));
+    autocompleteInput?.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        if (!autocompleteList?.hidden) event.preventDefault();
+        closeAutocomplete({ abort: true });
+        return;
+      }
+      if (autocompleteList?.hidden || autocompleteOptions.length === 0) return;
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        setActiveAutocomplete((activeAutocompleteIndex + 1) % autocompleteOptions.length);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        setActiveAutocomplete(activeAutocompleteIndex <= 0 ? autocompleteOptions.length - 1 : activeAutocompleteIndex - 1);
+      } else if (event.key === 'Enter' && activeAutocompleteIndex >= 0) {
+        event.preventDefault();
+        chooseAutocomplete(autocompleteOptions[activeAutocompleteIndex]);
+      }
+    });
+
     searchButtons.forEach((button) => {
       button.addEventListener('click', () => {
         if (!searchForm) return;
@@ -283,8 +520,25 @@ const loadingResult = 'Loading the cached example…';
         submitLabel.textContent = config.submit;
         docsLink.href = config.docs;
         searchButtons.forEach((candidate) => candidate.setAttribute('aria-pressed', String(candidate === button)));
+        closeAutocomplete({ abort: true });
         updateRawLink(searchForm);
         searchForm.requestSubmit();
+      });
+    });
+
+    const screenshotForm = root.querySelector<HTMLFormElement>('[data-form-kind="screenshot"]');
+    const screenshotButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-screenshot-viewport]')];
+    screenshotButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        if (!screenshotForm) return;
+        const width = screenshotForm.querySelector<HTMLInputElement>('[data-screenshot-width]');
+        const height = screenshotForm.querySelector<HTMLInputElement>('[data-screenshot-height]');
+        if (!width || !height || !button.dataset.width || !button.dataset.height) return;
+        width.value = button.dataset.width;
+        height.value = button.dataset.height;
+        screenshotButtons.forEach((candidate) => candidate.setAttribute('aria-pressed', String(candidate === button)));
+        updateRawLink(screenshotForm);
+        screenshotForm.requestSubmit();
       });
     });
 
@@ -295,8 +549,9 @@ const loadingResult = 'Loading the cached example…';
         if (!value) return;
         await navigator.clipboard.writeText(value);
         const label = button.querySelector('span');
+        const fallback = card?.dataset.liveCard === 'screenshot' ? 'Copy URL' : 'Copy';
         if (label) label.textContent = 'Copied';
-        window.setTimeout(() => { if (label) label.textContent = 'Copy'; }, 1_500);
+        window.setTimeout(() => { if (label) label.textContent = fallback; }, 1_500);
       });
     });
 
@@ -332,6 +587,7 @@ const loadingResult = 'Loading the cached example…';
   }
   .live-card:nth-child(2) { top: 104px; z-index: 3; }
   .live-card:nth-child(3) { top: 122px; z-index: 4; }
+  .live-card:has(.live-suggestions:not([hidden])) { z-index: 30; overflow: visible; }
   .live-card .live-stage { order: 1; }
   .live-card .live-copy { order: 2; }
   .live-card--reverse { grid-template-columns: minmax(360px, 1fr) minmax(0, 1.1fr); }
@@ -340,7 +596,7 @@ const loadingResult = 'Loading the cached example…';
   .live-stage { display: flex; min-width: 0; min-height: 0; flex-direction: column; justify-content: center; margin: 10px 0 10px 10px; overflow: hidden; border-radius: 12px; padding: 32px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 14%); }
   .live-card--reverse .live-stage { margin: 10px 10px 10px 0; }
   .live-stage--search,
-  .live-stage--finance { background: radial-gradient(60% 42% at 50% 0%, rgb(255 238 205 / 62%), transparent 72%), radial-gradient(120% 80% at 82% 108%, #e2925c 0%, transparent 55%), radial-gradient(110% 90% at 12% 112%, #8a4a54 0%, transparent 60%), linear-gradient(180deg, #2c1f3e, #5c3a5e 42%, #a85a4d 74%, #dd9260); }
+  .live-stage--screenshot { background: radial-gradient(60% 42% at 50% 0%, rgb(255 238 205 / 62%), transparent 72%), radial-gradient(120% 80% at 82% 108%, #e2925c 0%, transparent 55%), radial-gradient(110% 90% at 12% 112%, #8a4a54 0%, transparent 60%), linear-gradient(180deg, #2c1f3e, #5c3a5e 42%, #a85a4d 74%, #dd9260); }
   .live-stage--extract { background: radial-gradient(62% 44% at 50% 0%, rgb(255 232 210 / 50%), transparent 72%), radial-gradient(120% 90% at 15% 110%, #b3593f 0%, transparent 60%), linear-gradient(180deg, #1f2b3d, #4a3a5c 45%, #b06a4e 78%, #e0a068); }
   :global(html[data-theme='dark']) .live-stage--search {
     background:
@@ -356,7 +612,7 @@ const loadingResult = 'Loading the cached example…';
       radial-gradient(92% 74% at 92% 108%, rgb(77 56 86 / 58%), transparent 64%),
       linear-gradient(180deg, #121923, #242334 46%, #4b3034 78%, #70412f);
   }
-  :global(html[data-theme='dark']) .live-stage--finance {
+  :global(html[data-theme='dark']) .live-stage--screenshot {
     background:
       radial-gradient(64% 46% at 50% 0%, rgb(239 117 78 / 14%), transparent 72%),
       radial-gradient(112% 84% at 86% 110%, rgb(161 79 43 / 60%), transparent 58%),
@@ -370,13 +626,24 @@ const loadingResult = 'Loading the cached example…';
   .live-copy > p { max-width: 374px; margin: 0 0 14px; color: var(--ink-muted); font-size: 14.5px; line-height: 24.65px; }
   .live-copy form { width: 100%; min-width: 0; margin-bottom: 12px; }
   .live-control-row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 8px; }
-  .live-control-row--finance { grid-template-columns: minmax(80px, 1fr) 104px; }
+  .live-autocomplete { position: relative; min-width: 0; }
   .live-input-shell { position: relative; min-width: 0; }
   .live-input-shell > svg { position: absolute; top: 50%; left: 12px; z-index: 1; color: var(--ink-faint); pointer-events: none; transform: translateY(-50%); }
   .live-copy :is(input:not([type='radio']), select) { width: 100%; min-width: 0; min-height: 42px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); padding: 9px 11px; color: var(--ink); font-size: .72rem; outline: 0; }
   .live-copy .live-input-shell input { padding-left: 36px; }
   .live-copy :is(input:not([type='radio']), select):focus { border-color: rgb(217 69 26 / 62%); box-shadow: 0 0 0 3px var(--accent-soft); }
   .live-input-shell:focus-within > svg { color: var(--accent); }
+  .live-suggestions { position: absolute; top: calc(100% + 5px); right: 0; left: 0; z-index: 20; max-height: 126px; overflow-y: auto; border: 2px solid var(--ink); border-radius: 0; background: var(--paper); box-shadow: 5px 5px 0 var(--ink); }
+  .live-suggestions[hidden] { display: none; }
+  .live-suggestions :global(.live-suggestions__state) { padding: 10px 12px; color: var(--ink-muted); font-family: var(--font-mono); font-size: .62rem; letter-spacing: .04em; }
+  .live-suggestions :global(.live-suggestions__option) { display: grid; width: 100%; min-height: 40px; cursor: pointer; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; border: 0; border-bottom: 1px solid var(--ink); background: var(--paper); padding: 7px 10px; color: var(--ink); text-align: left; }
+  .live-suggestions :global(.live-suggestions__option:last-child) { border-bottom: 0; }
+  .live-suggestions :global(.live-suggestions__option:is(:hover, [aria-selected='true'])) { background: var(--accent-soft); }
+  .live-suggestions :global(.live-suggestions__option:focus-visible) { outline: 2px solid var(--accent); outline-offset: -3px; }
+  .live-suggestions :global(.live-suggestions__rank),
+  .live-suggestions :global(.live-suggestions__action) { color: var(--ink-faint); font-family: var(--font-mono); font-size: .54rem; font-weight: 700; letter-spacing: .08em; }
+  .live-suggestions :global(.live-suggestions__title) { min-width: 0; overflow: hidden; font-size: .7rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+  .live-suggestions :global(.live-suggestions__action) { color: var(--accent); }
   .live-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
   .live-submit { display: inline-flex; min-height: 42px; width: fit-content; cursor: pointer; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); padding: 8px 16px; color: var(--ink); font-size: 13px; font-weight: 600; line-height: 20px; box-shadow: none; transition: border-color .18s ease, background-color .18s ease; }
   .live-submit:hover { border-color: rgb(23 20 15 / 22%); background: var(--surface-muted); box-shadow: none; }
@@ -403,10 +670,14 @@ const loadingResult = 'Loading the cached example…';
   .live-result__header :is(button, a) { display: inline-flex; cursor: pointer; align-items: center; gap: 5px; border: 0; background: transparent; padding: 0; color: inherit; font: inherit; text-decoration: none; }
   .live-result__body { position: relative; display: flex; min-height: 0; flex: 1; overflow: hidden; }
   .live-result pre { min-height: 0; max-height: none; flex: 1; margin: 0; overflow: auto; border: 0 !important; border-radius: 0 !important; background: rgb(239 235 227 / 78%) !important; padding: 18px; font-size: .7rem; line-height: 1.58; box-shadow: none !important; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .live-result__body--image { align-items: center; justify-content: center; background: rgb(239 235 227 / 78%); padding: 14px; }
+  .live-screenshot-state { max-width: 24ch; color: var(--ink-muted); font-family: var(--font-mono); font-size: .68rem; line-height: 1.6; text-align: center; }
+  .live-screenshot-image { width: 100%; height: 100%; min-height: 0; border-radius: 3px; object-fit: contain; object-position: center top; }
   .live-result[data-state='error'] { border-color: rgb(217 69 26 / 42%); }
   :global(html[data-theme='dark']) .live-result { border-color: rgb(246 243 238 / 14%); background: rgb(33 29 23 / 62%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%); }
   :global(html[data-theme='dark']) .live-result__header { background: rgb(55 49 40 / 78%); }
   :global(html[data-theme='dark']) .live-result pre { background: rgb(44 39 31 / 78%) !important; }
+  :global(html[data-theme='dark']) .live-result__body--image { background: rgb(44 39 31 / 78%); }
 
   @media (max-width: 899px) {
     .live-card,
@@ -423,7 +694,6 @@ const loadingResult = 'Loading the cached example…';
     .live-card--reverse .live-stage { height: 330px; min-height: 330px; padding: 14px; }
     .live-copy h3 { white-space: normal; }
     .live-mode-tabs button { gap: 4px; padding-inline: 7px; font-size: .64rem; }
-    .live-control-row--finance { grid-template-columns: minmax(80px, 1fr) 100px; }
     .live-actions { flex-wrap: nowrap; gap: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {

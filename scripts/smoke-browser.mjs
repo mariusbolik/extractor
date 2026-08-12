@@ -133,12 +133,19 @@ async function submitExtraction({ url, format, source, type, text }) {
   endpoint.searchParams.set('url', url);
   endpoint.searchParams.set('format', format);
   const response = await page.request.get(endpoint.toString());
-  assert.equal(response.status(), 200, `${source} returned HTTP ${response.status()}`);
+  assert.equal(response.status(), 200, `${source} returned HTTP ${response.status()} for ${url}`);
   const body = await response.text();
   if (format === 'json') {
     const payload = JSON.parse(body);
     assert.equal(payload.schemaVersion, 1);
-    assertEntity(payload, source, type, true);
+    const isCollection = type === 'feed' || type === 'profile';
+    assertEntity(payload, source, type, !isCollection);
+    if (isCollection) {
+      assert.equal(Object.hasOwn(payload, 'content'), false, `${source} collection JSON contains root Markdown`);
+      for (const item of payload.items) {
+        assert.equal(Object.hasOwn(item, 'content'), false, `${source} collection item contains Markdown`);
+      }
+    }
     assertIntegerPrices(payload);
   } else {
     assert.match(body, text, `${source} response did not contain expected content`);
@@ -174,29 +181,28 @@ try {
   const stackedExamples = page.locator('[data-stacked-examples]');
   const searchExample = stackedExamples.locator('[data-live-card="search"]');
   const extractExample = stackedExamples.locator('[data-live-card="extract"]');
-  const financeExample = stackedExamples.locator('[data-live-card="finance"]');
+  const screenshotExample = stackedExamples.locator('[data-live-card="screenshot"]');
   assert.equal(await searchExample.locator('input[name="format"][value="json"]').isChecked(), true, 'Homepage web search does not default to JSON');
   assert.equal(await extractExample.locator('input[name="format"][value="markdown"]').isChecked(), true, 'Homepage extraction does not default to Markdown');
-  assert.equal(await financeExample.locator('input[name="format"][value="json"]').isChecked(), true, 'Homepage market data does not default to JSON');
+  assert.equal(await screenshotExample.locator('input[name="format"][value="webp"]').isChecked(), true, 'Homepage screenshot does not default to WebP');
   await searchExample.locator('[data-result-label]', { hasText: 'Live JSON result' }).waitFor({ timeout: 30_000 });
-  await financeExample.locator('[data-result-label]', { hasText: 'Live JSON result' }).waitFor({ timeout: 30_000 });
+  await screenshotExample.locator('[data-result-label]', { hasText: 'Live WEBP screenshot' }).waitFor({ timeout: 30_000 });
   assert.match(await searchExample.locator('[data-example-code]').innerText(), /"source":\s*"web-search"/, 'Homepage web search JSON preview is missing');
   const searchExampleCode = await searchExample.locator('[data-example-code]').innerText();
   const searchExamplePayload = JSON.parse(searchExampleCode);
   assert.equal(searchExamplePayload.items.length, 10, 'Homepage web search does not show ten results');
   assert.ok(searchExampleCode.indexOf('"items"') < searchExampleCode.indexOf('"schemaVersion"'), 'Homepage web search does not lead with result items');
   assert.match(searchExampleCode.slice(0, 400), /Cloudflare Workers/i, 'Homepage web search does not show a result inside the initial code viewport');
-  const exampleBoxes = await Promise.all([searchExample, extractExample, financeExample].map((card) => card.boundingBox()));
+  const exampleBoxes = await Promise.all([searchExample, extractExample, screenshotExample].map((card) => card.boundingBox()));
   assert.ok(exampleBoxes.every(Boolean), 'Homepage live-example cards are not measurable');
   const firstCardGap = exampleBoxes[1].y - (exampleBoxes[0].y + exampleBoxes[0].height);
   const secondCardGap = exampleBoxes[2].y - (exampleBoxes[1].y + exampleBoxes[1].height);
   assert.ok(firstCardGap <= 20.5, `Homepage first live-card gap is too large: ${firstCardGap}px`);
   assert.ok(Math.abs(firstCardGap - secondCardGap) <= 0.5, `Homepage live-card gaps are inconsistent: ${firstCardGap}px and ${secondCardGap}px`);
-  assert.match(await financeExample.locator('[data-example-code]').innerText(), /"source":\s*"finance"/, 'Homepage finance JSON preview is missing');
-  await page.waitForFunction(() => [...document.querySelectorAll('[data-live-card="search"] [data-example-code], [data-live-card="finance"] [data-example-code]')]
-    .every((pre) => pre.dataset.shikiLanguage === 'json' && pre.querySelector('code span')));
+  await page.waitForFunction(() => document.querySelector('[data-live-card="search"] [data-example-code]')?.dataset.shikiLanguage === 'json');
   assert.equal(await searchExample.locator('[data-example-code] code span').count() > 0, true, 'Homepage web search JSON is not syntax highlighted');
-  assert.equal(await financeExample.locator('[data-example-code] code span').count() > 0, true, 'Homepage finance JSON is not syntax highlighted');
+  assert.equal(await screenshotExample.locator('[data-example-image]').isVisible(), true, 'Homepage screenshot preview is not visible');
+  assert.equal(await screenshotExample.locator('[data-example-image]').evaluate((image) => image.naturalWidth > 0 && image.naturalHeight > 0), true, 'Homepage screenshot preview is empty');
   const homePricingCta = page.getByRole('link', { name: /Claim 1,000 free credits/i });
   assert.equal(await homePricingCta.evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(23, 20, 15)', 'Homepage pricing CTA is not dark in light mode');
   assert.equal(await homePricingCta.evaluate((element) => getComputedStyle(element).color), 'rgb(255, 255, 255)', 'Homepage pricing CTA text is not white in light mode');
@@ -266,14 +272,72 @@ try {
   assert.equal(await page.locator('#hero-status .hero-ticks').count(), 1, 'Homepage status animation is missing');
   assert.deepEqual(
     await examples.locator('[data-search-mode]').allTextContents().then((labels) => labels.map((label) => label.trim())),
-    ['Web', 'News', 'Images', 'Videos', 'Places'],
+    ['Web', 'Autocomplete', 'News', 'Images', 'Videos', 'Places'],
     'Homepage search segments are incomplete',
   );
-  assert.equal(await examples.locator('[data-search-mode] svg').count(), 5, 'Homepage search segments are missing Heroicons');
+  assert.equal(await examples.locator('[data-search-mode] svg').count(), 6, 'Homepage search segments are missing Heroicons');
   assert.equal(await examples.locator('[data-search-mode="search"]').getAttribute('aria-pressed'), 'true', 'Web search segment is not active initially');
   assert.equal(await examples.locator('[data-live-card="search"] input[name="format"][value="json"]').isChecked(), true, 'Homepage web search does not default to JSON');
   assert.equal(await examples.locator('[data-live-card="extract"] input[name="format"][value="markdown"]').isChecked(), true, 'Homepage extraction does not default to Markdown');
-  assert.equal(await examples.locator('[data-live-card="finance"] input[name="format"][value="json"]').isChecked(), true, 'Homepage market data does not default to JSON');
+  assert.equal(await examples.locator('[data-live-card="screenshot"] input[name="format"][value="webp"]').isChecked(), true, 'Homepage screenshot does not default to WebP');
+  assert.deepEqual(
+    await examples.locator('[data-screenshot-viewport]').allTextContents().then((labels) => labels.map((label) => label.trim())),
+    ['Desktop', 'Tablet', 'Mobile'],
+    'Homepage screenshot viewport segments are incomplete',
+  );
+  assert.equal(await examples.locator('[data-screenshot-viewport] svg').count(), 3, 'Homepage screenshot viewport segments are missing Heroicons');
+  assert.equal(await examples.locator('[data-screenshot-viewport="desktop"]').getAttribute('aria-pressed'), 'true', 'Desktop screenshot viewport is not active initially');
+
+  const autocompleteInput = examples.locator('#stacked-search-input');
+  const autocompleteResponsePromise = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/autocomplete' && url.searchParams.get('q') === 'cloudflare wor';
+  });
+  await autocompleteInput.fill('cloudflare wor');
+  const autocompleteResponse = await autocompleteResponsePromise;
+  assert.equal(autocompleteResponse.status(), 200, 'Homepage autocomplete preview failed');
+  assert.match(autocompleteResponse.headers()['x-extractor-cache'] || '', /^(?:MISS|HIT)$/, 'Homepage autocomplete preview omitted its cache status');
+  const autocompleteList = examples.locator('[data-autocomplete-list]');
+  await autocompleteList.waitFor({ state: 'visible' });
+  const autocompleteOptions = autocompleteList.locator('[data-autocomplete-option]');
+  assert.ok(await autocompleteOptions.count() > 0 && await autocompleteOptions.count() <= 5, 'Homepage autocomplete returned an invalid number of suggestions');
+  assert.equal(await autocompleteInput.getAttribute('aria-expanded'), 'true', 'Homepage autocomplete combobox did not expand');
+  await autocompleteInput.press('ArrowDown');
+  assert.equal(await autocompleteOptions.first().getAttribute('aria-selected'), 'true', 'Homepage autocomplete keyboard selection failed');
+  await autocompleteInput.press('Escape');
+  assert.equal(await autocompleteList.isHidden(), true, 'Homepage autocomplete did not close with Escape');
+  assert.equal(await autocompleteInput.getAttribute('aria-expanded'), 'false', 'Homepage autocomplete retained its expanded state');
+  await autocompleteInput.press('Tab');
+  const cachedAutocompletePromise = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/autocomplete' && url.searchParams.get('q') === 'cloudflare wor';
+  });
+  await autocompleteInput.focus();
+  const cachedAutocomplete = await cachedAutocompletePromise;
+  assert.equal(cachedAutocomplete.status(), 200, 'Repeated homepage autocomplete preview failed');
+  assert.equal(cachedAutocomplete.headers()['x-extractor-cache'], 'HIT', 'Repeated homepage autocomplete preview did not reuse the production cache');
+  await autocompleteInput.press('Escape');
+  await autocompleteInput.fill('Cloudflare Workers');
+  await autocompleteInput.press('Escape');
+
+  const autocompleteModeResponsePromise = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/autocomplete' && url.searchParams.get('q') === 'cloudflare wor' && url.searchParams.get('format') === 'json';
+  });
+  await examples.locator('[data-search-mode="autocomplete"]').click();
+  const autocompleteModeResponse = await autocompleteModeResponsePromise;
+  assert.equal(autocompleteModeResponse.status(), 200, 'Homepage Autocomplete mode failed');
+  await examples.locator('[data-live-card="search"] [data-example-result][data-state="success"]').waitFor({ timeout: 30_000 });
+  assert.match(await examples.locator('[data-live-card="search"] [data-example-code]').innerText(), /"source":\s*"autocomplete"/, 'Homepage Autocomplete mode did not render its feed');
+  assert.equal(await examples.locator('[data-search-mode="autocomplete"]').getAttribute('aria-pressed'), 'true', 'Homepage Autocomplete segment did not activate');
+  assert.equal(await examples.locator('[data-example-docs]').getAttribute('href'), '/docs/autocomplete/', 'Homepage Autocomplete segment links to the wrong docs');
+
+  const webModeResponsePromise = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/search' && url.searchParams.get('q') === 'Cloudflare Workers' && url.searchParams.get('format') === 'json';
+  });
+  await examples.locator('[data-search-mode="search"]').click();
+  assert.equal((await webModeResponsePromise).status(), 200, 'Homepage Web mode did not recover after Autocomplete');
 
   async function assertLiveFormat(cardName, format, expectedSource, expectedType, expectedText) {
     const card = examples.locator(`[data-live-card="${cardName}"]`);
@@ -299,7 +363,8 @@ try {
     assert.match(await code.innerText(), expectedText, `${cardName} ${format} live example is empty`);
     assert.ok(await code.locator('code span').count() > 0, `${cardName} ${format} live example is not syntax highlighted`);
     const raw = new URL(await card.locator('[data-result-raw]').getAttribute('href'));
-    assert.equal(raw.pathname, endpointPath);
+    assert.equal(raw.origin, apiOrigin, `${cardName} raw result does not use the public API host`);
+    assert.equal(raw.pathname, endpointPath.replace(/^\/api(?=\/|$)/, '/v1'));
     assert.equal(raw.searchParams.get('format'), format);
     if (format === 'json') {
       const payload = JSON.parse(await code.innerText());
@@ -314,8 +379,26 @@ try {
   await assertLiveFormat('search', 'json', 'web-search', 'feed', /"source":\s*"web-search"/);
   await assertLiveFormat('extract', 'json', 'wikipedia', 'article', /"source":\s*"wikipedia"/);
   await assertLiveFormat('extract', 'markdown', 'wikipedia', 'article', /Alan Turing/i);
-  await assertLiveFormat('finance', 'markdown', 'finance', 'document', /NVDA|NVIDIA/i);
-  await assertLiveFormat('finance', 'json', 'finance', 'document', /"source":\s*"finance"/);
+  const screenshotCard = examples.locator('[data-live-card="screenshot"]');
+  const screenshotForm = page.locator('#stacked-screenshot-form');
+  const screenshotResponsePromise = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/screenshot' && url.searchParams.get('format') === 'webp';
+  });
+  await page.locator('button[type="submit"][form="stacked-screenshot-form"]').click();
+  const homepageScreenshotResponse = await screenshotResponsePromise;
+  assert.equal(homepageScreenshotResponse.status(), 200, 'Homepage screenshot live example failed');
+  assert.match(homepageScreenshotResponse.headers()['content-type'] || '', /^image\/webp/i);
+  await screenshotCard.locator('[data-example-result][data-state="success"]').waitFor({ timeout: 30_000 });
+  assert.equal(await screenshotCard.locator('[data-example-image]').isVisible(), true, 'Homepage screenshot image is hidden after capture');
+  assert.equal(await screenshotCard.locator('[data-example-image]').evaluate((image) => image.naturalWidth > 0 && image.naturalHeight > 0), true, 'Homepage screenshot image has no dimensions');
+  const screenshotRaw = new URL(await screenshotCard.locator('[data-result-raw]').getAttribute('href'));
+  assert.equal(screenshotRaw.origin, apiOrigin, 'Homepage screenshot raw result does not use the public API host');
+  assert.equal(screenshotRaw.pathname, '/v1/screenshot');
+  assert.equal(screenshotRaw.searchParams.get('format'), 'webp');
+  assert.equal(screenshotRaw.searchParams.get('width'), '1440');
+  assert.equal(screenshotRaw.searchParams.get('height'), '900');
+  assert.equal(await screenshotForm.locator('input[name="url"]').inputValue(), 'https://en.wikipedia.org/wiki/Alan_Turing');
 
   const liveCards = await examples.locator('[data-live-card]').all();
   const cardWidths = await Promise.all(liveCards.map(async (card) => (await card.boundingBox())?.width));
@@ -367,7 +450,7 @@ try {
     properties: Object.keys(tool.inputSchema?.properties || {}),
   })));
   assert.deepEqual(browserTools.map((tool) => tool.name), [
-    'extract_public_url', 'search_web', 'search_images', 'search_videos', 'search_places',
+    'extract_public_url', 'search_web', 'search_x_posts', 'search_x_users', 'search_images', 'search_videos', 'search_places',
     'search_news', 'search_stocks', 'get_market_movers', 'get_market_data',
   ], 'Homepage browser-native AI tools are incomplete');
   assert.equal(browserTools.find((tool) => tool.name === 'search_web')?.properties.includes('site'), true, 'Browser-native web search omits site');
@@ -391,12 +474,12 @@ try {
   assert.equal(serverCardResponse.status(), 200, 'MCP Server Card is unavailable');
   const serverCard = await serverCardResponse.json();
   assert.equal(serverCard.serverInfo?.name, 'webstractor.com');
-  assert.equal(serverCard.serverInfo?.version, '1.10.0');
+  assert.equal(serverCard.serverInfo?.version, '1.12.0');
   assert.equal(serverCard.transport?.endpoint, `${origin}/mcp`);
   assert.equal(serverCard.capabilities?.tools, true);
   assert.equal(serverCard.capabilities?.resources, true);
   assert.equal(serverCard.resources?.some((resource) => resource.uri === 'ui://webstractor.com/finance/price-chart-v1.html'), true);
-  assert.deepEqual(serverCard.tools?.map((tool) => tool.name), ['extract_public_url', 'search_web', 'search_images', 'search_videos', 'search_places', 'search_news', 'search_stocks', 'get_market_movers', 'get_market_data']);
+  assert.deepEqual(serverCard.tools?.map((tool) => tool.name), ['extract_public_url', 'search_web', 'search_x_posts', 'search_x_users', 'search_images', 'search_videos', 'search_places', 'search_news', 'search_stocks', 'get_market_movers', 'get_market_data']);
 
   const catalogResponse = await page.request.get(`${origin}/.well-known/api-catalog`);
   assert.equal(catalogResponse.status(), 200, 'API catalog is unavailable');
@@ -407,8 +490,12 @@ try {
     'API catalog does not advertise the news endpoint',
   );
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/images`), true, 'API catalog does not advertise the image endpoint');
+  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/autocomplete`), true, 'API catalog does not advertise autocomplete');
+  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/x/search`), true, 'API catalog does not advertise X post search');
+  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/x/users`), true, 'API catalog does not advertise X user search');
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/videos`), true, 'API catalog does not advertise the video endpoint');
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/places`), true, 'API catalog does not advertise the place endpoint');
+  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/screenshot`), true, 'API catalog does not advertise the screenshot endpoint');
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/maps`), false, 'API catalog still advertises the deprecated maps alias');
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/finance`), true, 'API catalog does not advertise the finance endpoint');
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/finance/search`), true, 'API catalog does not advertise stock search');
@@ -418,9 +505,11 @@ try {
   const openApi = await openApiResponse.json();
   assert.equal(openApi.servers?.[0]?.url, `${apiOrigin}/v1`, 'OpenAPI uses the wrong canonical API server');
   assert.equal(openApi.paths?.['/news']?.get?.operationId, 'searchNews', 'OpenAPI does not describe the news endpoint');
+  assert.equal(openApi.paths?.['/autocomplete']?.get?.operationId, 'autocompleteSearch', 'OpenAPI does not describe autocomplete');
   assert.equal(openApi.paths?.['/images']?.get?.operationId, 'searchImages', 'OpenAPI does not describe the image endpoint');
   assert.equal(openApi.paths?.['/videos']?.get?.operationId, 'searchVideos', 'OpenAPI does not describe the video endpoint');
   assert.equal(openApi.paths?.['/places']?.get?.operationId, 'searchPlaces', 'OpenAPI does not describe the place endpoint');
+  assert.equal(openApi.paths?.['/screenshot']?.get?.operationId, 'captureWebsiteScreenshot', 'OpenAPI does not describe the screenshot endpoint');
   assert.equal(openApi.paths?.['/maps'], undefined, 'OpenAPI still advertises the deprecated maps alias');
   assert.equal(openApi.paths?.['/finance']?.get?.operationId, 'getMarketData', 'OpenAPI does not describe the finance endpoint');
   assert.equal(openApi.paths?.['/finance/search']?.get?.operationId, 'searchFinanceInstruments', 'OpenAPI does not describe finance instrument search');
@@ -433,6 +522,8 @@ try {
   const versionCatalog = await versionCatalogResponse.json();
   assert.equal(versionCatalog.baseUrl, `${apiOrigin}/v1`);
   assert.equal(versionCatalog.endpoints.includes(`${apiOrigin}/v1/search`), true);
+  assert.equal(versionCatalog.endpoints.includes(`${apiOrigin}/v1/autocomplete`), true);
+  assert.equal(versionCatalog.endpoints.includes(`${apiOrigin}/v1/screenshot`), true);
   const preflight = await page.request.fetch(`${apiOrigin}/v1/search`, {
     method: 'OPTIONS',
     headers: {
@@ -445,6 +536,38 @@ try {
   assert.equal(preflight.headers()['access-control-allow-origin'], '*');
   assert.match(preflight.headers()['access-control-allow-headers'] || '', /Authorization/i);
   assert.match(preflight.headers()['access-control-allow-methods'] || '', /GET/i);
+
+  const screenshotTarget = `https://example.com/?webstractor_screenshot_smoke=${Date.now()}`;
+  const screenshotUrl = new URL('/v1/screenshot', apiOrigin);
+  screenshotUrl.searchParams.set('url', screenshotTarget);
+  screenshotUrl.searchParams.set('width', '390');
+  screenshotUrl.searchParams.set('height', '844');
+  screenshotUrl.searchParams.set('format', 'webp');
+  const screenshotMiss = await page.request.get(screenshotUrl.toString());
+  assert.equal(screenshotMiss.status(), 200, `WebP screenshot returned HTTP ${screenshotMiss.status()}`);
+  assert.match(screenshotMiss.headers()['content-type'] || '', /^image\/webp/i);
+  assert.equal(screenshotMiss.headers()['x-webstractor-cache'], 'MISS');
+  assert.match(screenshotMiss.headers().etag || '', /^"sha256-[a-f0-9]{64}"$/);
+  const screenshotMissBytes = await screenshotMiss.body();
+  assert.equal(screenshotMissBytes.subarray(0, 4).toString('ascii'), 'RIFF');
+  assert.equal(screenshotMissBytes.subarray(8, 12).toString('ascii'), 'WEBP');
+
+  const screenshotHit = await page.request.get(screenshotUrl.toString());
+  assert.equal(screenshotHit.status(), 200, 'Repeated WebP screenshot failed');
+  assert.equal(screenshotHit.headers()['x-webstractor-cache'], 'HIT');
+  assert.equal(screenshotHit.headers().etag, screenshotMiss.headers().etag);
+  assert.deepEqual(await screenshotHit.body(), screenshotMissBytes);
+  assert.equal(screenshotHit.headers()['x-webstractor-credits-used'], undefined, 'Screenshot cache hit leaked metering headers');
+
+  const pngScreenshotUrl = new URL(screenshotUrl);
+  pngScreenshotUrl.searchParams.set('width', '800');
+  pngScreenshotUrl.searchParams.set('height', '600');
+  pngScreenshotUrl.searchParams.set('fullPage', 'true');
+  pngScreenshotUrl.searchParams.set('format', 'png');
+  const pngScreenshot = await page.request.get(pngScreenshotUrl.toString());
+  assert.equal(pngScreenshot.status(), 200, `Full-page PNG screenshot returned HTTP ${pngScreenshot.status()}`);
+  assert.match(pngScreenshot.headers()['content-type'] || '', /^image\/png/i);
+  assert.deepEqual([...((await pngScreenshot.body()).subarray(0, 8))], [137, 80, 78, 71, 13, 10, 26, 10]);
 
   // A stable public WeChat article currently serves WeChat's verification
   // document to datacenter requests. Its dedicated adapter must surface that
@@ -589,6 +712,86 @@ try {
   assert.equal(searchMarkdown.headers()['x-extractor-cache'], 'HIT', 'Web-search Markdown did not reuse the JSON cache entry');
   assert.match(searchMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
   assert.match(await searchMarkdown.text(), /^# Search results for Workers runtime APIs/m);
+
+  const autocompleteJsonUrl = new URL('/v1/autocomplete', apiOrigin);
+  autocompleteJsonUrl.searchParams.set('q', 'cloudflare wor');
+  autocompleteJsonUrl.searchParams.set('limit', '3');
+  autocompleteJsonUrl.searchParams.set('format', 'json');
+  autocompleteJsonUrl.searchParams.set('language', 'en-US');
+  autocompleteJsonUrl.searchParams.set('country', 'US');
+  const autocompleteJson = await page.request.get(autocompleteJsonUrl.toString());
+  assert.equal(autocompleteJson.status(), 200, `Autocomplete returned HTTP ${autocompleteJson.status()}`);
+  const autocompletePayload = await autocompleteJson.json();
+  assert.equal(autocompletePayload.schemaVersion, 1);
+  assertEntity(autocompletePayload, 'autocomplete', 'feed');
+  assert.equal(new URL(autocompletePayload.url).pathname, '/v1/autocomplete');
+  assert.equal(autocompletePayload.attributes.query, 'cloudflare wor');
+  assert.equal(autocompletePayload.attributes.language, 'en-US');
+  assert.equal(autocompletePayload.attributes.country, 'US');
+  assert.ok(autocompletePayload.items.length > 0 && autocompletePayload.items.length <= 3, 'Autocomplete result count is outside the requested limit');
+  for (const item of autocompletePayload.items) {
+    assertEntity(item, 'autocomplete', 'document');
+    assert.equal(new URL(item.url).pathname, '/v1/search');
+    assert.equal(new URL(item.url).searchParams.get('q'), item.title);
+  }
+  const repeatedAutocomplete = await page.request.get(autocompleteJsonUrl.toString());
+  assert.equal(repeatedAutocomplete.status(), 200);
+  assert.equal(repeatedAutocomplete.headers()['x-extractor-cache'], 'HIT', 'Repeated autocomplete was not served from the Worker cache');
+  const autocompleteMarkdownUrl = new URL(autocompleteJsonUrl);
+  autocompleteMarkdownUrl.searchParams.set('format', 'markdown');
+  const autocompleteMarkdown = await page.request.get(autocompleteMarkdownUrl.toString());
+  assert.equal(autocompleteMarkdown.status(), 200);
+  assert.equal(autocompleteMarkdown.headers()['x-extractor-cache'], 'HIT', 'Autocomplete Markdown did not reuse the JSON cache entry');
+  assert.match(autocompleteMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
+  assert.match(await autocompleteMarkdown.text(), /^# Autocomplete suggestions for cloudflare wor/m);
+
+  const xSearchJsonUrl = new URL('/v1/x/search', apiOrigin);
+  xSearchJsonUrl.searchParams.set('q', 'Cloudflare Workers');
+  xSearchJsonUrl.searchParams.set('limit', '3');
+  xSearchJsonUrl.searchParams.set('feed', 'latest');
+  xSearchJsonUrl.searchParams.set('format', 'json');
+  const xSearchJson = await page.request.get(xSearchJsonUrl.toString());
+  assert.equal(xSearchJson.status(), 200, `X post search returned HTTP ${xSearchJson.status()}`);
+  const xSearchPayload = await xSearchJson.json();
+  assert.equal(xSearchPayload.schemaVersion, 1);
+  assertEntity(xSearchPayload, 'x', 'feed');
+  assert.equal(xSearchPayload.attributes.feedType, 'x-search');
+  assert.equal(xSearchPayload.attributes.xSearchFeed, 'latest');
+  assert.ok(xSearchPayload.items.length > 0 && xSearchPayload.items.length <= 3, 'X post result count is outside the requested limit');
+  for (const item of xSearchPayload.items) {
+    assertEntity(item, 'x', 'post');
+    assert.match(item.url, /^https:\/\/x\.com\/[A-Za-z0-9_]+\/status\/\d+$/);
+  }
+  const repeatedXSearch = await page.request.get(xSearchJsonUrl.toString());
+  assert.equal(repeatedXSearch.status(), 200);
+  assert.equal(repeatedXSearch.headers()['x-extractor-cache'], 'HIT', 'Repeated X post search was not served from the Worker cache');
+  const xSearchMarkdownUrl = new URL(xSearchJsonUrl);
+  xSearchMarkdownUrl.searchParams.set('format', 'markdown');
+  const xSearchMarkdown = await page.request.get(xSearchMarkdownUrl.toString());
+  assert.equal(xSearchMarkdown.status(), 200);
+  assert.equal(xSearchMarkdown.headers()['x-extractor-cache'], 'HIT', 'X post search Markdown did not reuse the JSON cache entry');
+  assert.match(await xSearchMarkdown.text(), /^# X post search results for Cloudflare Workers/m);
+
+  const xUserJsonUrl = new URL('/v1/x/users', apiOrigin);
+  xUserJsonUrl.searchParams.set('q', 'Cloudflare');
+  xUserJsonUrl.searchParams.set('limit', '3');
+  xUserJsonUrl.searchParams.set('format', 'json');
+  const xUserJson = await page.request.get(xUserJsonUrl.toString());
+  assert.equal(xUserJson.status(), 200, `X user search returned HTTP ${xUserJson.status()}`);
+  const xUserPayload = await xUserJson.json();
+  assertEntity(xUserPayload, 'x', 'feed');
+  assert.equal(xUserPayload.attributes.feedType, 'x-user-search');
+  assert.ok(xUserPayload.items.length > 0 && xUserPayload.items.length <= 3, 'X user result count is outside the requested limit');
+  for (const item of xUserPayload.items) assertEntity(item, 'x', 'profile');
+  const repeatedXUser = await page.request.get(xUserJsonUrl.toString());
+  assert.equal(repeatedXUser.status(), 200);
+  assert.equal(repeatedXUser.headers()['x-extractor-cache'], 'HIT', 'Repeated X user search was not served from the Worker cache');
+  const xUserMarkdownUrl = new URL(xUserJsonUrl);
+  xUserMarkdownUrl.searchParams.set('format', 'markdown');
+  const xUserMarkdown = await page.request.get(xUserMarkdownUrl.toString());
+  assert.equal(xUserMarkdown.status(), 200);
+  assert.equal(xUserMarkdown.headers()['x-extractor-cache'], 'HIT', 'X user search Markdown did not reuse the JSON cache entry');
+  assert.match(await xUserMarkdown.text(), /^# X user search results for Cloudflare/m);
 
   const newsJsonUrl = new URL('/v1/news', apiOrigin);
   newsJsonUrl.searchParams.set('q', 'Cloudflare');
@@ -858,7 +1061,7 @@ try {
     } : undefined,
   ));
   const tools = await mcpClient.listTools();
-  assert.deepEqual(tools.tools.map((tool) => tool.name), ['extract_public_url', 'search_images', 'search_videos', 'search_places', 'search_web', 'search_news', 'search_stocks', 'get_market_movers', 'get_market_data']);
+  assert.deepEqual(tools.tools.map((tool) => tool.name), ['extract_public_url', 'search_x_posts', 'search_x_users', 'search_images', 'search_videos', 'search_places', 'search_web', 'search_news', 'search_stocks', 'get_market_movers', 'get_market_data']);
   const financeTool = tools.tools.find((tool) => tool.name === 'get_market_data');
   assert.equal(financeTool?._meta?.ui?.resourceUri, 'ui://webstractor.com/finance/price-chart-v1.html');
   const resources = await mcpClient.listResources();
@@ -880,6 +1083,20 @@ try {
   assertEntity(JSON.parse(mcpSearchText), 'web-search', 'feed');
   assert.equal(JSON.parse(mcpSearchText).attributes.site, 'cloudflare.com');
   assertEntity(mcpSearchResult.structuredContent, 'web-search', 'feed');
+  const mcpXSearchResult = await mcpClient.callTool({
+    name: 'search_x_posts',
+    arguments: { query: 'Cloudflare Workers', format: 'json', limit: 3, feed: 'latest' },
+  });
+  assert.notEqual(mcpXSearchResult.isError, true, 'MCP X post search returned a tool error');
+  assertEntity(mcpXSearchResult.structuredContent, 'x', 'feed');
+  assert.equal(mcpXSearchResult.structuredContent?.attributes?.feedType, 'x-search');
+  const mcpXUserSearchResult = await mcpClient.callTool({
+    name: 'search_x_users',
+    arguments: { query: 'Cloudflare', format: 'json', limit: 3 },
+  });
+  assert.notEqual(mcpXUserSearchResult.isError, true, 'MCP X user search returned a tool error');
+  assertEntity(mcpXUserSearchResult.structuredContent, 'x', 'feed');
+  assert.equal(mcpXUserSearchResult.structuredContent?.attributes?.feedType, 'x-user-search');
   const mcpImageResult = await mcpClient.callTool({
     name: 'search_images',
     arguments: { query: 'coral reef', format: 'json', limit: 3, usage: 'commercial', orientation: 'landscape' },
@@ -1017,6 +1234,13 @@ try {
     text: /HubSpot Blog/i,
   });
   await submitExtraction({
+    url: 'https://www.rfc-editor.org/rfc/rfc9110.html',
+    format: 'json',
+    source: 'web',
+    type: 'article',
+    text: /HTTP Semantics/i,
+  });
+  await submitExtraction({
     url: 'https://www.copart.com/lot/52547036/clean-title-2014-bmw-320-i-xdrive-nh-candia',
     format: 'json',
     source: 'web',
@@ -1038,6 +1262,13 @@ try {
     text: /"source": "bluesky"/,
   });
   await submitExtraction({
+    url: 'https://x.com/Cloudflare',
+    format: 'markdown',
+    source: 'x',
+    type: 'profile',
+    text: /Cloudflare/i,
+  });
+  await submitExtraction({
     url: 'https://x.com/jack/status/20',
     format: 'json',
     source: 'x',
@@ -1050,13 +1281,6 @@ try {
     source: 'vimeo',
     type: 'video',
     text: /My video/i,
-  });
-  await submitExtraction({
-    url: 'https://soundcloud.com/forss/flickermood?extractor_adapter=browser-1',
-    format: 'json',
-    source: 'soundcloud',
-    type: 'audio',
-    text: /Flickermood by Forss/i,
   });
   await submitExtraction({
     url: 'https://open.spotify.com/episode/7makk4oTQel546B0PZlDM5?extractor_adapter=browser-1',
@@ -1244,7 +1468,7 @@ try {
   const legalRoutes = ['/privacy/', '/legal/', '/terms/'];
   const contentRoutes = [
     ...platformRoutes,
-    '/docs/search/', '/docs/news/', '/docs/images/', '/docs/videos/', '/docs/places/', '/docs/finance/', '/docs/mcp/', '/docs/api/', '/docs/schema/', '/docs/sources/', '/docs/limitations/', '/pricing/', '/contact/',
+    '/docs/search/', '/docs/autocomplete/', '/docs/news/', '/docs/images/', '/docs/videos/', '/docs/places/', '/docs/screenshots/', '/docs/finance/', '/docs/mcp/', '/docs/api/', '/docs/schema/', '/docs/sources/', '/docs/limitations/', '/pricing/', '/contact/',
     '/alternatives/', '/blog/',
     ...alternativePages.map((item) => `/alternatives/${item.slug}/`),
     ...platformArticles.map((item) => `/blog/${item.slug}/`),
@@ -1270,7 +1494,7 @@ try {
       assert.match(mainText, /10\s*requests \/ day/i, 'Pricing does not explain the anonymous daily allowance');
       assert.match(mainText, /1,000\s*welcome credits/i, 'Pricing does not explain the new-account welcome bonus');
       assert.match(mainText, /\$0\.49\s*\/ 1,000 credits/i, 'Pricing does not use credits as its paid unit');
-      assert.match(mainText, /Each extraction, web search, news search, image search, video search, place or map search, or finance request counts as one credit\./i, 'Pricing does not define which features count as one credit');
+      assert.match(mainText, /Each extraction, search, finance, or website screenshot request counts as one credit\./i, 'Pricing does not define which features count as one credit');
       assert.doesNotMatch(mainText, /Please test .* with your intended URLs before adding credits\./i, 'Pricing still includes the removed pre-credit testing disclaimer');
       assert.doesNotMatch(mainText, /Contact us if you need help evaluating a specific use case\./, 'Pricing still includes the removed contact sentence');
       const includedItems = await page.locator('section[aria-labelledby="pricing-heading"] ul li').allTextContents()
@@ -1443,7 +1667,7 @@ try {
   assert.equal(sitemapResponse.status(), 200, '/sitemap.xml is unavailable');
   assert.match(sitemapResponse.headers()['content-type'] || '', /^application\/xml/i);
   const sitemap = await sitemapResponse.text();
-  const expectedSitemapUrls = 21 + platformPageList.length + alternativePages.length + platformArticles.length;
+  const expectedSitemapUrls = 23 + platformPageList.length + alternativePages.length + platformArticles.length;
   assert.equal((sitemap.match(/<loc>/g) || []).length, expectedSitemapUrls, 'Sitemap does not contain every public page');
   for (const route of contentRoutes) {
     assert.ok(sitemap.includes(`${origin}${route}`), `${route} is missing from sitemap.xml`);

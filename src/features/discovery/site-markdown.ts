@@ -17,6 +17,20 @@ curl --get '${API_ORIGIN}/search' \\
   --data-urlencode 'format=json'
 ~~~`;
 
+const autocompleteExample = `~~~sh
+curl --get '${API_ORIGIN}/autocomplete' \\
+  --data-urlencode 'q=cloudflare wor' \\
+  --data-urlencode 'format=json'
+~~~`;
+
+const xSearchExample = `~~~sh
+curl --get '${API_ORIGIN}/x/search' \
+  --data-urlencode 'q=Cloudflare Workers' \
+  --data-urlencode 'feed=latest' \
+  --data-urlencode 'limit=10' \
+  --data-urlencode 'format=json'
+~~~`;
+
 const newsExample = `~~~sh
 curl --get '${API_ORIGIN}/news' \\
   --data-urlencode 'q=AI infrastructure' \\
@@ -45,6 +59,12 @@ curl --get '${API_ORIGIN}/places' \\
   --data-urlencode 'format=json'
 ~~~`;
 
+const screenshotExample = `~~~sh
+curl --get '${API_ORIGIN}/screenshot' \\
+  --data-urlencode 'url=https://example.com/' \\
+  --output screenshot.webp
+~~~`;
+
 const financeExample = `~~~sh
 curl --get '${API_ORIGIN}/finance' \\
   --data-urlencode 'symbol=AAPL' \\
@@ -71,6 +91,20 @@ Call \`GET ${API_ORIGIN}/search\` with a required \`q\`, optional \`limit\` from
 
 ${searchExample}
 
+## Complete a partial query
+
+Call GET ${API_ORIGIN}/autocomplete with a required partial q, optional limit from 1 to 10, optional locale controls, and format=markdown or format=json.
+
+${autocompleteExample}
+
+## Search public X posts
+
+Call GET ${API_ORIGIN}/x/search with a required q, optional feed=latest|top|media, limit from 1 to 20, and format=markdown or format=json.
+
+Call GET ${API_ORIGIN}/x/users with a required q, optional limit from 1 to 20, and format=markdown or format=json to resolve public profiles.
+
+${xSearchExample}
+
 ## Search current news
 
 Call \`GET ${API_ORIGIN}/news\` with a required \`q\`, optional \`limit\` from 1 to 50, and \`format=markdown\` or \`format=json\`.
@@ -94,6 +128,12 @@ ${videoExample}
 Call \`GET ${API_ORIGIN}/places\` with a required address, business, landmark, or local-category query, optional \`limit\` from 1 to 10, and \`format=markdown\` or \`format=json\`. Paired \`lat\` and \`lon\` coordinates can bias results toward a nearby area.
 
 ${placeExample}
+
+## Capture a website screenshot
+
+Call \`GET ${API_ORIGIN}/screenshot\` with a public \`url\`, optional bounded \`width\` and \`height\`, optional \`fullPage=true\`, and \`format=webp|png\`. The response contains raw image bytes and successful captures are cached for up to 30 days.
+
+${screenshotExample}
 
 ## Get market data
 
@@ -131,7 +171,7 @@ ${apiExample}
 - [Spotify](${ORIGIN}/spotify/): Public music, artist, playlist, and podcast links.
 - [TikTok](${ORIGIN}/tiktok/): Public video and photo posts, short links, and creator profiles.
 - [Vimeo](${ORIGIN}/vimeo/): Public video metadata.
-- [X](${ORIGIN}/x/): Public X and Twitter status URLs.
+- [X](${ORIGIN}/x/): Public profiles with recent posts and individual status URLs.
 - [Yahoo Finance](${ORIGIN}/yahoo-finance/): Public quote and price-history pages with market snapshots and recent daily prices.
 - [YouTube](${ORIGIN}/youtube/): Public videos, channels, and playlists.
 - Web pages: Public HTTP and HTTPS content, product-detail, and product-listing pages.
@@ -140,10 +180,13 @@ ${apiExample}
 
 - [Developer documentation](${ORIGIN}/docs/)
 - [Web search](${ORIGIN}/docs/search/): Discover relevant public pages through one GET request.
+- [Autocomplete](${ORIGIN}/docs/autocomplete/): Complete partial search input and continue with a ranked web search.
+- [X post search](${ORIGIN}/docs/x-search/): Find public X posts by keyword, phrase, hashtag, or supported search expression.
 - [News search](${ORIGIN}/docs/news/): Find current public coverage as a normalized article feed.
 - [Image search](${ORIGIN}/docs/images/): Find openly licensed images with source and license metadata.
 - [Video search](${ORIGIN}/docs/videos/): Find public video pages with available creator, duration, date, description, and thumbnail metadata.
 - [Places](${ORIGIN}/docs/places/): Resolve addresses, businesses, landmarks, and local categories with normalized coordinates.
+- [Website screenshots](${ORIGIN}/docs/screenshots/): Capture bounded WebP or PNG images of public pages with 30-day reuse.
 - [Finance](${ORIGIN}/docs/finance/): Search stock symbols and retrieve native or converted snapshots with configurable, bounded history.
 - [Hosted MCP server](${ORIGIN}/docs/mcp/): Connect to \`${ORIGIN}/mcp\` and call \`search_web\` or \`extract_public_url\`.
 - [OpenAPI 3.1](${ORIGIN}/openapi.json)
@@ -163,10 +206,13 @@ ${apiExample}
 
 - [Quickstart](${ORIGIN}/docs/quickstart/)
 - [Web search](${ORIGIN}/docs/search/)
+- [Autocomplete](${ORIGIN}/docs/autocomplete/)
+- [X post search](${ORIGIN}/docs/x-search/)
 - [News search](${ORIGIN}/docs/news/)
 - [Image search](${ORIGIN}/docs/images/)
 - [Video search](${ORIGIN}/docs/videos/)
 - [Place search](${ORIGIN}/docs/places/)
+- [Website screenshots](${ORIGIN}/docs/screenshots/)
 - [Finance](${ORIGIN}/docs/finance/)
 - [Hosted MCP server](${ORIGIN}/docs/mcp/)
 - [API reference](${ORIGIN}/docs/api/)
@@ -224,6 +270,35 @@ Call \`GET ${API_ORIGIN}/search\` to discover public pages when no exact URL is 
 ${searchExample}
 
 JSON uses schema version 1 with a \`web-search\` feed containing ordered \`document\` items. Each item has a title, URL, and short snippet. Safe search remains strict. Call \`GET ${API_ORIGIN}/extract\` on selected URLs for full page content.
+`,
+  '/docs/autocomplete/': `# webstractor.com search autocomplete
+
+Call GET ${API_ORIGIN}/autocomplete to complete partial public search input.
+
+- q: required partial query, up to 200 characters.
+- limit: optional integer from 1 to 10; default 10.
+- format: optional json (default) or markdown.
+- language: optional canonical BCP 47 tag; default en-US.
+- country: optional two-letter country; default US.
+
+${autocompleteExample}
+
+JSON uses schema version 1 with an autocomplete feed containing ordered document items. Each item contains a suggestion and links to the corresponding Webstractor web-search request. Strict filtering remains enabled. Successful requests may be cached for up to one hour.
+`,
+  '/docs/x-search/': `# webstractor.com X post search
+
+Call GET ${API_ORIGIN}/x/search to find public posts on X.
+
+- q: required keyword, phrase, hashtag, or supported search expression, up to 200 characters.
+- limit: optional integer from 1 to 20; default 10.
+- feed: optional latest, top, or media; default latest.
+- format: optional json (default) or markdown.
+
+${xSearchExample}
+
+JSON uses schema version 1 with an x-search feed containing semantic post items. Public source links, text, authors, timestamps, engagement counts, and media metadata appear when available. Search is bounded, anonymous, browser-free, and cached for up to one hour. It is not a complete archive of X.
+
+Use GET ${API_ORIGIN}/x/users to resolve public profiles by display name, handle, brand, or organization. It accepts q, limit from 1 to 20, and format. Results use an x-user-search feed of semantic profile entities. Unavailable counts are omitted.
 `,
   '/docs/news/': `# webstractor.com news search
 
@@ -286,6 +361,20 @@ ${placeExample}
 
 JSON uses schema version 1 with a \`place-search\` feed. Document items can include latitude, longitude, address, category, country code, website, phone, opening hours, and a canonical map link. This is a submitted search rather than autocomplete. Results are bounded and ranked, not an exhaustive business directory. Unavailable ratings and reviews are omitted. Results contain OpenStreetMap data and its required attribution. Successful searches may be cached for up to one hour.
 `,
+  '/docs/screenshots/': `# webstractor.com website screenshot API
+
+Call \`GET ${API_ORIGIN}/screenshot\` to capture a deterministic, unauthenticated public webpage as raw WebP or PNG image bytes.
+
+- \`url\`: required absolute public HTTP or HTTPS URL, up to 2,048 characters.
+- \`width\`: optional viewport width from 320 to 1,920; default 1,440.
+- \`height\`: optional viewport height from 240 to 1,080; default 900.
+- \`fullPage\`: optional \`true|false\`; default \`false\`. Full pages are limited to 10,000 vertical pixels.
+- \`format\`: optional \`webp|png\`; default \`webp\` at quality 82.
+
+${screenshotExample}
+
+Successful images up to 10 MB are cached for 30 days. Identical cache hits are free; a successful uncached capture uses one anonymous allowance operation or account credit. The endpoint accepts no cookies, credentials, private URLs, custom headers, scripts, selectors, custom delays, or authenticated sessions. There is no caller-controlled refresh bypass.
+`,
   '/docs/finance/': `# webstractor.com finance API
 
 Call \`GET ${API_ORIGIN}/finance\` with a required \`symbol\`, optional \`timeframe\`, optional three-letter \`quote\` currency, and \`format=json|markdown\`.
@@ -316,6 +405,19 @@ Public article URLs on language Wikipedia sites are supported. Submit the normal
 - \`format\`: optional \`markdown\` (default) or \`json\`.
 - \`limit\`: optional integer from 1 to 10.
 - \`language\` and \`country\`: optional locale controls.
+
+## Tool: search_x_posts
+
+- \`query\`: required X post query, up to 200 characters.
+- \`format\`: optional \`json\` (default) or \`markdown\`.
+- \`limit\`: optional integer from 1 to 20.
+- \`feed\`: optional \`latest\`, \`top\`, or \`media\`.
+
+## Tool: search_x_users
+
+- \`query\`: required public X display name, handle, brand, or organization.
+- \`format\`: optional \`json\` (default) or \`markdown\`.
+- \`limit\`: optional integer from 1 to 20.
 
 ## Tool: search_news
 
@@ -378,12 +480,28 @@ Use search for discovery, then extract selected result URLs for full content. Ma
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 - Uploads are parsed in memory and are never stored or cached.
 
+## GET /v1/screenshot
+
+- \`url\`: required absolute public HTTP or HTTPS URL, up to 2,048 characters.
+- \`width\`: optional integer from 320 to 1,920; default 1,440.
+- \`height\`: optional integer from 240 to 1,080; default 900.
+- \`fullPage\`: optional boolean; default false, with a 10,000-pixel vertical limit.
+- \`format\`: optional \`webp\` (default) or \`png\`.
+- Success returns raw image bytes rather than schema-v1 JSON.
+
 ## GET /v1/search
 
 - \`q\`: required query, up to 200 characters.
 - \`limit\`: optional integer from 1 to 10.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 - \`filetype\`: optional \`any\` (default) or \`pdf\`.
+
+## GET /v1/autocomplete
+
+- q: required partial query, up to 200 characters.
+- limit: optional integer from 1 to 10.
+- language and country: optional locale controls.
+- format: optional json (default) or markdown.
 
 ## GET /v1/news
 
@@ -424,7 +542,7 @@ Use search for discovery, then extract selected result URLs for full content. Ma
 - \`limit\`: optional integer from 1 to 10.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 
-JSON responses use schema version \`1\` and contain the shared fields \`type\`, \`source\`, \`id\`, \`url\`, \`title\`, \`author\`, \`publishedAt\`, \`content\`, \`media\`, and \`attributes\`. The semantic \`type\` is \`document\`, \`article\`, \`product\`, \`post\`, \`profile\`, \`video\`, \`audio\`, or \`feed\`. Feed and profile responses also contain \`items\`. Errors use an \`error\` object with \`code\` and \`message\`.
+JSON responses use schema version \`1\` and contain the shared fields \`type\`, \`source\`, \`id\`, \`url\`, \`title\`, \`author\`, \`publishedAt\`, \`media\`, and \`attributes\`. Singular extraction entities also include Markdown \`content\`. The semantic \`type\` is \`document\`, \`article\`, \`product\`, \`post\`, \`profile\`, \`video\`, \`audio\`, or \`feed\`. Feed and profile responses contain structured \`items\` and omit \`content\` from both the root and nested items. Errors use an \`error\` object with \`code\` and \`message\`.
 
 See the [schema guide](${ORIGIN}/docs/schema/), [JSON Schema](${ORIGIN}/schemas/extraction-v1.json), and [OpenAPI 3.1 document](${ORIGIN}/openapi.json) for the machine-readable contracts.
 `,
@@ -432,9 +550,9 @@ See the [schema guide](${ORIGIN}/docs/schema/), [JSON Schema](${ORIGIN}/schemas/
 
 Every successful JSON response uses \`schemaVersion: 1\` and a semantic \`type\`: \`document\`, \`article\`, \`product\`, \`post\`, \`profile\`, \`video\`, \`audio\`, or \`feed\`.
 
-The schema applies to successful JSON responses from \`GET ${API_ORIGIN}/extract\`, \`GET ${API_ORIGIN}/search\`, \`GET ${API_ORIGIN}/news\`, \`GET ${API_ORIGIN}/images\`, \`GET ${API_ORIGIN}/videos\`, \`GET ${API_ORIGIN}/places\`, \`GET ${API_ORIGIN}/finance\`, and \`GET ${API_ORIGIN}/finance/search\`.
+The schema applies to successful JSON responses from \`GET ${API_ORIGIN}/extract\`, \`GET ${API_ORIGIN}/search\`, \`GET ${API_ORIGIN}/autocomplete\`, \`GET ${API_ORIGIN}/news\`, \`GET ${API_ORIGIN}/images\`, \`GET ${API_ORIGIN}/videos\`, \`GET ${API_ORIGIN}/places\`, \`GET ${API_ORIGIN}/finance\`, and \`GET ${API_ORIGIN}/finance/search\`.
 
-The common fields are \`source\`, \`id\`, \`url\`, \`title\`, \`author\`, \`publishedAt\`, \`content\`, \`media\`, and \`attributes\`. Content is Markdown. Common nullable fields are present with \`null\` when unavailable; optional type-specific attributes are omitted. Feed and profile entities include \`items\`, whose entries use the same entity shape.
+The common fields are \`source\`, \`id\`, \`url\`, \`title\`, \`author\`, \`publishedAt\`, \`media\`, and \`attributes\`. Singular extraction entities include Markdown \`content\`. Feed and profile JSON omit \`content\` from the root and their structured \`items\`; request Markdown for the readable combined collection. Common nullable fields are present with \`null\` when unavailable, and optional type-specific attributes are omitted.
 
 Product \`attributes.price\` and variant \`price\` values are non-negative integers in the currency's minor unit. For example, \`1999\` with \`EUR\` means €19.99. \`priceDisplay\` is presentation text.
 
@@ -464,7 +582,7 @@ Submit normal public browser URLs to \`GET ${API_ORIGIN}/extract\`.
 - TikTok: public video posts, photo posts, short links, and creator profiles with up to ten recent posts.
 - Vimeo: public video pages, including supported channel, group, showcase, and On Demand links.
 - Reddit: public post, subreddit, community, and user profile pages.
-- X: public x.com and twitter.com status pages.
+- X: public x.com and twitter.com profile pages with recent posts, plus individual status pages.
 - Yahoo Finance: public quote and price-history pages. Results include the latest available market snapshot and up to one month of recent daily OHLCV history, and may be cached for up to five minutes.
 - YouTube: public video, Shorts, channel, handle, user, and playlist pages.
 
@@ -472,19 +590,23 @@ Private sources, credentials, stories, transcripts, media downloads, Bluesky rep
 `,
   '/docs/limits/': `# webstractor.com limits and caching
 
-The public \`GET ${API_ORIGIN}/search\`, \`GET ${API_ORIGIN}/extract\`, and related search APIs, plus PDF uploads to \`POST ${API_ORIGIN}/extract\`, allow 60 uncached requests per client per 60 seconds. Extraction and news search additionally share the limit of at most 5 high-cost requests per client per 60 seconds when a high-cost request is required.
+The public \`GET ${API_ORIGIN}/search\`, \`GET ${API_ORIGIN}/extract\`, screenshot and related search APIs, plus PDF uploads to \`POST ${API_ORIGIN}/extract\`, allow 60 uncached requests per client per 60 seconds. Screenshot requests and high-cost extraction work additionally share the limit of at most 5 high-cost requests per client per 60 seconds.
 
 - Single entities and pages may be cached at the edge for up to 30 days.
 - Products, profiles, and feeds may be cached for up to 1 hour.
 - Yahoo Finance market documents may be cached for up to 5 minutes.
 - Web searches may be cached for up to 1 hour.
+- Autocomplete suggestions may be cached for up to 1 hour.
 - News searches may be cached for up to 1 hour.
 - Image searches may be cached for up to 1 hour.
 - Video searches may be cached for up to 1 hour.
 - Place searches may be cached for up to 1 hour.
+- Website screenshots may be cached for up to 30 days.
 - Errors are not cached.
 - URLs may contain up to 2,048 characters.
 - Extracted results may contain up to 2 MB.
+- Screenshot viewports are limited to 320–1,920 by 240–1,080 pixels at device scale factor 1.
+- Full-page screenshots are limited to 10,000 vertical pixels and screenshot responses to 10 MB.
 - PDF uploads may contain up to 5 MB and 100 pages. They are never cached.
 - Only public HTTP and HTTPS URLs are accepted.
 `,
@@ -497,13 +619,13 @@ webstractor.com is designed for straightforward extraction of public content thr
 - Callers cannot select a server, country, region, or request location. Cloudflare selects the infrastructure location automatically.
 - Cookies, authorization headers, custom request headers, and browser sessions cannot be supplied.
 - Highly interactive, protected, or region-locked pages may return incomplete content or fail.
-- Reddit comment trees, YouTube transcripts or media, and private or deleted X posts are not provided.
+- Reddit comment trees, YouTube transcripts or media, and private or deleted X content are not provided.
 `,
   '/pricing/': `# webstractor.com pricing
 
 > Simple prepaid pricing: $0.49 / 1,000 credits.
 
-Each successful uncached extraction, web search, news search, image search, video search, place or map search, or finance request counts as one credit.
+Each successful uncached extraction, search, finance, or website screenshot request counts as one credit.
 
 Credits never expire and form the hard usage cap. New accounts receive 1,000 welcome credits once. Buy an exact one-time amount from $10.00 to $4,900.00 whenever you need more. Optional capped automatic funding can be authorized separately and runs only when the prepaid balance reaches the customer's threshold. Anonymous callers receive 10 successful uncached operations per IP each UTC day. The website tools use the account session automatically, while external integrations use an API key. Identical cache hits are free, and the 60-per-minute protection still applies. Manage credits, automatic funding, and API keys in the private [dashboard](${ORIGIN}/dashboard/). API usage is documented at \`GET ${API_ORIGIN}/extract\`.
 
@@ -514,7 +636,7 @@ Credits never expire and form the hard usage cap. New accounts receive 1,000 wel
 - **Are failed requests charged?** No. Failed work releases its reservation, and cache hits are free.
 - **What happens at zero credits?** Uncached account requests return HTTP 402 until credits are added.
 - **Is there a monthly plan?** No scheduled monthly plan is required. Funding uses one-time pay-as-you-go top-ups, with optional capped automatic funding triggered by a low balance.
-- **What are the rate limits?** The standard limit is 60 uncached requests per client per minute, with 5 high-cost extraction requests per minute.
+- **What are the rate limits?** The standard limit is 60 uncached requests per client per minute, with 5 high-cost extraction or screenshot requests per minute.
 - **Why do I see tax, and which payment methods are accepted?** Dodo Payments applies tax under the transaction details and local rules, and displays the available payment methods in checkout.
 - **Are startup or nonprofit discounts available?** There is no standard program; contact webstractor.com when the public pricing does not fit the use case.
 - **Are there extra fees for complex pages?** No. Every supported successful uncached account operation has the same one-credit cost.
