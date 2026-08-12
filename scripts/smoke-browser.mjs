@@ -1667,7 +1667,7 @@ try {
   assert.equal(sitemapResponse.status(), 200, '/sitemap.xml is unavailable');
   assert.match(sitemapResponse.headers()['content-type'] || '', /^application\/xml/i);
   const sitemap = await sitemapResponse.text();
-  const expectedSitemapUrls = 23 + platformPageList.length + alternativePages.length + platformArticles.length;
+  const expectedSitemapUrls = 24 + platformPageList.length + alternativePages.length + platformArticles.length;
   assert.equal((sitemap.match(/<loc>/g) || []).length, expectedSitemapUrls, 'Sitemap does not contain every public page');
   for (const route of contentRoutes) {
     assert.ok(sitemap.includes(`${origin}${route}`), `${route} is missing from sitemap.xml`);
