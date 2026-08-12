@@ -19,6 +19,49 @@ const CLIENT_ROOT_SELECTORS = [
   '[data-server-rendered]', 'app-root', 'main', '[role="main"]', 'body',
 ];
 
+export type BrowserEngine = 'kitesurf' | 'chromium';
+
+type BrowserRenderer = (
+  url: URL,
+  binding: BrowserRun,
+  engine: BrowserEngine,
+) => Promise<string>;
+
+/** Select a Browser Run engine without introducing a runtime API credential. */
+export function browserRunBindingForEngine(
+  binding: BrowserRun,
+  engine: BrowserEngine,
+): BrowserRun {
+  if (engine === 'chromium') return binding;
+
+  return {
+    fetch(input: RequestInfo | URL, init?: RequestInit) {
+      const rawUrl = typeof input === 'string'
+        ? input
+        : input instanceof URL
+          ? input.toString()
+          : input.url;
+      const url = new URL(rawUrl);
+      if (url.pathname === '/v1/devtools/browser') {
+        url.searchParams.set('browser', 'kitesurf');
+        return binding.fetch(url.toString(), init);
+      }
+      return binding.fetch(input, init);
+    },
+  } as BrowserRun;
+}
+
+/** Retry only failures that indicate incomplete Kitesurf/CDP compatibility. */
+export function shouldFallbackFromKitesurf(error: unknown): boolean {
+  return error instanceof ExtractionError && (
+    error.code === 'extraction_failed'
+    || (
+      error.code === 'upstream_error'
+      && /(?:service ended unexpectedly|service is temporarily unavailable)/i.test(error.message)
+    )
+  );
+}
+
 export function alignedBrowserUserAgent(originalUserAgent: string, browserVersion: string): string {
   const version = browserVersion.match(/(?:HeadlessChrome|Chrome)\/([\d.]+)/i)?.[1];
   if (!version) return originalUserAgent;
@@ -116,11 +159,15 @@ async function closeBrowserWithinDeadline(
   }
 }
 
-export async function renderPageHtml(url: URL, binding: BrowserRun): Promise<string> {
+async function renderPageHtmlWithEngine(
+  url: URL,
+  binding: BrowserRun,
+  engine: BrowserEngine,
+): Promise<string> {
   let browser: Awaited<ReturnType<typeof puppeteer.launch>> | null = null;
 
   try {
-    browser = await puppeteer.launch(binding);
+    browser = await puppeteer.launch(browserRunBindingForEngine(binding, engine));
     const page = await browser.newPage();
     // Keep the browser's real platform and Chromium version. Removing only the
     // HeadlessChrome token avoids stale, internally inconsistent identities;
@@ -245,5 +292,23 @@ export async function renderPageHtml(url: URL, binding: BrowserRun): Promise<str
     throw normalizeBrowserRunError(error, Boolean(browser));
   } finally {
     if (browser) await closeBrowserWithinDeadline(browser);
+  }
+}
+
+/**
+ * Prefer the lightweight Kitesurf engine for rendered HTML, then use Chromium
+ * only when Kitesurf reports an engine or CDP compatibility failure.
+ * Screenshot capture remains explicitly Chromium-backed.
+ */
+export async function renderPageHtml(
+  url: URL,
+  binding: BrowserRun,
+  renderer: BrowserRenderer = renderPageHtmlWithEngine,
+): Promise<string> {
+  try {
+    return await renderer(url, binding, 'kitesurf');
+  } catch (error) {
+    if (!shouldFallbackFromKitesurf(error)) throw error;
+    return renderer(url, binding, 'chromium');
   }
 }
