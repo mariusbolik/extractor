@@ -272,10 +272,10 @@ try {
   assert.equal(await page.locator('#hero-status .hero-ticks').count(), 1, 'Homepage status animation is missing');
   assert.deepEqual(
     await examples.locator('[data-search-mode]').allTextContents().then((labels) => labels.map((label) => label.trim())),
-    ['Web', 'Autocomplete', 'News', 'Images', 'Videos', 'Places'],
+    ['Web', 'Autocomplete', 'X posts', 'X users', 'News', 'Images', 'Videos', 'Places'],
     'Homepage search segments are incomplete',
   );
-  assert.equal(await examples.locator('[data-search-mode] svg').count(), 6, 'Homepage search segments are missing Heroicons');
+  assert.equal(await examples.locator('[data-search-mode] svg').count(), 8, 'Homepage search segments are missing Heroicons');
   assert.equal(await examples.locator('[data-search-mode="search"]').getAttribute('aria-pressed'), 'true', 'Web search segment is not active initially');
   assert.equal(await examples.locator('[data-live-card="search"] input[name="format"][value="json"]').isChecked(), true, 'Homepage web search does not default to JSON');
   assert.equal(await examples.locator('[data-live-card="extract"] input[name="format"][value="markdown"]').isChecked(), true, 'Homepage extraction does not default to Markdown');
