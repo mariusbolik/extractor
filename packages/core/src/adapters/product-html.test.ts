@@ -84,4 +84,50 @@ describe('generic server-rendered commerce extraction', () => {
     expect(publicResult.type).toBe('product');
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+
+  it('drops unresolved client interpolations while retaining server-rendered product specifications', async () => {
+    const product = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: 'Bodenschutzmatten-Set',
+      sku: '54166',
+      offers: { '@type': 'Offer', price: '8303.92', priceCurrency: 'EUR' },
+    };
+    const fetcher = vi.fn(async () => htmlResponse(`<!doctype html><html><head>
+      <title>Bodenschutzmatten-Set</title><script type="application/ld+json">${JSON.stringify(product)}</script>
+    </head><body><main><h1>Bodenschutzmatten-Set</h1>
+      <p>Robuste Bodenschutzmatten für Straßenbauarbeiten auf einer Stapelpalette.</p>
+      <table>
+        <tr><td>Variantennummer</td><td>\${ $store.getters.currentItemVariation.variation.number }</td></tr>
+        <tr><td>Artikelnummer</td><td>\${ $store.getters.currentItemVariation.item.id }</td></tr>
+        <tr><td>Gewicht</td><td>\${ $store.getters.currentItemVariation.variation.weightG / 1000 } kg</td></tr>
+        <tr><td>Maße</td><td>\${ $store.getters.currentItemVariation.variation.widthMM }×\${ $store.getters.currentItemVariation.variation.lengthMM } mm</td></tr>
+        <tr><td>\${ item.property.names.name }</td><td>\${ item.values.value }</td></tr>
+        <tr><td>Gesamthöhe Stapelpalette</td><td>565 mm</td></tr>
+        <tr><td>Gesamtbreite Stapelpalette</td><td>1150 mm</td></tr>
+        <tr><td>Bodenschutzmatte einzeln (Breite x Länge x Stärke)</td><td>1000 x 2000 x 15 mm</td></tr>
+      </table>
+    </main></body></html>`)) as unknown as typeof fetch;
+
+    const result = await extractUrl('https://www.kelpio.de/bodenschutzmatten-set', { fetcher });
+    const publicResult = toPublicExtractionResult(result);
+
+    expect(result).toMatchObject({ type: 'product', source: 'web', method: 'product-jsonld' });
+    expect(result.attributes.features).toEqual([
+      'Gesamthöhe Stapelpalette: 565 mm',
+      'Gesamtbreite Stapelpalette: 1150 mm',
+      'Bodenschutzmatte einzeln (Breite x Länge x Stärke): 1000 x 2000 x 15 mm',
+    ]);
+    expect(result.attributes.features?.join('\n')).not.toContain('${');
+    expect(result.content).not.toContain('${');
+    expect(result.content).toContain('Gesamthöhe Stapelpalette: 565 mm');
+    expect(publicResult).toMatchObject({
+      schemaVersion: 1,
+      type: 'product',
+      source: 'web',
+      attributes: { price: 830392, currency: 'EUR' },
+    });
+    expect(publicResult).not.toHaveProperty('method');
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
 });

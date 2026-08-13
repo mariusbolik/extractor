@@ -132,12 +132,33 @@ function variantsFrom(offers: UnknownRecord[]): ProductVariant[] {
   });
 }
 
+function containsUnresolvedInterpolation(value: string): boolean {
+  return /\$\{[^}\r\n]*\}|\{\{[^}\r\n]*\}\}/.test(value);
+}
+
+function withoutUnresolvedInterpolationLines(markdown: string): string {
+  return markdown
+    .split(/\r?\n/)
+    .filter((line) => !containsUnresolvedInterpolation(line))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 function specificationFeatures(document: Document): string[] {
   const output: string[] = [];
   const add = (labelValue: unknown, detailValue: unknown) => {
     const label = text(labelValue);
     const detail = text(detailValue);
-    if (!label || !detail || label === detail || label.length > 120 || detail.length > 600) return;
+    if (
+      !label
+      || !detail
+      || label === detail
+      || label.length > 120
+      || detail.length > 600
+      || containsUnresolvedInterpolation(label)
+      || containsUnresolvedInterpolation(detail)
+    ) return;
     output.push(`${label}: ${detail}`);
   };
 
@@ -213,10 +234,12 @@ export function extractProductDetailFromHtml(html: string, pageUrl: URL): Extrac
   const category = text(product.category);
   const images = imagesFrom(product.image, pageUrl, title);
   const readable = extractMarkdownFromHtml(html, pageUrl.toString());
-  const readableDetails = readable.content.replace(/^#\s+.*?(?:\r?\n){2}/, '').trim();
-  const mainDetails = productMainMarkdown(document as unknown as Document, title, pageUrl)
+  const readableDetails = withoutUnresolvedInterpolationLines(
+    readable.content.replace(/^#\s+.*?(?:\r?\n){2}/, '').trim(),
+  );
+  const mainDetails = withoutUnresolvedInterpolationLines(productMainMarkdown(document as unknown as Document, title, pageUrl)
     .replace(/^#\s+.*?(?:\r?\n){2}/, '')
-    .trim();
+    .trim());
   const productDetails = markdownWordCount(mainDetails) > markdownWordCount(readableDetails)
     ? mainDetails
     : readableDetails;

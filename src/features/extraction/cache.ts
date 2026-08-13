@@ -7,7 +7,7 @@ import {
 } from '@webstractor/core';
 import { canonicalApiUrlForInternal } from './public-api-route';
 
-export const API_CACHE_VERSION = '2026-08-structured-collections-v24';
+export const API_CACHE_VERSION = '2026-08-structured-collections-v25';
 const SEARCH_CACHE_VERSION = '2026-08-direct-safe-search-v17';
 const AUTOCOMPLETE_CACHE_VERSION = '2026-08-autocomplete-v2';
 const X_USER_SEARCH_CACHE_VERSION = '2026-08-x-user-search-v2';
