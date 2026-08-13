@@ -32,7 +32,7 @@ internalToCanonical.set("/api/maps", "/v1/places");
 
 export const CANONICAL_PUBLIC_API_PATHS = [
   ...canonicalToInternal.keys(),
-].filter((path) => path !== "/v1/maps");
+].filter((path) => path !== "/v1/maps" && path !== "/v1/x/search");
 
 export const INTERNAL_PUBLIC_API_PATHS = [
   ...new Set(canonicalToInternal.values()),

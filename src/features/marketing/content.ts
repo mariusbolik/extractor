@@ -232,6 +232,18 @@ export const platformArticles: PlatformArticle[] = [
     keywords: ['Yahoo Finance scraper API', 'stock price data API for AI', 'Yahoo Finance data extraction', 'financial RAG data', 'AI market research'],
   },
   {
+    slug: 'scrape-hacker-news-data',
+    platform: 'Hacker News',
+    sourcePath: '/hacker-news/',
+    exampleUrl: 'https://news.ycombinator.com/item?id=1',
+    description: `How to extract public Hacker News stories, profiles, listings, and story-search pages for AI and RAG workflows in ${CURRENT_YEAR}.`,
+    introduction: 'Hacker News combines submitted links, self-posts, scores, authors, and discussion metadata across several public page types. Normalizing those pages gives agents a predictable post, profile, or bounded feed while retaining both the discussion URL and submitted source.',
+    extracts: ['Story titles, authors, dates, scores, and comment counts', 'Discussion URLs and submitted-page URLs when available', 'Public profiles with karma and up to 20 recent story submissions', 'Up to 30 stories from supported listings or story-search pages'],
+    aiUseCases: ['Technical trend research', 'Startup and developer-news monitoring', 'Source discovery for RAG pipelines', 'Public story and author analysis'],
+    boundaries: ['Comment bodies, comment search, and complete discussion trees are not included.', 'Story feeds are capped at 30 items and profiles contain a bounded recent-submission view.', 'Voting, posting, accounts, crawling, complete user history, and media downloads are unavailable.'],
+    keywords: ['Hacker News scraper API', 'HN search API', 'Hacker News data for AI', 'developer news RAG', 'Hacker News to JSON'],
+  },
+  {
     slug: 'web-search-api-for-ai-agents',
     platform: 'Web Search API',
     headline: `Web Search API for AI Agents in ${CURRENT_YEAR}`,

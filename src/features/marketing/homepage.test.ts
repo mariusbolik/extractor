@@ -24,11 +24,11 @@ describe('homepage live result presentation', () => {
     expect(source).toContain('closeAutocomplete({ abort: true });');
   });
 
-  it('offers public X post and profile search modes', () => {
+  it('keeps X operations out of the public web-search card', () => {
     const source = readFileSync(new URL('../../components/StackedExtractorExamples.astro', import.meta.url), 'utf8');
-    expect(source).toContain('data-search-mode="x"');
-    expect(source).toContain('data-search-mode="x-users"');
-    expect(source).toContain("x: { action: '/api/x/search', docs: '/docs/x-search/'");
-    expect(source).toContain("'x-users': { action: '/api/x/users', docs: '/docs/x-search/'");
+    expect(source).not.toContain('data-search-mode="x-profile"');
+    expect(source).not.toContain('data-search-mode="hacker-news"');
+    expect(source).not.toContain("action: '/api/x/users'");
+    expect(source).not.toContain("action: '/api/x/search'");
   });
 });

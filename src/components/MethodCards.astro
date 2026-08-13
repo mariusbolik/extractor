@@ -5,9 +5,9 @@ import PlatformIcon from './PlatformIcon.astro';
 
 <section class="relative" aria-labelledby="supported-heading">
   <h2 class="sr-only" id="supported-heading">Works with these supported platforms</h2>
-  <ul id="supported-platforms-grid" class="grid list-none grid-cols-3 gap-px sm:grid-cols-9" aria-label="Supported platforms">
-    <li>
-      <div class="flex aspect-square items-center justify-center p-3 text-center">
+  <ul id="supported-platforms-grid" class="grid list-none grid-cols-3 gap-px sm:grid-cols-10" aria-label="Supported platforms">
+    <li class="col-span-3 sm:col-span-2">
+      <div class="flex aspect-[3/1] items-center justify-center p-3 text-center sm:aspect-[2/1]">
         <span class="works-with-label font-heading text-[clamp(1rem,2vw,1.3rem)] font-normal leading-[1.05]">Works<br />with</span>
       </div>
     </li>
@@ -26,11 +26,11 @@ import PlatformIcon from './PlatformIcon.astro';
             role="tooltip"
             class:list={[
               'invisible pointer-events-none absolute top-[calc(100%+8px)] left-1/2 z-30 w-[min(230px,calc(100vw-40px))] -translate-x-1/2 border-2 border-black bg-white p-4 text-left text-black opacity-0 shadow-[5px_5px_0_#000] transition-opacity duration-100 group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100',
-              (index === 2 || index === 5 || index === 8 || index === 11 || index === 14) && 'max-sm:left-0 max-sm:translate-x-0',
-              (index === 1 || index === 4 || index === 7 || index === 10 || index === 13 || index === 16) && 'max-sm:right-0 max-sm:left-auto max-sm:translate-x-0',
-              index >= 14 && 'max-sm:top-auto max-sm:bottom-[calc(100%+8px)]',
+              index % 3 === 0 && 'max-sm:left-0 max-sm:translate-x-0',
+              index % 3 === 2 && 'max-sm:right-0 max-sm:left-auto max-sm:translate-x-0',
+              index >= supportedPlatforms.length - 3 && 'max-sm:top-auto max-sm:bottom-[calc(100%+8px)]',
               index === 8 && 'sm:left-0 sm:translate-x-0',
-              (index === 7 || index === 16) && 'sm:right-0 sm:left-auto sm:translate-x-0',
+              (index === 7 || index === supportedPlatforms.length - 1) && 'sm:right-0 sm:left-auto sm:translate-x-0',
               index >= 8 && 'sm:top-auto sm:bottom-[calc(100%+8px)]',
             ]}
           >

@@ -1,7 +1,7 @@
 import { z } from 'zod/v4';
 
 export const extractionSources = [
-  'web', 'pdf', 'web-search', 'autocomplete', 'image-search', 'video-search', 'place-search', 'finance', 'amazon', 'app-store', 'bluesky', 'google-news', 'google-play',
+  'web', 'pdf', 'web-search', 'autocomplete', 'image-search', 'video-search', 'place-search', 'finance', 'amazon', 'app-store', 'bluesky', 'google-news', 'google-play', 'hacker-news',
   'instagram', 'mastodon', 'reddit', 'shopify', 'wechat', 'wikipedia', 'woocommerce', 'soundcloud', 'spotify', 'tiktok', 'vimeo', 'x', 'yahoo-finance', 'youtube',
 ] as const;
 
@@ -173,6 +173,9 @@ const PostAttributesSchema = z.strictObject({
   shareCount: nonNegativeInteger.optional(),
   quoteCount: nonNegativeInteger.optional(),
   viewCount: nonNegativeInteger.optional(),
+  score: nonNegativeInteger.optional(),
+  commentCount: nonNegativeInteger.optional(),
+  outboundUrl: z.url().optional(),
 });
 const ProfileAttributesSchema = z.strictObject({
   handle: z.string().optional(),
@@ -183,6 +186,7 @@ const ProfileAttributesSchema = z.strictObject({
   followingCount: nonNegativeInteger.optional(),
   postCount: nonNegativeInteger.optional(),
   totalLikeCount: nonNegativeInteger.optional(),
+  karma: nonNegativeInteger.optional(),
 });
 const TimedMediaAttributesSchema = z.strictObject({
   durationSeconds: nonNegativeInteger.optional(),
@@ -202,7 +206,6 @@ const FeedAttributesSchema = z.strictObject({
   videoPlatform: z.enum(['any', 'youtube']).optional(),
   videoSort: z.enum(['relevance', 'date']).optional(),
   videoCreator: z.string().optional(),
-  xSearchFeed: z.enum(['latest', 'top', 'media']).optional(),
   financeMoverList: z.enum(['gainers', 'losers', 'active']).optional(),
   site: z.string().optional(),
   placeType: z.enum(['any', 'house', 'street', 'locality', 'city', 'county', 'state', 'country', 'other']).optional(),

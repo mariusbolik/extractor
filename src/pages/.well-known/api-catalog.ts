@@ -33,13 +33,8 @@ const catalog = {
           type: 'application/json',
         },
         {
-          href: `${apiOrigin}/x/search`,
-          title: 'Public X post search API',
-          type: 'application/json',
-        },
-        {
           href: `${apiOrigin}/x/users`,
-          title: 'Public X user search API',
+          title: 'Exact X handle lookup API',
           type: 'application/json',
         },
         {

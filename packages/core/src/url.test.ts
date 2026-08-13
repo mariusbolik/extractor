@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ExtractionError } from './errors';
-import { amazonProductAsin, amazonPublicListInfo, amazonSearchQuery, appStoreTrackId, copartLotNumber, googlePlayPackageId, isBlueskyProfileUrl, isGoogleNewsUrl, isInstagramUrl, isPossibleMastodonStatusUrl, isRedditUrl, isSoundCloudUrl, isSpotifyUrl, isTikTokUrl, isVimeoUrl, isWeChatArticleUrl, isXUrl, isYouTubeUrl, validateTargetUrl, wikipediaArticleInfo, xProfileHandle, yahooFinanceSymbol } from './url';
+import { amazonProductAsin, amazonPublicListInfo, amazonSearchQuery, appStoreTrackId, copartLotNumber, googlePlayPackageId, isBlueskyProfileUrl, isGoogleNewsUrl, isHackerNewsUrl, isInstagramUrl, isPossibleMastodonStatusUrl, isRedditUrl, isSoundCloudUrl, isSpotifyUrl, isTikTokUrl, isVimeoUrl, isWeChatArticleUrl, isXUrl, isYouTubeUrl, validateTargetUrl, wikipediaArticleInfo, xProfileHandle, yahooFinanceSymbol } from './url';
 
 describe('validateTargetUrl', () => {
   it('accepts and normalizes public HTTP URLs', () => {
@@ -86,6 +86,11 @@ describe('source URL detection', () => {
     expect(isGoogleNewsUrl(new URL('https://news.google.com/topics/TOPIC123'))).toBe(true);
     expect(isGoogleNewsUrl(new URL('https://news.google.com/'))).toBe(true);
     expect(isGoogleNewsUrl(new URL('https://news.google.com.example.org/search?q=Cloudflare'))).toBe(false);
+    expect(isHackerNewsUrl(new URL('https://news.ycombinator.com/item?id=1'))).toBe(true);
+    expect(isHackerNewsUrl(new URL('https://news.ycombinator.com/newest'))).toBe(true);
+    expect(isHackerNewsUrl(new URL('https://hn.algolia.com/?query=Cloudflare&type=story'))).toBe(true);
+    expect(isHackerNewsUrl(new URL('https://news.ycombinator.com/threads?id=pg'))).toBe(false);
+    expect(isHackerNewsUrl(new URL('https://news.ycombinator.com.example.org/item?id=1'))).toBe(false);
     expect(appStoreTrackId(new URL('https://apps.apple.com/us/app/chatgpt/id6448311069'))).toBe('6448311069');
     expect(appStoreTrackId(new URL('https://apps.apple.com.example.org/us/app/chatgpt/id6448311069'))).toBeNull();
     expect(googlePlayPackageId(new URL('https://play.google.com/store/apps/details?id=com.openai.chatgpt'))).toBe('com.openai.chatgpt');

@@ -8,7 +8,7 @@ No account is required for 10 successful uncached operations per IP each UTC day
 
 - [Web search](https://webstractor.com/docs/search/): Discover relevant public pages or direct PDF sources through `GET /v1/search`.
 - [Autocomplete](https://webstractor.com/docs/autocomplete/): Complete partial search input through `GET /v1/autocomplete`.
-- [X search](https://webstractor.com/docs/x-search/): Find public X posts through `GET /v1/x/search` and public profiles through `GET /v1/x/users`, or use MCP tools `search_x_posts` and `search_x_users`.
+- [X profiles and posts](https://webstractor.com/docs/x/): Extract exact public X URLs through `GET /v1/extract` or resolve one exact handle through `GET /v1/x/users` and MCP tool `get_x_profile`.
 - [News search](https://webstractor.com/docs/news/): Find current public coverage through `GET /v1/news`.
 - [Image search](https://webstractor.com/docs/images/): Find openly licensed images through `GET /v1/images`.
 - [Video search](https://webstractor.com/docs/videos/): Find public videos through `GET /v1/videos`, with `platform=youtube` for YouTube-only results.
@@ -51,6 +51,7 @@ No account is required for 10 successful uncached operations per IP each UTC day
 - [Apple App Store extraction](https://webstractor.com/app-store/): Public iPhone and iPad app detail pages as software products.
 - [Bluesky extraction](https://webstractor.com/bluesky/): Public profile feeds and individual public posts, without replies or parent threads.
 - [Google News extraction](https://webstractor.com/google-news/): Public searches, topics, and top stories as article feeds.
+- [Hacker News extraction](https://webstractor.com/hacker-news/): Public stories, profiles, listings, and story-search pages as semantic posts and bounded feeds.
 - [Google Play extraction](https://webstractor.com/google-play/): Public Android app detail pages as software products.
 - [Instagram extraction](https://webstractor.com/instagram/): Public posts, reels, profiles, and recent profile posts.
 - [Mastodon extraction](https://webstractor.com/mastodon/): Public statuses from compatible federated instances.

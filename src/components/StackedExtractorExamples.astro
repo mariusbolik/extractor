@@ -30,14 +30,12 @@ const loadingResult = 'Loading the cached example…';
       <div class="live-copy">
         <div class="live-card__meta">Search across sources</div>
         <h3>Search the public web.</h3>
-        <p>Find webpages, public X posts and profiles, current news, openly licensed images, public videos, and places through one consistent interface.</p>
+        <p>Find webpages, complete partial queries, search current news, and discover openly licensed images, public videos, and places through one consistent interface.</p>
         <form id="stacked-search-form" action="/api/search" method="get" data-example-form data-form-kind="search">
           <input type="hidden" name="limit" value="10" />
           <div class="live-mode-tabs" aria-label="Choose a search source">
             <button type="button" data-search-mode="search" aria-pressed="true"><Icon class="size-[13px]" name="heroicons:magnifying-glass" aria-hidden="true" />Web</button>
             <button type="button" data-search-mode="autocomplete" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:cursor-arrow-rays" aria-hidden="true" />Autocomplete</button>
-            <button type="button" data-search-mode="x" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:chat-bubble-left-right" aria-hidden="true" />X posts</button>
-            <button type="button" data-search-mode="x-users" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:user-group" aria-hidden="true" />X users</button>
             <button type="button" data-search-mode="news" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:newspaper" aria-hidden="true" />News</button>
             <button type="button" data-search-mode="images" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:photo" aria-hidden="true" />Images</button>
             <button type="button" data-search-mode="videos" aria-pressed="false"><Icon class="size-[13px]" name="heroicons:video-camera" aria-hidden="true" />Videos</button>
@@ -155,14 +153,12 @@ const loadingResult = 'Loading the cached example…';
 </section>
 
 <script>
-  type SearchMode = 'search' | 'autocomplete' | 'x' | 'x-users' | 'news' | 'images' | 'videos' | 'places';
+  type SearchMode = 'search' | 'autocomplete' | 'news' | 'images' | 'videos' | 'places';
   type AutocompleteItem = { title?: unknown; url?: unknown };
 
   const searchModes = {
     search: { action: '/api/search', docs: '/docs/search/', example: 'Cloudflare Workers', label: 'Search query', submit: 'Run web search' },
     autocomplete: { action: '/api/autocomplete', docs: '/docs/autocomplete/', example: 'cloudflare wor', label: 'Partial search query', submit: 'Get suggestions' },
-    x: { action: '/api/x/search', docs: '/docs/x-search/', example: 'Cloudflare Workers', label: 'X post query', submit: 'Search X posts' },
-    'x-users': { action: '/api/x/users', docs: '/docs/x-search/', example: 'Cloudflare', label: 'X user or handle', submit: 'Search X users' },
     news: { action: '/api/news', docs: '/docs/news/', example: 'artificial intelligence', label: 'News query', submit: 'Search news' },
     images: { action: '/api/images', docs: '/docs/images/', example: 'humanoid robot', label: 'Image query', submit: 'Search images' },
     videos: { action: '/api/videos', docs: '/docs/videos/', example: 'Claude Code tutorial', label: 'Video query', submit: 'Search videos' },

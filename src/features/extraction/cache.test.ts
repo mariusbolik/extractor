@@ -30,7 +30,7 @@ describe('apiCacheKey', () => {
     const request = new Request('https://extractor.test/api/extract?url=https%3A%2F%2Fexample.com&format=json');
     const key = apiCacheKey(request);
 
-    expect(new URL(key.url).searchParams.get('__webstractor_cache')).toBe('2026-08-structured-collections-v23');
+    expect(new URL(key.url).searchParams.get('__webstractor_cache')).toBe('2026-08-structured-collections-v24');
     expect(new URL(request.url).searchParams.has('__webstractor_cache')).toBe(false);
   });
 
@@ -159,21 +159,11 @@ describe('apiCacheKey', () => {
     expect(german.url).not.toBe(concise.url);
   });
 
-  it('canonicalizes and independently versions X post search keys', () => {
-    const concise = apiCacheKey(new Request('https://extractor.test/api/x/search?q=cloudflare'));
-    const explicit = apiCacheKey(new Request('https://extractor.test/api/x/search?q=%20cloudflare%20&format=markdown&limit=10&feed=latest&ignored=1'));
-    expect(concise.url).toBe(explicit.url);
-    expect(new URL(concise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-x-search-v1');
-
-    const media = apiCacheKey(new Request('https://extractor.test/api/x/search?q=cloudflare&feed=media'));
-    expect(media.url).not.toBe(concise.url);
-  });
-
   it('canonicalizes and independently versions X user search keys', () => {
     const concise = apiCacheKey(new Request('https://extractor.test/api/x/users?q=cloudflare'));
     const explicit = apiCacheKey(new Request('https://extractor.test/api/x/users?q=%20cloudflare%20&format=markdown&limit=10&ignored=1'));
     expect(concise.url).toBe(explicit.url);
-    expect(new URL(concise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-x-user-search-v1');
+    expect(new URL(concise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-x-user-search-v2');
   });
 
   it('canonicalizes image, video, and place searches with their own defaults', () => {

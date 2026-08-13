@@ -10,19 +10,31 @@ interface Props {
 const { platform, capabilities } = Astro.props;
 const examples = capabilities.filter((capability) => capability.exampleUrl);
 const initialUrl = examples[0]?.exampleUrl ?? '';
+const xWorkbench = platform === 'X';
 ---
 
 <section class="mt-12 rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-[clamp(26px,4vw,46px)] shadow-[var(--shadow-md)]" aria-labelledby="playground-heading" data-platform-playground>
   <div class="grid grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] gap-10 max-[800px]:grid-cols-1 max-[800px]:gap-6">
     <div>
       <p class="mb-3 font-mono text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">Live playground</p>
-      <h2 class="mb-4 font-heading text-[clamp(1.55rem,3vw,2.25rem)] font-normal leading-[1.05] tracking-[-0.04em]" id="playground-heading">Try {platform} extraction.</h2>
-      <p class="max-w-[500px] leading-[1.68] text-[var(--ink-muted)]">Use an example or paste your own public URL. The playground calls the same cacheable GET API your agent will use.</p>
+      <h2 class="mb-4 font-heading text-[clamp(1.55rem,3vw,2.25rem)] font-normal leading-[1.05] tracking-[-0.04em]" id="playground-heading">{xWorkbench ? 'Extract public X data.' : `Try ${platform} extraction.`}</h2>
+      <p class="max-w-[500px] leading-[1.68] text-[var(--ink-muted)]">{xWorkbench
+        ? 'Paste an exact public profile or post URL, or resolve one exact handle. Profile extraction includes up to 20 recent posts in newest-first order.'
+        : 'Use an example or paste your own public URL. The playground calls the same cacheable GET API your agent will use.'}</p>
     </div>
 
     <form action="/api/extract" method="get" data-playground-form>
+      {xWorkbench && (
+        <div class="mb-5" data-x-workbench>
+          <div class="grid grid-cols-2 gap-2" aria-label="Choose an X operation">
+            <button class="min-h-11 border !rounded-none !border-black !bg-white px-3 py-2 text-[0.76rem] font-semibold !text-black !shadow-[3px_3px_0_#000] transition-transform hover:translate-x-[2px] hover:translate-y-[2px] hover:!shadow-[1px_1px_0_#000] aria-pressed:translate-x-[2px] aria-pressed:translate-y-[2px] aria-pressed:!bg-black aria-pressed:!text-white aria-pressed:!shadow-[1px_1px_0_#000]" type="button" data-x-mode="url" aria-pressed="true">URL</button>
+            <button class="min-h-11 border !rounded-none !border-black !bg-white px-3 py-2 text-[0.76rem] font-semibold !text-black !shadow-[3px_3px_0_#000] transition-transform hover:translate-x-[2px] hover:translate-y-[2px] hover:!shadow-[1px_1px_0_#000] aria-pressed:translate-x-[2px] aria-pressed:translate-y-[2px] aria-pressed:!bg-black aria-pressed:!text-white aria-pressed:!shadow-[1px_1px_0_#000]" type="button" data-x-mode="profile" aria-pressed="false">Exact handle</button>
+          </div>
+          <p class="mt-3 font-mono text-[0.66rem] text-[var(--ink-faint)]"><span class="sr-only">API endpoint: </span><code class="rounded-[3px] bg-[var(--surface-muted)] px-1.5 py-1" data-x-endpoint>/v1/extract</code></p>
+        </div>
+      )}
       {examples.length > 1 && (
-        <div class="mb-4 flex max-w-full flex-wrap gap-2" aria-label={`${platform} example capabilities`}>
+        <div class="mb-4 flex max-w-full flex-wrap gap-2" aria-label={`${platform} example capabilities`} data-url-examples>
           {examples.map((example, index) => (
             <button
               class="cursor-pointer rounded-full border border-[var(--line)] bg-[var(--surface-muted)] px-3 py-2 text-left text-[0.74rem] font-semibold text-[var(--ink-muted)] aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-[var(--paper)]"
@@ -35,7 +47,7 @@ const initialUrl = examples[0]?.exampleUrl ?? '';
           ))}
         </div>
       )}
-      <label class="text-[0.82rem] font-semibold" for="platform-playground-url">Public {platform} URL</label>
+      <label class="text-[0.82rem] font-semibold" for="platform-playground-url" data-playground-input-label>Public {platform} URL</label>
       <input
         class="mt-2 min-h-[52px] w-full min-w-0 rounded-[10px] border border-[var(--line)] bg-[var(--paper)] px-[15px] py-3 text-[var(--ink)] outline-none placeholder:text-[var(--ink-faint)] focus:border-[var(--accent)] focus:outline-none focus-visible:!outline-none"
         id="platform-playground-url"
@@ -79,6 +91,7 @@ const initialUrl = examples[0]?.exampleUrl ?? '';
   const playground = document.querySelector<HTMLElement>('[data-platform-playground]');
   const form = playground?.querySelector<HTMLFormElement>('[data-playground-form]');
   const input = playground?.querySelector<HTMLInputElement>('[data-playground-input]');
+  const inputLabel = playground?.querySelector<HTMLElement>('[data-playground-input-label]');
   const submit = playground?.querySelector<HTMLButtonElement>('[data-playground-submit]');
   const submitLabel = playground?.querySelector<HTMLElement>('[data-playground-submit-label]');
   const result = playground?.querySelector<HTMLElement>('[data-playground-result]');
@@ -87,7 +100,43 @@ const initialUrl = examples[0]?.exampleUrl ?? '';
   const raw = playground?.querySelector<HTMLAnchorElement>('[data-playground-raw]');
   const copy = playground?.querySelector<HTMLButtonElement>('[data-playground-copy]');
   const presets = [...(playground?.querySelectorAll<HTMLButtonElement>('[data-example-url]') ?? [])];
+  const urlExamples = playground?.querySelector<HTMLElement>('[data-url-examples]');
+  const xModes = [...(playground?.querySelectorAll<HTMLButtonElement>('[data-x-mode]') ?? [])];
+  const xEndpoint = playground?.querySelector<HTMLElement>('[data-x-endpoint]');
+  type XMode = 'url' | 'profile';
+  let xMode: XMode = 'url';
   let copyValue = '';
+
+  const xModeConfig: Record<XMode, {
+    action: string;
+    endpoint: string;
+    label: string;
+    placeholder: string;
+    submit: string;
+    value: string;
+  }> = {
+    url: { action: '/api/extract', endpoint: '/v1/extract', label: 'Public X URL', placeholder: 'Paste a public X profile or post URL', submit: 'Extract', value: input?.value ?? '' },
+    profile: { action: '/api/x/users', endpoint: '/v1/x/users', label: 'Exact X handle', placeholder: '@Cloudflare', submit: 'Get profile', value: '@Cloudflare' },
+  };
+
+  xModes.forEach((button) => button.addEventListener('click', () => {
+    const nextMode = button.dataset.xMode as XMode | undefined;
+    if (!nextMode || !input || !inputLabel || !submitLabel) return;
+    xModeConfig[xMode].value = input.value;
+    xMode = nextMode;
+    const config = xModeConfig[xMode];
+    xModes.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+    input.type = xMode === 'url' ? 'url' : 'search';
+    input.inputMode = xMode === 'url' ? 'url' : 'search';
+    input.value = config.value;
+    input.placeholder = config.placeholder;
+    inputLabel.textContent = config.label;
+    submitLabel.textContent = config.submit;
+    if (xEndpoint) xEndpoint.textContent = config.endpoint;
+    if (urlExamples) urlExamples.hidden = xMode !== 'url';
+    if (result) result.hidden = true;
+    input.focus();
+  }));
 
   // Presets are ordinary public URLs. They demonstrate each URL shape without
   // exposing or coupling the UI to the source-specific retrieval strategy.
@@ -102,11 +151,12 @@ const initialUrl = examples[0]?.exampleUrl ?? '';
     event.preventDefault();
     if (!form || !input || !submit || !submitLabel || !result || !resultLabel || !output || !raw) return;
     const format = new FormData(form).get('format') === 'json' ? 'json' : 'markdown';
-    const endpoint = new URL('/api/extract', window.location.origin);
-    endpoint.searchParams.set('url', input.value.trim());
+    const config = xModeConfig[xMode];
+    const endpoint = new URL(xModes.length ? config.action : '/api/extract', window.location.origin);
+    endpoint.searchParams.set(xMode === 'url' ? 'url' : 'q', input.value.trim());
     endpoint.searchParams.set('format', format);
     submit.disabled = true;
-    submitLabel.textContent = 'Extracting…';
+    submitLabel.textContent = xMode === 'url' ? 'Extracting…' : 'Resolving…';
     result.hidden = false;
     resultLabel.textContent = 'Loading';
     output.textContent = 'Fetching public data…';
@@ -136,7 +186,7 @@ const initialUrl = examples[0]?.exampleUrl ?? '';
       result.dataset.state = 'error';
     } finally {
       submit.disabled = false;
-      submitLabel.textContent = 'Extract';
+      submitLabel.textContent = config.submit;
     }
   });
 

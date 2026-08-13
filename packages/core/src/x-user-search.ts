@@ -1,5 +1,5 @@
 import { ExtractionError } from './errors';
-import { fetchPublicPage } from './fetch';
+import { X_PROFILE_QUERY } from './adapters/x-profile';
 import { stableSearchId } from './identity';
 import { escapeMarkdown } from './markdown';
 import { normalizeSearchQuery } from './search';
@@ -45,28 +45,32 @@ function resultUrl(value: string | undefined, query: string): string {
   return `https://api.webstractor.com/v1/x/users?q=${encodeURIComponent(query)}`;
 }
 
-function endpoint(query: string, limit: number): URL {
-  const url = new URL('https://api.fxtwitter.com/2/typeahead');
-  url.searchParams.set('q', query);
-  url.searchParams.set('count', String(limit));
+function exactHandle(query: string): string | null {
+  const handle = query.replace(/^@/, '');
+  return /^[A-Za-z0-9_]{1,15}$/.test(handle) ? handle : null;
+}
+
+function profileEndpoint(handle: string): URL {
+  const url = new URL(`https://api.x.com/graphql/${X_PROFILE_QUERY.id}/${X_PROFILE_QUERY.name}`);
+  url.searchParams.set('variables', JSON.stringify({ screen_name: handle }));
+  url.searchParams.set('features', JSON.stringify(X_PROFILE_QUERY.features));
+  url.searchParams.set('fieldToggles', JSON.stringify(X_PROFILE_QUERY.fieldToggles));
   return url;
 }
 
-function profileItem(value: unknown): ExtractedItem | null {
+function graphqlProfileItem(value: unknown): ExtractedItem | null {
   const profile = object(value);
-  const id = text(profile?.id);
-  const handle = text(profile?.screen_name);
-  const name = text(profile?.name) || handle;
+  if (!profile || profile.__typename !== 'User') return null;
+  const id = text(profile.rest_id);
+  const core = object(profile.core);
+  const legacy = object(profile.legacy);
+  const handle = text(core?.screen_name) || text(legacy?.screen_name);
+  const name = text(core?.name) || text(legacy?.name) || handle;
   if (!id || !/^[A-Za-z0-9_]{1,15}$/.test(handle)) return null;
-  const biography = text(profile?.description);
-  const avatar = publicHttpUrl(profile?.avatar_url);
-  const banner = publicHttpUrl(profile?.banner_url);
-  const verification = object(profile?.verification);
+  const biography = text(object(profile.profile_bio)?.description) || text(legacy?.description);
+  const avatar = publicHttpUrl(object(profile.avatar)?.image_url ?? legacy?.profile_image_url_https);
+  const banner = publicHttpUrl(object(profile.banner)?.image_url ?? legacy?.profile_banner_url);
   const canonicalUrl = `https://x.com/${handle}`;
-  const media = [
-    ...(avatar ? [{ type: 'image' as const, url: avatar, alt: `${name} profile image` }] : []),
-    ...(banner ? [{ type: 'image' as const, url: banner, alt: `${name} profile banner` }] : []),
-  ];
   return {
     type: 'profile',
     source: 'x',
@@ -76,11 +80,16 @@ function profileItem(value: unknown): ExtractedItem | null {
     author: `${name} (@${handle})`,
     publishedAt: null,
     content: biography,
-    media,
+    media: [
+      ...(avatar ? [{ type: 'image' as const, url: avatar, alt: `${name} profile image` }] : []),
+      ...(banner ? [{ type: 'image' as const, url: banner, alt: `${name} profile banner` }] : []),
+    ],
     attributes: {
       handle: `@${handle}`,
       ...(biography ? { biography } : {}),
-      ...(typeof verification?.verified === 'boolean' ? { verified: verification.verified } : {}),
+      ...(typeof profile.is_blue_verified === 'boolean'
+        ? { verified: profile.is_blue_verified || legacy?.verified === true }
+        : typeof legacy?.verified === 'boolean' ? { verified: legacy.verified } : {}),
     },
     items: [],
   };
@@ -88,7 +97,7 @@ function profileItem(value: unknown): ExtractedItem | null {
 
 function markdown(query: string, items: ExtractedItem[]): string {
   return [
-    `# X user search results for ${escapeMarkdown(query)}`,
+    `# X profile for ${escapeMarkdown(query)}`,
     ...items.map((item, index) => [
       `${index + 1}. [${escapeMarkdown(item.title ?? 'X profile')}](${item.url})`,
       item.attributes.biography ? `   ${escapeMarkdown(item.attributes.biography)}` : '',
@@ -96,34 +105,51 @@ function markdown(query: string, items: ExtractedItem[]): string {
   ].join('\n\n');
 }
 
-/** Search public X profiles through one anonymous, bounded public representation. */
+/** Resolve one exact public X handle through the anonymous profile representation. */
 export async function searchXUsers(
   rawQuery: string,
   dependencies: XUserSearchDependencies = {},
 ): Promise<ExtractionResult> {
   const query = normalizeSearchQuery(rawQuery);
   const limit = normalizedLimit(dependencies.limit);
-  const response = await fetchPublicPage(
-    endpoint(query, limit),
-    dependencies.fetcher,
-    'application/json',
-    {},
-    undefined,
-    8_000,
-  );
+  const handle = exactHandle(query);
+  if (!handle) {
+    throw new ExtractionError('invalid_request', 'Enter one exact X handle, with or without @.', 400);
+  }
+  if (!dependencies.xGuestFetcher) {
+    throw new ExtractionError('upstream_error', 'X profile lookup is unavailable in this runtime.', 502);
+  }
+  let response: Response;
+  try {
+    response = await dependencies.xGuestFetcher(
+      profileEndpoint(handle),
+      {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(8_000),
+      },
+    );
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      throw new ExtractionError('timeout', 'X profile lookup took too long to respond.', 504);
+    }
+    throw new ExtractionError('upstream_error', 'X profile lookup could not be reached.', 502);
+  }
+  if (response.status === 429) {
+    const retryAfter = Number(response.headers.get('Retry-After') || 60);
+    throw new ExtractionError('rate_limited', 'X temporarily rate-limited public profile lookup.', 429, retryAfter);
+  }
+  if (!response.ok) {
+    throw new ExtractionError('upstream_error', 'X profile lookup is temporarily unavailable.', 502);
+  }
   let payload: Record<string, unknown>;
   try {
-    payload = object(JSON.parse(response.body)) ?? {};
+    payload = object(await response.json()) ?? {};
   } catch {
-    throw new ExtractionError('upstream_error', 'X user search returned an invalid public response.', 502);
+    throw new ExtractionError('upstream_error', 'X profile lookup returned an invalid public response.', 502);
   }
-  const users = Array.isArray(payload.users) ? payload.users : [];
-  const seen = new Set<string>();
-  const items = users
-    .map(profileItem)
-    .filter((item): item is ExtractedItem => item !== null)
-    .filter((item) => seen.has(item.url.toLowerCase()) ? false : (seen.add(item.url.toLowerCase()), true))
-    .slice(0, limit);
+  const graphqlUser = object(object(object(payload.data)?.user)?.result);
+  const profile = graphqlProfileItem(graphqlUser);
+  const items = profile ? [profile] : [];
   const id = await stableSearchId('x-user-search', {
     query: query.toLocaleLowerCase('en-US'),
     limit,
@@ -133,7 +159,7 @@ export async function searchXUsers(
     source: 'x',
     id,
     url: resultUrl(dependencies.resultUrl, query),
-    title: `X user search results for ${query}`,
+    title: `X profile for @${handle}`,
     author: null,
     publishedAt: null,
     content: markdown(query, items),

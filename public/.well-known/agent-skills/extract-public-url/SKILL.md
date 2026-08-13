@@ -39,6 +39,8 @@ Exact public WeChat Official Account article URLs on `mp.weixin.qq.com/s/...` ca
 
 Public article URLs on language Wikipedia sites can return one article with canonical title, visible article content, available revision time, and license information. Submit the normal `/wiki/...` article URL, not search results, edit or history views, special pages, talk pages, or account pages.
 
+Public Hacker News story, profile, listing, and story-search URLs can return semantic posts, profiles, or feeds with at most 30 stories. Story results preserve discussion URLs, submitted-page URLs, scores, comment counts, dates, and self-post text when available. Do not request comment searches or expect comment bodies.
+
 For paid cache misses, send the API key only as `Authorization: Bearer ext_live_…`. Omit the header to use the free anonymous allowance. Identical cache hits are free.
 
 ## Limits

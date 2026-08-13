@@ -26,4 +26,5 @@ export const supportedPlatforms: SupportedPlatform[] = [
   { name: 'X', detail: 'Profiles + posts', description: 'Turn public X or Twitter profiles and status URLs into stable Markdown and JSON.', capabilities: ['Profiles', 'Recent Profile Posts', 'Public Posts'], href: '/x/', icon: 'logos:x' },
   { name: 'Yahoo Finance', detail: 'Quotes + history', description: 'Turn public market pages into a snapshot with recent daily price history.', capabilities: ['Market Snapshot', 'Recent OHLCV History'], href: '/yahoo-finance/', brandIcon: 'yahoo' },
   { name: 'YouTube', detail: 'Videos + channels', description: 'Extract public video metadata, channels, and playlists into a consistent format.', capabilities: ['Videos', 'Channels', 'Playlists'], href: '/youtube/', icon: 'logos:youtube-icon' },
+  { name: 'Hacker News', detail: 'Stories + profiles + feeds', description: 'Extract public stories, profiles, listings, and story-search pages with scores and source links.', capabilities: ['Stories', 'Profiles', 'Listings', 'Story Search'], href: '/hacker-news/', icon: 'logos:ycombinator' },
 ];

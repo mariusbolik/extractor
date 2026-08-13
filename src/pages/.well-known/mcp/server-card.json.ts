@@ -4,8 +4,8 @@ export const prerender = true;
 
 const endpoint = 'https://webstractor.com/mcp';
 const card = {
-  serverInfo: { name: 'webstractor.com', version: '1.12.0' },
-  description: 'Search webpages, public X posts and profiles, current news, public images, public videos, places, stocks, and market movers or extract supported public URLs—including public Wikipedia articles and public WeChat Official Account articles—as clean Markdown or normalized JSON. Finance results support requested quote currencies and include an MCP Apps price chart for compatible chats.',
+  serverInfo: { name: 'webstractor.com', version: '1.14.0' },
+  description: 'Search webpages, current news, public images, public videos, places, stocks, and market movers; resolve exact public X handles; or extract supported public URLs—including Hacker News pages, X profiles and posts, public Wikipedia articles, and public WeChat Official Account articles—as clean Markdown or normalized JSON. Finance results support requested quote currencies and include an MCP Apps price chart for compatible chats.',
   transport: {
     type: 'streamable-http',
     endpoint,
@@ -24,7 +24,7 @@ const card = {
   tools: [
     {
       name: 'extract_public_url',
-      description: 'Extract a supported public URL, including a Wikipedia or public WeChat Official Account article, as Markdown or normalized JSON, optionally focused on a requested topic.',
+      description: 'Extract a supported public URL, including Hacker News pages, Wikipedia articles, or public WeChat Official Account articles, as Markdown or normalized JSON, optionally focused on a requested topic.',
       inputs: ['url', 'format', 'focus'],
     },
     {
@@ -33,14 +33,9 @@ const card = {
       inputs: ['query', 'format', 'limit', 'language', 'country', 'site'],
     },
     {
-      name: 'search_x_posts',
-      description: 'Find public X posts by keyword, phrase, hashtag, or supported search expression.',
-      inputs: ['query', 'format', 'limit', 'feed'],
-    },
-    {
-      name: 'search_x_users',
-      description: 'Resolve public X profiles by display name, handle, brand, or organization.',
-      inputs: ['query', 'format', 'limit'],
+      name: 'get_x_profile',
+      description: 'Resolve one exact public X handle.',
+      inputs: ['handle', 'format'],
     },
     {
       name: 'search_images',

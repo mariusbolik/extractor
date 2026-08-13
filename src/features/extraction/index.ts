@@ -26,7 +26,6 @@ export {
   searchVideos,
   searchPlaces,
   searchWeb,
-  searchXPosts,
   searchXUsers,
   extractionJsonSchema,
   extractionTtl,
@@ -71,8 +70,6 @@ export type {
   NewsTimeframe,
   SearchDependencies,
   AutocompleteDependencies,
-  XSearchDependencies,
-  XSearchFeed,
   XUserSearchDependencies,
 } from '@webstractor/core';
 export {
@@ -110,7 +107,6 @@ export { createXGuestFetcher } from './x-guest-transport';
 export { runPublicNewsSearch } from './news-service';
 export { runPublicSearch } from './search-service';
 export { runPublicAutocomplete } from './autocomplete-service';
-export { runPublicXSearch } from './x-search-service';
 export { runPublicXUserSearch } from './x-user-search-service';
 export { runPublicImageSearch } from './image-search-service';
 export { runPublicVideoSearch } from './video-search-service';

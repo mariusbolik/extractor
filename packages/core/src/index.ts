@@ -2,7 +2,6 @@ export { extractUrl } from './extract';
 export { extractPdfBytes, isPdfBytes, MAX_PDF_BYTES, MAX_PDF_PAGES } from './pdf';
 export { normalizeSearchQuery, normalizeSearchSite, searchWeb } from './search';
 export { autocompleteSearch } from './autocomplete';
-export { searchXPosts } from './x-search';
 export { searchXUsers } from './x-user-search';
 export { searchImages } from './images';
 export { normalizeVideoCreator, searchVideos } from './videos';
@@ -33,8 +32,6 @@ export type {
   PublicJsonExtractionResult,
   SearchDependencies,
   AutocompleteDependencies,
-  XSearchDependencies,
-  XSearchFeed,
   XUserSearchDependencies,
   ImageSearchDependencies,
   ImageOrientation,

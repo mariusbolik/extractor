@@ -23,11 +23,9 @@ curl --get '${API_ORIGIN}/autocomplete' \\
   --data-urlencode 'format=json'
 ~~~`;
 
-const xSearchExample = `~~~sh
-curl --get '${API_ORIGIN}/x/search' \
-  --data-urlencode 'q=Cloudflare Workers' \
-  --data-urlencode 'feed=latest' \
-  --data-urlencode 'limit=10' \
+const xProfileExample = `~~~sh
+curl --get '${API_ORIGIN}/x/users' \
+  --data-urlencode 'q=@Cloudflare' \
   --data-urlencode 'format=json'
 ~~~`;
 
@@ -97,13 +95,13 @@ Call GET ${API_ORIGIN}/autocomplete with a required partial q, optional limit fr
 
 ${autocompleteExample}
 
-## Search public X posts
+## Extract public X profiles and posts
 
-Call GET ${API_ORIGIN}/x/search with a required q, optional feed=latest|top|media, limit from 1 to 20, and format=markdown or format=json.
+Submit an exact public X profile or post URL to GET ${API_ORIGIN}/extract. Profile extraction includes up to 20 recent posts in newest-first order.
 
-Call GET ${API_ORIGIN}/x/users with a required q, optional limit from 1 to 20, and format=markdown or format=json to resolve public profiles.
+Call GET ${API_ORIGIN}/x/users with one exact handle in q and format=markdown or format=json.
 
-${xSearchExample}
+${xProfileExample}
 
 ## Search current news
 
@@ -159,6 +157,7 @@ ${apiExample}
 - [Apple App Store](${ORIGIN}/app-store/): Public iPhone and iPad app detail pages as software products.
 - [Bluesky](${ORIGIN}/bluesky/): Public profile feeds and individual posts.
 - [Google News](${ORIGIN}/google-news/): Public searches, topics, and top stories as article feeds.
+- [Hacker News](${ORIGIN}/hacker-news/): Public stories, profiles, listings, and story-search pages as semantic posts and bounded feeds.
 - [Google Play](${ORIGIN}/google-play/): Public Android app detail pages as software products.
 - [Instagram](${ORIGIN}/instagram/): Public posts, reels, profiles, and recent profile posts.
 - [Mastodon](${ORIGIN}/mastodon/): Public statuses from compatible federated instances.
@@ -181,7 +180,7 @@ ${apiExample}
 - [Developer documentation](${ORIGIN}/docs/)
 - [Web search](${ORIGIN}/docs/search/): Discover relevant public pages through one GET request.
 - [Autocomplete](${ORIGIN}/docs/autocomplete/): Complete partial search input and continue with a ranked web search.
-- [X post search](${ORIGIN}/docs/x-search/): Find public X posts by keyword, phrase, hashtag, or supported search expression.
+- [X profiles and posts](${ORIGIN}/docs/x/): Extract exact public URLs or resolve one exact handle.
 - [News search](${ORIGIN}/docs/news/): Find current public coverage as a normalized article feed.
 - [Image search](${ORIGIN}/docs/images/): Find openly licensed images with source and license metadata.
 - [Video search](${ORIGIN}/docs/videos/): Find public video pages with available creator, duration, date, description, and thumbnail metadata.
@@ -207,7 +206,7 @@ ${apiExample}
 - [Quickstart](${ORIGIN}/docs/quickstart/)
 - [Web search](${ORIGIN}/docs/search/)
 - [Autocomplete](${ORIGIN}/docs/autocomplete/)
-- [X post search](${ORIGIN}/docs/x-search/)
+- [X profiles and posts](${ORIGIN}/docs/x/)
 - [News search](${ORIGIN}/docs/news/)
 - [Image search](${ORIGIN}/docs/images/)
 - [Video search](${ORIGIN}/docs/videos/)
@@ -285,20 +284,15 @@ ${autocompleteExample}
 
 JSON uses schema version 1 with an autocomplete feed containing ordered document items. Each item contains a suggestion and links to the corresponding Webstractor web-search request. Strict filtering remains enabled. Successful requests may be cached for up to one hour.
 `,
-  '/docs/x-search/': `# webstractor.com X post search
+  '/docs/x/': `# webstractor.com X profiles and posts
 
-Call GET ${API_ORIGIN}/x/search to find public posts on X.
+Submit an exact public X profile or post URL to GET ${API_ORIGIN}/extract. Profile extraction includes up to 20 recent posts in newest-first order.
 
-- q: required keyword, phrase, hashtag, or supported search expression, up to 200 characters.
-- limit: optional integer from 1 to 20; default 10.
-- feed: optional latest, top, or media; default latest.
-- format: optional json (default) or markdown.
+Use GET ${API_ORIGIN}/x/users with one exact handle in q, with or without @. Results use an x-user-search feed containing at most one semantic profile entity. Unavailable counts are omitted.
 
-${xSearchExample}
+${xProfileExample}
 
-JSON uses schema version 1 with an x-search feed containing semantic post items. Public source links, text, authors, timestamps, engagement counts, and media metadata appear when available. Search is bounded, anonymous, browser-free, and cached for up to one hour. It is not a complete archive of X.
-
-Use GET ${API_ORIGIN}/x/users to resolve public profiles by display name, handle, brand, or organization. It accepts q, limit from 1 to 20, and format. Results use an x-user-search feed of semantic profile entities. Unavailable counts are omitted.
+Keyword post search and broad profile discovery are not supported because X requires sign-in for those operations. No account session, copied cookies, proxy, or browser rendering is used.
 `,
   '/docs/news/': `# webstractor.com news search
 
@@ -399,6 +393,10 @@ Exact public WeChat Official Account article URLs are supported. Account pages, 
 
 Public article URLs on language Wikipedia sites are supported. Submit the normal \`/wiki/...\` article URL; search, edit, history, special, talk, and account pages are unavailable.
 
+Public Hacker News story, profile, listing, and story-search pages are supported. Feeds contain at most 30 stories with discussion and submitted-page URLs when available. Comment bodies and comment searches are not extracted.
+
+See [Hacker News extraction capabilities](${ORIGIN}/hacker-news/).
+
 ## Tool: search_web
 
 - \`query\`: required public web query, up to 200 characters.
@@ -406,18 +404,10 @@ Public article URLs on language Wikipedia sites are supported. Submit the normal
 - \`limit\`: optional integer from 1 to 10.
 - \`language\` and \`country\`: optional locale controls.
 
-## Tool: search_x_posts
+## Tool: get_x_profile
 
-- \`query\`: required X post query, up to 200 characters.
+- \`handle\`: required exact public X handle, with or without @.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
-- \`limit\`: optional integer from 1 to 20.
-- \`feed\`: optional \`latest\`, \`top\`, or \`media\`.
-
-## Tool: search_x_users
-
-- \`query\`: required public X display name, handle, brand, or organization.
-- \`format\`: optional \`json\` (default) or \`markdown\`.
-- \`limit\`: optional integer from 1 to 20.
 
 ## Tool: search_news
 
@@ -570,6 +560,7 @@ Submit normal public browser URLs to \`GET ${API_ORIGIN}/extract\`.
 - Apple App Store: public app detail pages containing a numeric app ID. Results are software product entities.
 - Bluesky: public profile feeds and individual public post pages.
 - Google News: public search, topic, and top-stories pages. Feeds contain up to 50 article entities.
+- [Hacker News](${ORIGIN}/hacker-news/): public stories, profiles, listings, and story-search pages. Feeds contain at most 30 story posts; comment bodies and comment searches are excluded.
 - Google Play: public app detail pages containing an Android package ID. Results are software product entities.
 - Instagram: public post, reel, and profile pages with exposed carousel media, profile details, and recent posts when available.
 - Mastodon: public status pages on compatible instances.

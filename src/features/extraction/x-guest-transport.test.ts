@@ -77,8 +77,8 @@ describe('X guest transport', () => {
     for (const headers of observedHeaders) {
       expect(headers.get('Authorization')).toMatch(/^Bearer /);
       expect(headers.get('x-guest-token')).toBe('test-guest-token');
-      expect(headers.get('x-csrf-token')).toMatch(/^[a-f0-9]{32}$/);
-      expect(headers.get('Cookie')).toContain('guest_id=v1%3Atest-guest-token');
+      expect(headers.has('x-csrf-token')).toBe(false);
+      expect(headers.has('Cookie')).toBe(false);
     }
   });
 
@@ -117,7 +117,7 @@ describe('X guest transport', () => {
     const guestFetch = createXGuestFetcher(store.db, upstream);
 
     await expect(guestFetch('https://example.com/graphql/query')).rejects.toThrow(
-      'only accepts fixed api.x.com GraphQL requests',
+      'only accepts fixed read-only api.x.com requests',
     );
     expect(upstream).not.toHaveBeenCalled();
   });

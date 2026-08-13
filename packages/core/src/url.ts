@@ -126,6 +126,18 @@ export function isGoogleNewsUrl(url: URL): boolean {
   return /^\/topics\/[A-Za-z0-9_-]+\/?$/i.test(url.pathname);
 }
 
+export function isHackerNewsUrl(url: URL): boolean {
+  const hostname = url.hostname.toLowerCase();
+  if (hostname === 'hn.algolia.com') return url.pathname === '/' || url.pathname === '';
+  if (hostname !== 'news.ycombinator.com') return false;
+  const path = url.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  return [
+    '', 'news', 'front', 'newest', 'best', 'ask', 'asknew', 'show', 'shownew',
+    'jobs', 'classic', 'active', 'launches', 'invited', 'pool', 'item', 'user',
+    'submitted', 'favorites', 'from',
+  ].includes(path);
+}
+
 export function yahooFinanceSymbol(url: URL): string | null {
   const hostname = url.hostname.toLowerCase();
   if (hostname !== 'finance.yahoo.com' && !/^[a-z]{2}(?:-[a-z]{2})?\.finance\.yahoo\.com$/.test(hostname)) {

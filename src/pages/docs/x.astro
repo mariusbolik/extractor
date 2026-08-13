@@ -1,0 +1,45 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+
+export const prerender = true;
+const title = 'X profile and post extraction API — Webstractor';
+const description = 'Extract exact public X profile and post URLs, retrieve recent profile posts, or resolve one exact X handle as Markdown or normalized schema-v1 JSON.';
+---
+
+<DocsLayout {title} {description} path="/docs/x/">
+  <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">X profiles and posts</p>
+  <h1>Extract known public X content.</h1>
+  <p>Submit an exact public profile or post URL to <code>GET /v1/extract</code>. Profile extraction includes available profile metadata and up to 20 recent public posts in newest-first order.</p>
+
+  <pre><code>curl --get 'https://api.webstractor.com/v1/extract' \
+  --data-urlencode 'url=https://x.com/Cloudflare' \
+  --data-urlencode 'format=json'</code></pre>
+
+  <h2>Supported X inputs</h2>
+  <table>
+    <thead><tr><th>Input</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Exact public profile URL</td><td>A semantic <code>profile</code> with available identity, biography, counts, profile media, and up to 20 recent posts.</td></tr>
+      <tr><td>Exact public status URL</td><td>One semantic <code>post</code> with public text, author, timestamp, engagement, and accessible media metadata.</td></tr>
+      <tr><td>Exact handle</td><td>Use <code>GET /v1/x/users?q=@handle</code> to resolve one public profile without first constructing its URL.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Exact handle lookup</h2>
+  <pre><code>curl --get 'https://api.webstractor.com/v1/x/users' \
+  --data-urlencode 'q=@Cloudflare' \
+  --data-urlencode 'format=json'</code></pre>
+  <p>The <code>q</code> value must be one exact X handle, with or without <code>@</code>. JSON returns an <code>x-user-search</code> feed containing at most one semantic <code>profile</code> item. Use profile URL extraction when recent posts and richer profile fields are needed.</p>
+
+  <h2>Behavior and limits</h2>
+  <ul>
+    <li>Only exact public profiles, exact public posts, and exact handles are supported.</li>
+    <li>Keyword post search and broad profile discovery are not supported because X requires sign-in for those operations.</li>
+    <li>No account session, caller credentials, copied cookies, or browser rendering is used.</li>
+    <li>Private, deleted, login-only, and age-gated content is unavailable.</li>
+    <li>Successful profiles cache for one hour; exact standalone posts use the normal extraction cache policy.</li>
+  </ul>
+
+  <h2>MCP</h2>
+  <p>Use <code>extract_public_url</code> with an exact X profile or post URL. Use <code>get_x_profile</code> only when an exact handle is available.</p>
+</DocsLayout>

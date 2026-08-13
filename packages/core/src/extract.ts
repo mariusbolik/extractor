@@ -4,6 +4,7 @@ import { extractBlueskyPost, extractBlueskyProfile } from './adapters/bluesky';
 import { extractCopartLot } from './adapters/copart';
 import { extractGoogleNews } from './adapters/google-news';
 import { extractGooglePlayApp } from './adapters/google-play';
+import { extractHackerNews } from './adapters/hacker-news';
 import { extractInstagram } from './adapters/instagram';
 import { extractMastodon } from './adapters/mastodon';
 import { extractReddit } from './adapters/reddit';
@@ -19,7 +20,7 @@ import { extractYahooFinanceQuote } from './adapters/yahoo-finance';
 import { extractYouTube } from './adapters/youtube';
 import { ExtractionError } from './errors';
 import { toPublicExtractionResult, type ExtractionDependencies, type ExtractionResult } from './types';
-import { amazonProductAsin, amazonPublicListInfo, amazonSearchQuery, appStoreTrackId, copartLotNumber, googlePlayPackageId, isBlueskyPostUrl, isBlueskyProfileUrl, isGoogleNewsUrl, isInstagramUrl, isPossibleMastodonStatusUrl, isRedditUrl, isSoundCloudUrl, isSpotifyUrl, isTikTokUrl, isVimeoUrl, isWeChatArticleUrl, isXUrl, isYouTubeUrl, validateTargetUrl, wikipediaArticleInfo, xProfileHandle, yahooFinanceSymbol } from './url';
+import { amazonProductAsin, amazonPublicListInfo, amazonSearchQuery, appStoreTrackId, copartLotNumber, googlePlayPackageId, isBlueskyPostUrl, isBlueskyProfileUrl, isGoogleNewsUrl, isHackerNewsUrl, isInstagramUrl, isPossibleMastodonStatusUrl, isRedditUrl, isSoundCloudUrl, isSpotifyUrl, isTikTokUrl, isVimeoUrl, isWeChatArticleUrl, isXUrl, isYouTubeUrl, validateTargetUrl, wikipediaArticleInfo, xProfileHandle, yahooFinanceSymbol } from './url';
 
 const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
 
@@ -37,6 +38,7 @@ export async function extractUrl(
   else if (googlePlayPackageId(url)) result = await extractGooglePlayApp(url, dependencies);
   else if (copartLotNumber(url)) result = await extractCopartLot(url, dependencies);
   else if (isGoogleNewsUrl(url)) result = await extractGoogleNews(url, dependencies);
+  else if (isHackerNewsUrl(url)) result = await extractHackerNews(url, dependencies);
   else if (isBlueskyPostUrl(url)) result = await extractBlueskyPost(url, dependencies);
   else if (isBlueskyProfileUrl(url)) result = await extractBlueskyProfile(url, dependencies);
   else if (isInstagramUrl(url)) result = await extractInstagram(url, dependencies);

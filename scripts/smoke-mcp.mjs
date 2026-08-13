@@ -18,21 +18,19 @@ try {
   const stockTool = tools.tools.find((tool) => tool.name === 'search_stocks');
   const moverTool = tools.tools.find((tool) => tool.name === 'get_market_movers');
   const searchTool = tools.tools.find((tool) => tool.name === 'search_web');
-  const xSearchTool = tools.tools.find((tool) => tool.name === 'search_x_posts');
-  const xUserSearchTool = tools.tools.find((tool) => tool.name === 'search_x_users');
+  const xProfileTool = tools.tools.find((tool) => tool.name === 'get_x_profile');
   const videoTool = tools.tools.find((tool) => tool.name === 'search_videos');
   const placeTool = tools.tools.find((tool) => tool.name === 'search_places');
   assert.ok(financeTool, 'get_market_data is missing');
   assert.ok(stockTool, 'search_stocks is missing');
   assert.ok(moverTool, 'get_market_movers is missing');
   assert.ok(searchTool, 'search_web is missing');
-  assert.ok(xSearchTool, 'search_x_posts is missing');
-  assert.ok(xUserSearchTool, 'search_x_users is missing');
+  assert.ok(xProfileTool, 'get_x_profile is missing');
   assert.ok(videoTool, 'search_videos is missing');
   assert.ok(placeTool, 'search_places is missing');
   assert.equal(tools.tools.some((tool) => tool.name === 'search_maps'), false, 'deprecated search_maps is still exposed');
   assert.deepEqual(tools.tools.map((tool) => tool.name), [
-    'extract_public_url', 'search_x_posts', 'search_x_users', 'search_images', 'search_videos', 'search_places', 'search_web',
+    'extract_public_url', 'get_x_profile', 'search_images', 'search_videos', 'search_places', 'search_web',
     'search_news', 'search_stocks', 'get_market_movers', 'get_market_data',
   ]);
   assert.equal(financeTool._meta?.ui?.resourceUri, 'ui://webstractor.com/finance/price-chart-v1.html');
@@ -68,29 +66,17 @@ try {
     return hostname === 'cloudflare.com' || hostname.endsWith('.cloudflare.com');
   }));
 
-  const xSearchResult = await client.callTool({
-    name: 'search_x_posts',
-    arguments: { query: 'Cloudflare Workers', feed: 'latest', limit: 3, format: 'json' },
+  const xProfileResult = await client.callTool({
+    name: 'get_x_profile',
+    arguments: { handle: '@Cloudflare', format: 'json' },
   });
-  assert.notEqual(xSearchResult.isError, true, 'search_x_posts returned an error');
-  assert.equal(xSearchResult.structuredContent?.schemaVersion, 1);
-  assert.equal(xSearchResult.structuredContent?.source, 'x');
-  assert.equal(xSearchResult.structuredContent?.type, 'feed');
-  assert.equal(xSearchResult.structuredContent?.attributes?.feedType, 'x-search');
-  assert.ok(xSearchResult.structuredContent?.items?.length > 0);
-  assert.ok(xSearchResult.structuredContent?.items?.every((item) => item.type === 'post' && new URL(item.url).hostname === 'x.com'));
-
-  const xUserSearchResult = await client.callTool({
-    name: 'search_x_users',
-    arguments: { query: 'Cloudflare', limit: 3, format: 'json' },
-  });
-  assert.notEqual(xUserSearchResult.isError, true, 'search_x_users returned an error');
-  assert.equal(xUserSearchResult.structuredContent?.schemaVersion, 1);
-  assert.equal(xUserSearchResult.structuredContent?.source, 'x');
-  assert.equal(xUserSearchResult.structuredContent?.type, 'feed');
-  assert.equal(xUserSearchResult.structuredContent?.attributes?.feedType, 'x-user-search');
-  assert.ok(xUserSearchResult.structuredContent?.items?.length > 0);
-  assert.ok(xUserSearchResult.structuredContent?.items?.every((item) => item.type === 'profile' && new URL(item.url).hostname === 'x.com'));
+  assert.notEqual(xProfileResult.isError, true, 'get_x_profile returned an error');
+  assert.equal(xProfileResult.structuredContent?.schemaVersion, 1);
+  assert.equal(xProfileResult.structuredContent?.source, 'x');
+  assert.equal(xProfileResult.structuredContent?.type, 'feed');
+  assert.equal(xProfileResult.structuredContent?.attributes?.feedType, 'x-user-search');
+  assert.equal(xProfileResult.structuredContent?.items?.length, 1);
+  assert.equal(xProfileResult.structuredContent?.items?.[0]?.type, 'profile');
 
   const videoResult = await client.callTool({
     name: 'search_videos',

@@ -42,7 +42,7 @@ const description = 'A simple, cache-first GET API and hosted MCP server that se
       <div>
         <p class="mb-4 font-mono text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Public API</p>
         <h2 class="mb-5 font-heading text-[clamp(1.8rem,3vw,2.55rem)] font-normal leading-[1.05]">Clean web data in one request.</h2>
-        <p>Search the <a href="/docs/search/">web</a>, <a href="/docs/x-search/">X posts and profiles</a>, <a href="/docs/news/">news</a>, <a href="/docs/images/">images</a>, <a href="/docs/videos/">videos</a>, <a href="/docs/places/">places</a>, and <a href="/docs/finance/">market data</a>, capture <a href="/docs/screenshots/">website screenshots</a>, then use <code>/v1/extract</code> for clean page and product content.</p>
+        <p>Search the <a href="/docs/search/">web</a>, resolve <a href="/docs/x/">exact X profiles</a>, search <a href="/docs/news/">news</a>, <a href="/docs/images/">images</a>, <a href="/docs/videos/">videos</a>, <a href="/docs/places/">places</a>, and <a href="/docs/finance/">market data</a>, capture <a href="/docs/screenshots/">website screenshots</a>, then use <code>/v1/extract</code> for clean page and product content.</p>
       </div>
       <pre class="mt-10 mb-0 max-w-full overflow-auto rounded-[3px] border-2 border-black bg-white p-5 font-mono text-[0.82rem] leading-[1.55] text-black" data-language="bash"><code>curl --get \
   'https://api.webstractor.com/v1/extract' \
@@ -91,7 +91,7 @@ const description = 'A simple, cache-first GET API and hosted MCP server that se
             </ul>
           </div>
         </div>
-        <a class="home-pricing-primary mt-10 inline-flex min-h-[52px] w-full items-center justify-center rounded-full border px-6 py-3 font-semibold no-underline" href="/dashboard/" style="border-color:#17140f;background:#17140f;color:#fff">
+        <a class="home-pricing-primary mt-10 inline-flex min-h-[52px] w-full items-center justify-center rounded-full border px-6 py-3 font-semibold no-underline" href="/dashboard/">
           Claim 1,000 free credits
           <Icon class="ml-2 size-5 shrink-0" name="heroicons:arrow-up-right" aria-hidden="true" />
         </a>
@@ -390,15 +390,15 @@ const description = 'A simple, cache-first GET API and hosted MCP server that se
   }
 
   :global(html[data-theme='dark']) .home-pricing-primary {
-    border-color: #17140f;
-    background: #17140f;
-    color: #fff !important;
+    border-color: #fff;
+    background: #fff;
+    color: #17140f !important;
   }
 
   :global(html[data-theme='dark']) .home-pricing-primary:hover {
-    border-color: #2c271f;
-    background: #2c271f;
-    color: #fff !important;
+    border-color: #fff;
+    background: #fff;
+    color: #17140f !important;
   }
 </style>
 
@@ -620,7 +620,7 @@ const description = 'A simple, cache-first GET API and hosted MCP server that se
     transition: border-color 100ms ease, background-color 100ms ease;
   }
   body:has(#terminal-intro) #supported-platforms-grid > li:first-child > div {
-    border-radius: 17px 0 0;
+    border-radius: 17px 17px 0 0;
   }
   body:has(#terminal-intro) #supported-platforms-grid > li:nth-child(9) > .method-card {
     border-radius: 0 17px 0 0;
@@ -658,11 +658,13 @@ const description = 'A simple, cache-first GET API and hosted MCP server that se
     body:has(#terminal-intro) #supported-platforms-grid > li:nth-child(10) > .method-card {
       border-radius: 0;
     }
-    body:has(#terminal-intro) #supported-platforms-grid > li:nth-child(3) > .method-card {
-      border-radius: 0 17px 0 0;
-    }
     body:has(#terminal-intro) #supported-platforms-grid > li:nth-last-child(3) > .method-card {
       border-radius: 0 0 0 17px;
+    }
+  }
+  @media (min-width: 640px) {
+    body:has(#terminal-intro) #supported-platforms-grid > li:first-child > div {
+      border-radius: 17px 0 0;
     }
   }
   body:has(#terminal-intro) :is(#api, #mcp) {
@@ -924,57 +926,23 @@ const description = 'A simple, cache-first GET API and hosted MCP server that se
     });
 
     modelContext.registerTool({
-      name: 'search_x_posts',
-      description: 'Find public X posts by keyword, phrase, hashtag, or supported search expression.',
+      name: 'get_x_profile',
+      description: 'Resolve one exact public X handle.',
       inputSchema: {
         type: 'object',
         properties: {
-          query: { type: 'string', minLength: 1, maxLength: 200 },
+          handle: { type: 'string', pattern: '^@?[A-Za-z0-9_]{1,15}$' },
           format: { type: 'string', enum: ['json', 'markdown'], default: 'json' },
-          limit: { type: 'integer', minimum: 1, maximum: 20, default: 10 },
-          feed: { type: 'string', enum: ['latest', 'top', 'media'], default: 'latest' },
         },
-        required: ['query'],
+        required: ['handle'],
       },
-      execute: async ({ query, format = 'json', limit = 10, feed = 'latest' }: {
-        query: string;
+      execute: async ({ handle, format = 'json' }: {
+        handle: string;
         format?: 'json' | 'markdown';
-        limit?: number;
-        feed?: 'latest' | 'top' | 'media';
-      }) => {
-        const endpoint = new URL('/api/x/search', window.location.origin);
-        endpoint.searchParams.set('q', query);
-        endpoint.searchParams.set('format', format);
-        endpoint.searchParams.set('limit', String(limit));
-        endpoint.searchParams.set('feed', feed);
-        const response = await fetch(endpoint);
-        if (!response.ok) return response.json();
-        return format === 'markdown' ? response.text() : response.json();
-      },
-      annotations: { readOnlyHint: true },
-    });
-
-    modelContext.registerTool({
-      name: 'search_x_users',
-      description: 'Resolve public X profiles by display name, handle, brand, or organization.',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          query: { type: 'string', minLength: 1, maxLength: 200 },
-          format: { type: 'string', enum: ['json', 'markdown'], default: 'json' },
-          limit: { type: 'integer', minimum: 1, maximum: 20, default: 10 },
-        },
-        required: ['query'],
-      },
-      execute: async ({ query, format = 'json', limit = 10 }: {
-        query: string;
-        format?: 'json' | 'markdown';
-        limit?: number;
       }) => {
         const endpoint = new URL('/api/x/users', window.location.origin);
-        endpoint.searchParams.set('q', query);
+        endpoint.searchParams.set('q', handle);
         endpoint.searchParams.set('format', format);
-        endpoint.searchParams.set('limit', String(limit));
         const response = await fetch(endpoint);
         if (!response.ok) return response.json();
         return format === 'markdown' ? response.text() : response.json();

@@ -52,14 +52,6 @@ function guestHeaders(guestToken?: string): Headers {
     'x-twitter-client-language': 'en',
   });
   if (guestToken) {
-    const csrf = crypto.randomUUID().replaceAll('-', '');
-    headers.set('Cookie', [
-      `guest_id_ads=v1%3A${guestToken}`,
-      `guest_id_marketing=v1%3A${guestToken}`,
-      `guest_id=v1%3A${guestToken}`,
-      `ct0=${csrf}`,
-    ].join('; '));
-    headers.set('x-csrf-token', csrf);
     headers.set('x-guest-token', guestToken);
   }
   return headers;
@@ -174,12 +166,13 @@ function blockedResponse(blockedUntil: number): Response {
   );
 }
 
-/** Fixed first-party X GraphQL transport with a globally shared anonymous D1 session. */
+/** Fixed first-party X read transport with a globally shared anonymous D1 guest session. */
 export function createXGuestFetcher(db: D1Database, upstreamFetch: typeof fetch = fetch): typeof fetch {
   return async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input.toString());
-    if (url.origin !== X_API_ORIGIN || !url.pathname.startsWith('/graphql/')) {
-      throw new TypeError('The X guest transport only accepts fixed api.x.com GraphQL requests.');
+    const allowedPath = url.pathname.startsWith('/graphql/');
+    if (url.origin !== X_API_ORIGIN || !allowedPath) {
+      throw new TypeError('The X guest transport only accepts fixed read-only api.x.com requests.');
     }
 
     let session = await guestSession(db, upstreamFetch);

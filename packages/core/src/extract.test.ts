@@ -724,6 +724,34 @@ describe('extractUrl', () => {
                         },
                       },
                     },
+                  }, {
+                    content: {
+                      __typename: 'TimelineTimelineItem',
+                      itemContent: {
+                        __typename: 'TimelineTweet',
+                        tweet_results: {
+                          result: {
+                            __typename: 'Tweet',
+                            rest_id: '2087590078495240309',
+                            core: {
+                              user_results: {
+                                result: {
+                                  __typename: 'User',
+                                  is_blue_verified: true,
+                                  core: { screen_name: 'Cloudflare', name: 'Cloudflare' },
+                                },
+                              },
+                            },
+                            legacy: {
+                              id_str: '2087590078495240309',
+                              full_text: 'The newest public X post.',
+                              created_at: 'Wed Aug 12 17:20:34 +0000 2026',
+                              lang: 'en',
+                            },
+                          },
+                        },
+                      },
+                    },
                   }],
                 }],
               },
@@ -757,8 +785,13 @@ describe('extractUrl', () => {
         postCount: 48000,
       },
     });
-    expect(result.items).toHaveLength(1);
-    expect(result.items![0]).toMatchObject({
+    expect(result.items).toHaveLength(2);
+    expect(result.items?.map((item) => item.id)).toEqual([
+      '2087590078495240309',
+      '2086800991945425033',
+    ]);
+    expect(result.publishedAt).toBe('2026-08-12T17:20:34.000Z');
+    expect(result.items![1]).toMatchObject({
       type: 'post',
       id: '2086800991945425033',
       author: 'Cloudflare (@Cloudflare)',
@@ -773,7 +806,7 @@ describe('extractUrl', () => {
         mediaType: 'image',
       },
     });
-    expect(result.items![0].media[0]).toMatchObject({
+    expect(result.items![1].media[0]).toMatchObject({
       url: 'https://pbs.twimg.com/media/public.jpg',
       alt: 'A public image',
       width: 1200,

@@ -14,7 +14,6 @@ describe("public API hostname routing", () => {
       "/v1/extract",
       "/v1/search",
       "/v1/autocomplete",
-      "/v1/x/search",
       "/v1/x/users",
       "/v1/news",
       "/v1/images",

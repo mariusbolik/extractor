@@ -12,7 +12,7 @@ Connect an MCP-compatible client to the stateless Streamable HTTP endpoint:
 
 `https://webstractor.com/mcp`
 
-The server exposes eleven read-only tools: `extract_public_url`, `search_web`, `search_x_posts`, `search_x_users`, `search_news`, `search_images`, `search_videos`, `search_places`, `search_stocks`, `get_market_movers`, and `get_market_data`. MCP and GET requests share their corresponding cache entries, anonymous allowance, prepaid metering, and rate limits. MCP clients may forward the optional Bearer key. `search_web` can restrict discovery to one hostname. `search_x_posts` finds bounded public X posts with latest, top, or media ordering, while `search_x_users` resolves public profiles. `search_videos` accepts an exact creator constraint. `search_places` handles addresses, businesses, landmarks, and local categories with optional coordinate bias. `search_stocks` keeps its stable name while resolving equity or crypto asset names into market symbols. `get_market_movers` returns daily gainers, losers, or most-active equities. `get_market_data` accepts an optional quote currency, returns the public schema-v1 entity as structured content, and links a bundled line-chart resource for MCP Apps-capable chats. Other clients receive the same ordinary JSON or Markdown fallback, and the chart does not make a separate market-data request.
+The server exposes ten read-only tools: `extract_public_url`, `search_web`, `get_x_profile`, `search_news`, `search_images`, `search_videos`, `search_places`, `search_stocks`, `get_market_movers`, and `get_market_data`. MCP and GET requests share their corresponding cache entries, anonymous allowance, prepaid metering, and rate limits. MCP clients may forward the optional Bearer key. `search_web` can restrict discovery to one hostname. `extract_public_url` accepts exact public X profile and post URLs, while `get_x_profile` resolves one exact handle. `search_videos` accepts an exact creator constraint. `search_places` handles addresses, businesses, landmarks, and local categories with optional coordinate bias. `search_stocks` keeps its stable name while resolving equity or crypto asset names into market symbols. `get_market_movers` returns daily gainers, losers, or most-active equities. `get_market_data` accepts an optional quote currency, returns the public schema-v1 entity as structured content, and links a bundled line-chart resource for MCP Apps-capable chats. Other clients receive the same ordinary JSON or Markdown fallback, and the chart does not make a separate market-data request.
 
 ## Extraction endpoint
 
@@ -97,11 +97,9 @@ curl --get 'https://api.webstractor.com/v1/autocomplete' \
 
 Autocomplete JSON is a schema-v1 `autocomplete` feed. Its ordered `document` items contain suggestion text and links to the corresponding Webstractor search request.
 
-## X post search endpoint
+## X profile and post extraction
 
-Call `GET https://api.webstractor.com/v1/x/search` with a required `q`, optional `limit=1..20`, optional `feed=latest|top|media`, and `format=json|markdown`. JSON returns a schema-v1 `x-search` feed containing semantic public `post` items with source links and available author, timestamp, engagement, and media metadata. MCP clients can call `search_x_posts` with the same controls. Successful searches may be cached for one hour.
-
-Call `GET https://api.webstractor.com/v1/x/users` with a required `q`, optional `limit=1..20`, and `format=json|markdown` to resolve public profiles. JSON returns an `x-user-search` feed containing semantic `profile` items. MCP clients can call `search_x_users`.
+Submit an exact public X profile or post URL to `GET https://api.webstractor.com/v1/extract`. Profile extraction includes up to 20 recent public posts in newest-first order. Call `GET https://api.webstractor.com/v1/x/users` with `q=@handle` and `format=json|markdown` to resolve one exact handle; JSON returns an `x-user-search` feed containing at most one semantic `profile` item. MCP clients can use `extract_public_url` or `get_x_profile`. Keyword post search and broad profile discovery are not supported.
 
 ## News endpoint
 
@@ -261,6 +259,16 @@ Public Google News search, topic, and top-stories pages return up to 50 article 
 
 Example: `https://news.google.com/search?q=Cloudflare&hl=en-US&gl=US&ceid=US%3Aen`
 
+### Hacker News
+
+Public Hacker News story, profile, front-page, newest, best, Ask HN, Show HN, jobs, user-submission, favorites, site-listing, and story-search pages return semantic posts, profiles, or feeds with at most 30 stories. Results retain Hacker News discussion URLs, submitted-page URLs, authors, scores, comment counts, dates, and self-post text when available. Comment bodies and comment searches are not included.
+
+Capability page: `https://webstractor.com/hacker-news/`
+
+Story example: `https://news.ycombinator.com/item?id=1`
+
+Search example: `https://hn.algolia.com/?query=distributed+systems&type=story`
+
 ### Google Play
 
 Public Google Play app detail pages return one software product entity. Results can include the Android package ID, name, developer, description, integer minor-unit price, rating, category, content rating, icon, and screenshots. Search, category browsing, reviews, accounts, and APK downloads are not included. Results may be cached for up to one hour.
@@ -385,7 +393,7 @@ When a source blocks extraction or returns an upstream failure, the error messag
 - Developer docs: `https://webstractor.com/docs/`
 - Web search docs: `https://webstractor.com/docs/search/`
 - Autocomplete docs: `https://webstractor.com/docs/autocomplete/`
-- X post search docs: `https://webstractor.com/docs/x-search/`
+- X profile and post docs: `https://webstractor.com/docs/x/`
 - News search docs: `https://webstractor.com/docs/news/`
 - Image search docs: `https://webstractor.com/docs/images/`
 - Places docs: `https://webstractor.com/docs/places/`

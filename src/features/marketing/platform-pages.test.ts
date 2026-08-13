@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { platformFaq, platformPageList, platformPageSchema, platformPages } from './platform-pages';
 
 describe('platform landing page content', () => {
   it('keeps every route unique, search-focused, and immediately testable', () => {
-    expect(platformPageList).toHaveLength(17);
+    expect(platformPageList).toHaveLength(18);
     expect(new Set(platformPageList.map((page) => page.slug)).size).toBe(platformPageList.length);
     expect(new Set(platformPageList.map((page) => page.title)).size).toBe(platformPageList.length);
 
@@ -42,5 +43,29 @@ describe('platform landing page content', () => {
       ]);
       expect(graph.find((item) => item['@type'] === 'FAQPage')?.mainEntity).toHaveLength(faq.length);
     }
+  });
+
+  it('exposes only working X URL extraction and exact-handle lookup', () => {
+    const source = readFileSync(new URL('../../components/PlatformPlayground.astro', import.meta.url), 'utf8');
+    expect(source).toContain('data-x-mode="url"');
+    expect(source).toContain('data-x-mode="profile"');
+    expect(source).not.toContain('data-x-mode="posts"');
+    expect(source).toContain("profile: { action: '/api/x/users'");
+    expect(source).not.toContain("action: '/api/x/search'");
+    expect(platformPages.x.capabilities.map((item) => item.name)).toEqual([
+      'Public profiles', 'Public posts', 'Exact handle lookup',
+    ]);
+    expect(platformPages.x.limitations.join(' ')).toContain('No keyword post search or broad profile discovery');
+  });
+
+  it('describes only working Hacker News entities and bounded feeds', () => {
+    expect(platformPages['hacker-news'].capabilities.map((item) => [item.name, item.output])).toEqual([
+      ['Stories', 'post'],
+      ['Profiles', 'profile'],
+      ['Story listings', 'feed'],
+      ['Story search', 'feed'],
+    ]);
+    expect(platformPages['hacker-news'].limitations.join(' ')).toContain('No comment bodies');
+    expect(platformPages['hacker-news'].limitations.join(' ')).toContain('at most 30');
   });
 });

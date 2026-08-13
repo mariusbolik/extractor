@@ -3,34 +3,33 @@ import { ExtractionResponseSchema } from './schema';
 import { toPublicExtractionResult } from './types';
 import { searchXUsers } from './x-user-search';
 
-describe('X user search', () => {
-  it('returns bounded semantic public profiles without misleading redacted counts', async () => {
-    const fetcher = vi.fn<typeof fetch>(async (input, init) => {
+describe('X profile lookup', () => {
+  it('resolves one exact handle without misleading redacted counts', async () => {
+    const xGuestFetcher = vi.fn<typeof fetch>(async (input, init) => {
       const url = new URL(String(input));
-      expect(url.origin + url.pathname).toBe('https://api.fxtwitter.com/2/typeahead');
-      expect(url.searchParams.get('q')).toBe('cloudflare');
-      expect(url.searchParams.get('count')).toBe('2');
+      expect(url.origin).toBe('https://api.x.com');
+      expect(url.pathname).toMatch(/^\/graphql\/[^/]+\/UserByScreenName$/);
+      expect(JSON.parse(url.searchParams.get('variables') ?? '{}')).toEqual({ screen_name: 'cloudflare' });
       expect(new Headers(init?.headers).has('Authorization')).toBe(false);
       expect(new Headers(init?.headers).has('Cookie')).toBe(false);
       return Response.json({
-        code: 200,
-        users: [{
-          id: '32499999',
-          name: 'Cloudflare',
-          screen_name: 'Cloudflare',
-          avatar_url: 'https://pbs.twimg.com/profile_images/example.jpg',
-          banner_url: null,
-          description: 'The connectivity cloud.',
-          followers: 0,
-          following: 0,
-          statuses: 0,
-          verification: { verified: true, type: 'organization' },
-        }],
+        data: {
+          user: {
+            result: {
+              __typename: 'User',
+              rest_id: '32499999',
+              is_blue_verified: true,
+              core: { name: 'Cloudflare', screen_name: 'Cloudflare' },
+              profile_bio: { description: 'The connectivity cloud.' },
+              avatar: { image_url: 'https://pbs.twimg.com/profile_images/example.jpg' },
+            },
+          },
+        },
       });
     });
 
     const result = toPublicExtractionResult(await searchXUsers(' cloudflare ', {
-      fetcher,
+      xGuestFetcher,
       limit: 2,
       resultUrl: 'https://api.webstractor.com/v1/x/users?q=cloudflare&limit=2',
     }));
@@ -53,12 +52,21 @@ describe('X user search', () => {
     });
     expect(result.items?.[0]?.attributes).not.toHaveProperty('followerCount');
     expect(result).not.toHaveProperty('method');
-    expect(JSON.stringify(result)).not.toMatch(/fxtwitter|typeahead/i);
+    expect(JSON.stringify(result)).not.toMatch(/api\.x\.com|typeahead/i);
+  });
+
+  it('rejects broad display-name discovery without making a request', async () => {
+    const xGuestFetcher = vi.fn<typeof fetch>();
+    await expect(searchXUsers('Cloudflare Developers', { xGuestFetcher })).rejects.toMatchObject({
+      code: 'invalid_request',
+      status: 400,
+    });
+    expect(xGuestFetcher).not.toHaveBeenCalled();
   });
 
   it('rejects invalid limits before making a request', async () => {
-    const fetcher = vi.fn<typeof fetch>();
-    await expect(searchXUsers('cloudflare', { fetcher, limit: 21 })).rejects.toMatchObject({ code: 'invalid_request' });
-    expect(fetcher).not.toHaveBeenCalled();
+    const xGuestFetcher = vi.fn<typeof fetch>();
+    await expect(searchXUsers('cloudflare', { xGuestFetcher, limit: 21 })).rejects.toMatchObject({ code: 'invalid_request' });
+    expect(xGuestFetcher).not.toHaveBeenCalled();
   });
 });

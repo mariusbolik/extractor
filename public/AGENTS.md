@@ -6,6 +6,8 @@ Exact public WeChat Official Account article URLs on `mp.weixin.qq.com/s/...` ar
 
 Public article URLs on language Wikipedia sites are supported. Submit the ordinary `/wiki/...` article URL; edit, history, search, special, talk, and account pages are unavailable.
 
+Public Hacker News story, profile, listing, and story-search pages are supported through ordinary `news.ycombinator.com` and `hn.algolia.com` URLs. Story feeds contain at most 30 posts with discussion and submitted-page links when available. Comment bodies and comment searches are not supported. See `https://webstractor.com/hacker-news/` for the capability page and live playground.
+
 ## Preferred interface
 
 Call `GET https://api.webstractor.com/v1/extract` with:
@@ -26,9 +28,9 @@ For partial query input, call `GET https://api.webstractor.com/v1/autocomplete` 
 
 For current coverage, call `GET https://api.webstractor.com/v1/news` with a required `q`, optional locale, `timeframe=any|1h|1d|7d|30d`, limit, and format. MCP clients can call `search_news`.
 
-For public posts on X, call `GET https://api.webstractor.com/v1/x/search` with a required `q`, optional `feed=latest|top|media`, limit from 1 to 20, and format. MCP clients can call `search_x_posts`. Results are bounded schema-v1 feeds of semantic `post` entities and may include authors, timestamps, engagement counts, and media metadata when the public result exposes them.
+For public X data, submit an exact profile or post URL to `GET https://api.webstractor.com/v1/extract`. Profile extraction returns available metadata plus up to 20 recent public posts in newest-first order. Keyword post search is not supported.
 
-To resolve public X profiles by display name, handle, brand, or organization, call `GET https://api.webstractor.com/v1/x/users` with a required `q`, optional limit from 1 to 20, and format. MCP clients can call `search_x_users`. Results are schema-v1 feeds of semantic `profile` entities; unavailable counts are omitted.
+To resolve one exact X handle, call `GET https://api.webstractor.com/v1/x/users` with `q=@handle` and `format=json|markdown`. MCP clients can call `get_x_profile`. Broad profile discovery is not supported; unavailable counts are omitted.
 
 For openly licensed images, call `GET https://api.webstractor.com/v1/images` with a required `q`, optional `limit`, `usage`, `orientation`, and format. MCP clients can call `search_images`.
 

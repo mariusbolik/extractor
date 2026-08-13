@@ -31,6 +31,8 @@ export type ExtractionMethod =
   | 'google-news-rss'
   | 'google-news-html'
   | 'google-news-browser'
+  | 'hacker-news-rss'
+  | 'hacker-news-algolia'
   | 'google-play-html'
   | 'instagram-embed'
   | 'instagram-profile'
@@ -50,8 +52,6 @@ export type ExtractionMethod =
   | 'wikipedia-rest'
   | 'x-oembed'
   | 'x-guest'
-  | 'x-search-json'
-  | 'x-search-web'
   | 'x-user-search-json'
   | 'react-tweet'
   | 'finance-search-json'
@@ -119,8 +119,6 @@ export type VideoSort = 'relevance' | 'date';
 export type FinanceMoverList = 'gainers' | 'losers' | 'active';
 export type PlaceType = 'any' | 'house' | 'street' | 'locality' | 'city' | 'county' | 'state' | 'country' | 'other';
 export type NewsTimeframe = 'any' | '1h' | '1d' | '7d' | '30d';
-export type XSearchFeed = 'latest' | 'top' | 'media';
-
 export interface EntityAttributes {
   productType?: 'physical' | 'software' | 'service';
   brand?: string;
@@ -169,7 +167,6 @@ export interface EntityAttributes {
   videoPlatform?: VideoPlatform;
   videoSort?: VideoSort;
   videoCreator?: string;
-  xSearchFeed?: XSearchFeed;
   financeMoverList?: FinanceMoverList;
   site?: string;
   timeframe?: NewsTimeframe;
@@ -235,6 +232,10 @@ export interface EntityAttributes {
   shareCount?: number;
   quoteCount?: number;
   viewCount?: number;
+  score?: number;
+  commentCount?: number;
+  outboundUrl?: string;
+  karma?: number;
 }
 
 export interface ExtractedItem {
@@ -362,18 +363,10 @@ export interface AutocompleteDependencies {
   country?: string;
 }
 
-export interface XSearchDependencies {
-  fetcher?: typeof fetch;
-  /** Public Webstractor URL represented by the returned feed. */
-  resultUrl?: string;
-  /** X post results are capped at twenty. */
-  limit?: number;
-  /** Select newest, ranked, or media-bearing public posts. */
-  feed?: XSearchFeed;
-}
-
 export interface XUserSearchDependencies {
   fetcher?: typeof fetch;
+  /** Fixed first-party transport that adds one anonymous X guest session. */
+  xGuestFetcher?: typeof fetch;
   /** Public Webstractor URL represented by the returned feed. */
   resultUrl?: string;
   /** User results are capped at twenty. */

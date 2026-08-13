@@ -5,8 +5,9 @@ import {
   type PublicExtractionResult,
   type XUserSearchDependencies,
 } from '@webstractor/core';
+import { createXGuestFetcher } from './x-guest-transport';
 
-type XUserSearchRuntime = Pick<Env, 'EXTRACT_RATE_LIMITER'>;
+type XUserSearchRuntime = Pick<Env, 'DB' | 'EXTRACT_RATE_LIMITER'>;
 
 export interface PublicXUserSearch {
   result: PublicExtractionResult;
@@ -21,5 +22,12 @@ export async function runPublicXUserSearch(
 ): Promise<PublicXUserSearch> {
   const rate = await runtime.EXTRACT_RATE_LIMITER.limit({ key: clientKey });
   if (!rate.success) throw new ExtractionError('rate_limited', 'Request rate limit exceeded.', 429, 60);
-  return { result: toPublicExtractionResult(await searchXUsers(query, options)), ttl: 3_600 };
+  return {
+    result: toPublicExtractionResult(await searchXUsers(query, {
+      ...options,
+      xGuestFetcher: options.xGuestFetcher
+        ?? createXGuestFetcher(runtime.DB, options.fetcher ?? fetch),
+    })),
+    ttl: 3_600,
+  };
 }

@@ -323,50 +323,18 @@ export const GET: APIRoute = () => {
           },
         },
       },
-      '/x/search': {
-        get: {
-          operationId: 'searchXPosts',
-          summary: 'Search public X posts',
-          description: 'Returns up to 20 public X posts as a schema-versioned feed or raw Markdown. Search is anonymous, browser-free, and cached for one hour.',
-          parameters: [
-            { name: 'q', in: 'query', required: true, description: 'Public X post query, phrase, hashtag, or supported search expression.', schema: { type: 'string', minLength: 1, maxLength: 200 }, example: 'Cloudflare Workers' },
-            { name: 'limit', in: 'query', required: false, description: 'Maximum number of ordered public posts.', schema: { type: 'integer', minimum: 1, maximum: 20, default: 10 } },
-            { name: 'feed', in: 'query', required: false, description: 'Newest, ranked, or media-bearing posts.', schema: { type: 'string', enum: ['latest', 'top', 'media'], default: 'latest' } },
-            { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
-          ],
-          responses: {
-            200: {
-              description: 'X post search completed.',
-              headers: {
-                'Cache-Control': { schema: { type: 'string' } },
-                'X-Webstractor-Cache': { description: 'Whether the versioned Worker cache served the response.', schema: { type: 'string', enum: ['HIT', 'MISS'] } },
-              },
-              content: {
-                'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } },
-                'text/markdown': { schema: { type: 'string' } },
-              },
-            },
-            400: { description: 'Missing or invalid query parameter.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
-            429: { description: 'The anonymous daily allowance or per-client rate limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
-            500: { description: 'The result failed response validation.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
-            502: { description: 'Public X post search is temporarily unavailable.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
-            504: { description: 'Public X post search timed out.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
-          },
-        },
-      },
       '/x/users': {
         get: {
-          operationId: 'searchXUsers',
-          summary: 'Search public X users',
-          description: 'Returns up to 20 public X profiles as a schema-versioned feed or raw Markdown. Search is anonymous, browser-free, and cached for one hour.',
+          operationId: 'resolveXProfile',
+          summary: 'Resolve an exact public X handle',
+          description: 'Returns one exact public X profile inside a schema-versioned feed or as raw Markdown. Lookup is anonymous, browser-free, and cached for one hour.',
           parameters: [
-            { name: 'q', in: 'query', required: true, description: 'Public X display name, handle, brand, or organization.', schema: { type: 'string', minLength: 1, maxLength: 200 }, example: 'Cloudflare' },
-            { name: 'limit', in: 'query', required: false, description: 'Maximum number of ordered profiles.', schema: { type: 'integer', minimum: 1, maximum: 20, default: 10 } },
+            { name: 'q', in: 'query', required: true, description: 'One exact public X handle, with or without @.', schema: { type: 'string', pattern: '^@?[A-Za-z0-9_]{1,15}$' }, example: '@Cloudflare' },
             { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
           ],
           responses: {
             200: {
-              description: 'X user search completed.',
+              description: 'Exact X profile lookup completed.',
               headers: {
                 'Cache-Control': { schema: { type: 'string' } },
                 'X-Webstractor-Cache': { description: 'Whether the versioned Worker cache served the response.', schema: { type: 'string', enum: ['HIT', 'MISS'] } },
@@ -379,8 +347,8 @@ export const GET: APIRoute = () => {
             400: { description: 'Missing or invalid query parameter.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             429: { description: 'The anonymous daily allowance or per-client rate limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             500: { description: 'The result failed response validation.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
-            502: { description: 'Public X user search is temporarily unavailable.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
-            504: { description: 'Public X user search timed out.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            502: { description: 'Public X profile lookup is temporarily unavailable.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            504: { description: 'Public X profile lookup timed out.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
           },
         },
       },

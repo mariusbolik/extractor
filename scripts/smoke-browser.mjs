@@ -208,8 +208,8 @@ try {
   assert.equal(await homePricingCta.evaluate((element) => getComputedStyle(element).color), 'rgb(255, 255, 255)', 'Homepage pricing CTA text is not white in light mode');
   await page.locator('html').evaluate((element) => { element.dataset.theme = 'dark'; });
   await page.waitForTimeout(250);
-  assert.equal(await homePricingCta.evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(23, 20, 15)', 'Homepage pricing CTA is not dark in dark mode');
-  assert.equal(await homePricingCta.evaluate((element) => getComputedStyle(element).color), 'rgb(255, 255, 255)', 'Homepage pricing CTA text is not white in dark mode');
+  assert.equal(await homePricingCta.evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(255, 255, 255)', 'Homepage pricing CTA is not white in dark mode');
+  assert.equal(await homePricingCta.evaluate((element) => getComputedStyle(element).color), 'rgb(23, 20, 15)', 'Homepage pricing CTA text is not dark in dark mode');
 
   const loginResponse = await anonymousContext.request.get(`${origin}/login/?smoke=${Date.now()}`);
   assert.equal(loginResponse.status(), 200, 'Locked login page is unavailable');
@@ -232,7 +232,7 @@ try {
   await page.locator('html').evaluate((element) => { element.dataset.theme = 'dark'; });
   await page.waitForTimeout(250);
   const pricingCta = page.getByRole('link', { name: /Claim 1,000 free credits/i });
-  assert.equal(await pricingCta.evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(246, 243, 238)', 'Pricing CTA is not light in dark mode');
+  assert.equal(await pricingCta.evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(255, 255, 255)', 'Pricing CTA is not white in dark mode');
   assert.equal(await pricingCta.evaluate((element) => getComputedStyle(element).color), 'rgb(23, 20, 15)', 'Pricing CTA text is not dark in dark mode');
   const pirschScript = page.locator('script#pianjs');
   assert.equal(await pirschScript.count(), 1, 'Pricing does not contain exactly one Pirsch analytics script');
@@ -272,10 +272,10 @@ try {
   assert.equal(await page.locator('#hero-status .hero-ticks').count(), 1, 'Homepage status animation is missing');
   assert.deepEqual(
     await examples.locator('[data-search-mode]').allTextContents().then((labels) => labels.map((label) => label.trim())),
-    ['Web', 'Autocomplete', 'X posts', 'X users', 'News', 'Images', 'Videos', 'Places'],
+    ['Web', 'Autocomplete', 'News', 'Images', 'Videos', 'Places'],
     'Homepage search segments are incomplete',
   );
-  assert.equal(await examples.locator('[data-search-mode] svg').count(), 8, 'Homepage search segments are missing Heroicons');
+  assert.equal(await examples.locator('[data-search-mode] svg').count(), 6, 'Homepage search segments are missing Heroicons');
   assert.equal(await examples.locator('[data-search-mode="search"]').getAttribute('aria-pressed'), 'true', 'Web search segment is not active initially');
   assert.equal(await examples.locator('[data-live-card="search"] input[name="format"][value="json"]').isChecked(), true, 'Homepage web search does not default to JSON');
   assert.equal(await examples.locator('[data-live-card="extract"] input[name="format"][value="markdown"]').isChecked(), true, 'Homepage extraction does not default to Markdown');
@@ -411,7 +411,7 @@ try {
   const platformGrid = supportedSection.locator('#supported-platforms-grid');
   assert.equal(await platformGrid.locator(':scope > li').count(), platformPageList.length + 1, 'Supported platform tile grid is incomplete');
   assert.match(await platformGrid.locator(':scope > li').first().innerText(), /^Works\s+with$/, 'Works with lead tile is missing');
-  assert.equal(await platformGrid.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length), 9, 'Supported platforms do not use a nine-column desktop tile grid');
+  assert.equal(await platformGrid.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length), 10, 'Supported platforms do not use a ten-column desktop tile grid');
   assert.equal(await page.locator('.method-card').count(), platformPageList.length);
   for (const card of await page.locator('.method-card').all()) {
     assert.equal(await card.locator(':scope > svg').count(), 1, 'A platform tile does not show exactly one logo');
@@ -450,7 +450,7 @@ try {
     properties: Object.keys(tool.inputSchema?.properties || {}),
   })));
   assert.deepEqual(browserTools.map((tool) => tool.name), [
-    'extract_public_url', 'search_web', 'search_x_posts', 'search_x_users', 'search_images', 'search_videos', 'search_places',
+    'extract_public_url', 'search_web', 'get_x_profile', 'search_images', 'search_videos', 'search_places',
     'search_news', 'search_stocks', 'get_market_movers', 'get_market_data',
   ], 'Homepage browser-native AI tools are incomplete');
   assert.equal(browserTools.find((tool) => tool.name === 'search_web')?.properties.includes('site'), true, 'Browser-native web search omits site');
@@ -474,12 +474,12 @@ try {
   assert.equal(serverCardResponse.status(), 200, 'MCP Server Card is unavailable');
   const serverCard = await serverCardResponse.json();
   assert.equal(serverCard.serverInfo?.name, 'webstractor.com');
-  assert.equal(serverCard.serverInfo?.version, '1.12.0');
+  assert.equal(serverCard.serverInfo?.version, '1.14.0');
   assert.equal(serverCard.transport?.endpoint, `${origin}/mcp`);
   assert.equal(serverCard.capabilities?.tools, true);
   assert.equal(serverCard.capabilities?.resources, true);
   assert.equal(serverCard.resources?.some((resource) => resource.uri === 'ui://webstractor.com/finance/price-chart-v1.html'), true);
-  assert.deepEqual(serverCard.tools?.map((tool) => tool.name), ['extract_public_url', 'search_web', 'search_x_posts', 'search_x_users', 'search_images', 'search_videos', 'search_places', 'search_news', 'search_stocks', 'get_market_movers', 'get_market_data']);
+  assert.deepEqual(serverCard.tools?.map((tool) => tool.name), ['extract_public_url', 'search_web', 'get_x_profile', 'search_images', 'search_videos', 'search_places', 'search_news', 'search_stocks', 'get_market_movers', 'get_market_data']);
 
   const catalogResponse = await page.request.get(`${origin}/.well-known/api-catalog`);
   assert.equal(catalogResponse.status(), 200, 'API catalog is unavailable');
@@ -491,8 +491,8 @@ try {
   );
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/images`), true, 'API catalog does not advertise the image endpoint');
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/autocomplete`), true, 'API catalog does not advertise autocomplete');
-  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/x/search`), true, 'API catalog does not advertise X post search');
-  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/x/users`), true, 'API catalog does not advertise X user search');
+  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/x/search`), false, 'API catalog still advertises retired X post search');
+  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/x/users`), true, 'API catalog does not advertise exact X handle lookup');
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/videos`), true, 'API catalog does not advertise the video endpoint');
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/places`), true, 'API catalog does not advertise the place endpoint');
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/screenshot`), true, 'API catalog does not advertise the screenshot endpoint');
@@ -506,6 +506,8 @@ try {
   assert.equal(openApi.servers?.[0]?.url, `${apiOrigin}/v1`, 'OpenAPI uses the wrong canonical API server');
   assert.equal(openApi.paths?.['/news']?.get?.operationId, 'searchNews', 'OpenAPI does not describe the news endpoint');
   assert.equal(openApi.paths?.['/autocomplete']?.get?.operationId, 'autocompleteSearch', 'OpenAPI does not describe autocomplete');
+  assert.equal(openApi.paths?.['/x/search'], undefined, 'OpenAPI still advertises retired X post search');
+  assert.equal(openApi.paths?.['/x/users']?.get?.operationId, 'resolveXProfile', 'OpenAPI does not describe exact X handle lookup');
   assert.equal(openApi.paths?.['/images']?.get?.operationId, 'searchImages', 'OpenAPI does not describe the image endpoint');
   assert.equal(openApi.paths?.['/videos']?.get?.operationId, 'searchVideos', 'OpenAPI does not describe the video endpoint');
   assert.equal(openApi.paths?.['/places']?.get?.operationId, 'searchPlaces', 'OpenAPI does not describe the place endpoint');
@@ -745,53 +747,31 @@ try {
   assert.match(autocompleteMarkdown.headers()['content-type'] || '', /^text\/markdown/i);
   assert.match(await autocompleteMarkdown.text(), /^# Autocomplete suggestions for cloudflare wor/m);
 
-  const xSearchJsonUrl = new URL('/v1/x/search', apiOrigin);
-  xSearchJsonUrl.searchParams.set('q', 'Cloudflare Workers');
-  xSearchJsonUrl.searchParams.set('limit', '3');
-  xSearchJsonUrl.searchParams.set('feed', 'latest');
-  xSearchJsonUrl.searchParams.set('format', 'json');
-  const xSearchJson = await page.request.get(xSearchJsonUrl.toString());
-  assert.equal(xSearchJson.status(), 200, `X post search returned HTTP ${xSearchJson.status()}`);
-  const xSearchPayload = await xSearchJson.json();
-  assert.equal(xSearchPayload.schemaVersion, 1);
-  assertEntity(xSearchPayload, 'x', 'feed');
-  assert.equal(xSearchPayload.attributes.feedType, 'x-search');
-  assert.equal(xSearchPayload.attributes.xSearchFeed, 'latest');
-  assert.ok(xSearchPayload.items.length > 0 && xSearchPayload.items.length <= 3, 'X post result count is outside the requested limit');
-  for (const item of xSearchPayload.items) {
-    assertEntity(item, 'x', 'post');
-    assert.match(item.url, /^https:\/\/x\.com\/[A-Za-z0-9_]+\/status\/\d+$/);
-  }
-  const repeatedXSearch = await page.request.get(xSearchJsonUrl.toString());
-  assert.equal(repeatedXSearch.status(), 200);
-  assert.equal(repeatedXSearch.headers()['x-extractor-cache'], 'HIT', 'Repeated X post search was not served from the Worker cache');
-  const xSearchMarkdownUrl = new URL(xSearchJsonUrl);
-  xSearchMarkdownUrl.searchParams.set('format', 'markdown');
-  const xSearchMarkdown = await page.request.get(xSearchMarkdownUrl.toString());
-  assert.equal(xSearchMarkdown.status(), 200);
-  assert.equal(xSearchMarkdown.headers()['x-extractor-cache'], 'HIT', 'X post search Markdown did not reuse the JSON cache entry');
-  assert.match(await xSearchMarkdown.text(), /^# X post search results for Cloudflare Workers/m);
+  const retiredXSearchUrl = new URL('/v1/x/search', apiOrigin);
+  retiredXSearchUrl.searchParams.set('q', 'Cloudflare Workers');
+  const retiredXSearch = await page.request.get(retiredXSearchUrl.toString());
+  assert.equal(retiredXSearch.status(), 410, `Retired X keyword search returned HTTP ${retiredXSearch.status()}`);
+  assert.equal((await retiredXSearch.json()).error?.code, 'unsupported_operation');
 
   const xUserJsonUrl = new URL('/v1/x/users', apiOrigin);
-  xUserJsonUrl.searchParams.set('q', 'Cloudflare');
-  xUserJsonUrl.searchParams.set('limit', '3');
+  xUserJsonUrl.searchParams.set('q', '@Cloudflare');
   xUserJsonUrl.searchParams.set('format', 'json');
   const xUserJson = await page.request.get(xUserJsonUrl.toString());
-  assert.equal(xUserJson.status(), 200, `X user search returned HTTP ${xUserJson.status()}`);
+  assert.equal(xUserJson.status(), 200, `X profile lookup returned HTTP ${xUserJson.status()}`);
   const xUserPayload = await xUserJson.json();
   assertEntity(xUserPayload, 'x', 'feed');
   assert.equal(xUserPayload.attributes.feedType, 'x-user-search');
-  assert.ok(xUserPayload.items.length > 0 && xUserPayload.items.length <= 3, 'X user result count is outside the requested limit');
+  assert.equal(xUserPayload.items.length, 1, 'Exact X handle lookup did not return one profile');
   for (const item of xUserPayload.items) assertEntity(item, 'x', 'profile');
   const repeatedXUser = await page.request.get(xUserJsonUrl.toString());
   assert.equal(repeatedXUser.status(), 200);
-  assert.equal(repeatedXUser.headers()['x-extractor-cache'], 'HIT', 'Repeated X user search was not served from the Worker cache');
+  assert.equal(repeatedXUser.headers()['x-extractor-cache'], 'HIT', 'Repeated X profile lookup was not served from the Worker cache');
   const xUserMarkdownUrl = new URL(xUserJsonUrl);
   xUserMarkdownUrl.searchParams.set('format', 'markdown');
   const xUserMarkdown = await page.request.get(xUserMarkdownUrl.toString());
   assert.equal(xUserMarkdown.status(), 200);
-  assert.equal(xUserMarkdown.headers()['x-extractor-cache'], 'HIT', 'X user search Markdown did not reuse the JSON cache entry');
-  assert.match(await xUserMarkdown.text(), /^# X user search results for Cloudflare/m);
+  assert.equal(xUserMarkdown.headers()['x-extractor-cache'], 'HIT', 'X profile Markdown did not reuse the JSON cache entry');
+  assert.match(await xUserMarkdown.text(), /^# X profile for @Cloudflare/m);
 
   const newsJsonUrl = new URL('/v1/news', apiOrigin);
   newsJsonUrl.searchParams.set('q', 'Cloudflare');
@@ -1061,7 +1041,7 @@ try {
     } : undefined,
   ));
   const tools = await mcpClient.listTools();
-  assert.deepEqual(tools.tools.map((tool) => tool.name), ['extract_public_url', 'search_x_posts', 'search_x_users', 'search_images', 'search_videos', 'search_places', 'search_web', 'search_news', 'search_stocks', 'get_market_movers', 'get_market_data']);
+  assert.deepEqual(tools.tools.map((tool) => tool.name), ['extract_public_url', 'get_x_profile', 'search_images', 'search_videos', 'search_places', 'search_web', 'search_news', 'search_stocks', 'get_market_movers', 'get_market_data']);
   const financeTool = tools.tools.find((tool) => tool.name === 'get_market_data');
   assert.equal(financeTool?._meta?.ui?.resourceUri, 'ui://webstractor.com/finance/price-chart-v1.html');
   const resources = await mcpClient.listResources();
@@ -1083,20 +1063,14 @@ try {
   assertEntity(JSON.parse(mcpSearchText), 'web-search', 'feed');
   assert.equal(JSON.parse(mcpSearchText).attributes.site, 'cloudflare.com');
   assertEntity(mcpSearchResult.structuredContent, 'web-search', 'feed');
-  const mcpXSearchResult = await mcpClient.callTool({
-    name: 'search_x_posts',
-    arguments: { query: 'Cloudflare Workers', format: 'json', limit: 3, feed: 'latest' },
+  const mcpXProfileResult = await mcpClient.callTool({
+    name: 'get_x_profile',
+    arguments: { handle: '@Cloudflare', format: 'json' },
   });
-  assert.notEqual(mcpXSearchResult.isError, true, 'MCP X post search returned a tool error');
-  assertEntity(mcpXSearchResult.structuredContent, 'x', 'feed');
-  assert.equal(mcpXSearchResult.structuredContent?.attributes?.feedType, 'x-search');
-  const mcpXUserSearchResult = await mcpClient.callTool({
-    name: 'search_x_users',
-    arguments: { query: 'Cloudflare', format: 'json', limit: 3 },
-  });
-  assert.notEqual(mcpXUserSearchResult.isError, true, 'MCP X user search returned a tool error');
-  assertEntity(mcpXUserSearchResult.structuredContent, 'x', 'feed');
-  assert.equal(mcpXUserSearchResult.structuredContent?.attributes?.feedType, 'x-user-search');
+  assert.notEqual(mcpXProfileResult.isError, true, 'MCP X profile lookup returned a tool error');
+  assertEntity(mcpXProfileResult.structuredContent, 'x', 'feed');
+  assert.equal(mcpXProfileResult.structuredContent?.attributes?.feedType, 'x-user-search');
+  assert.equal(mcpXProfileResult.structuredContent?.items?.length, 1);
   const mcpImageResult = await mcpClient.callTool({
     name: 'search_images',
     arguments: { query: 'coral reef', format: 'json', limit: 3, usage: 'commercial', orientation: 'landscape' },
@@ -1423,6 +1397,20 @@ try {
     text: /"source": "google-news"/,
   });
   await submitExtraction({
+    url: 'https://news.ycombinator.com/item?id=1',
+    format: 'json',
+    source: 'hacker-news',
+    type: 'post',
+    text: /Y Combinator/i,
+  });
+  await submitExtraction({
+    url: 'https://hn.algolia.com/?query=distributed%20systems&type=story',
+    format: 'json',
+    source: 'hacker-news',
+    type: 'feed',
+    text: /"source": "hacker-news"/,
+  });
+  await submitExtraction({
     url: 'https://en.wikipedia.org/wiki/Alan_Turing',
     format: 'json',
     source: 'wikipedia',
@@ -1595,6 +1583,13 @@ try {
       assert.equal(await page.locator('[data-finance-playground] form[action="/api/finance"][method="get"]').count(), 1, `${route} is missing its symbol finance playground`);
     } else {
       assert.equal(await page.locator('[data-platform-playground] form[action="/api/extract"][method="get"]').count(), 1, `${route} is missing its live playground`);
+    }
+    if (platform.slug === 'x') {
+      assert.equal(await page.locator('[data-x-mode]').count(), 2, '/x/ does not expose URL and exact-handle modes');
+      assert.deepEqual(await page.locator('[data-x-mode]').allTextContents(), ['URL', 'Exact handle']);
+      await page.locator('[data-x-mode="profile"]').click();
+      assert.equal(await page.locator('[data-x-endpoint]').textContent(), '/v1/x/users');
+      assert.equal(await page.locator('[data-x-feed-controls]').count(), 0, '/x/ still renders retired post-search controls');
     }
     assert.equal(await page.locator('[data-code-tab]').count(), 3, `${route} is missing curl, Node, or Python examples`);
     assert.equal(await page.locator('[data-code-panel]').count(), 3, `${route} is missing a code panel`);

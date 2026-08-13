@@ -26,7 +26,7 @@ const description = 'Connect an MCP client to webstractor.com for webpage, news,
 
   <h2>Tools</h2>
   <h3><code>extract_public_url</code></h3>
-  <p>Extract one ordinary public page URL, including supported platform pages such as public Wikipedia articles and exact public WeChat Official Account articles. The tool is read-only and accepts:</p>
+  <p>Extract one ordinary public page URL, including supported Hacker News stories, profiles, listings, and story searches, public Wikipedia articles, and exact public WeChat Official Account articles. The tool is read-only and accepts:</p>
   <table>
     <thead><tr><th>Input</th><th>Required</th><th>Description</th></tr></thead>
     <tbody>
@@ -51,11 +51,8 @@ const description = 'Connect an MCP client to webstractor.com for webpage, news,
   </table>
   <p>Use <code>search_web</code> for discovery and <code>extract_public_url</code> for the full content of a selected result.</p>
 
-  <h3><code>search_x_posts</code></h3>
-  <p>Find public X posts by keyword, phrase, hashtag, or supported search expression. It accepts a required <code>query</code>, optional <code>format</code>, a <code>limit</code> from 1 to 20, and <code>feed=latest|top|media</code>. JSON calls include schema-v1 post entities for compatible clients.</p>
-
-  <h3><code>search_x_users</code></h3>
-  <p>Resolve public X profiles by display name, handle, brand, or organization. It accepts a required <code>query</code>, optional <code>format</code>, and a <code>limit</code> from 1 to 20. Results include canonical profile links and available profile metadata.</p>
+  <h3><code>get_x_profile</code></h3>
+  <p>Resolve one exact public X handle, with or without <code>@</code>. Results include the canonical profile link and available profile metadata. Use <code>extract_public_url</code> with an exact X profile URL when recent profile posts are needed.</p>
 
   <h3><code>search_images</code></h3>
   <p>Find openly licensed public images with source pages, media URLs, creators, dimensions, and license metadata. It accepts a required <code>query</code>, optional <code>format</code>, a <code>limit</code> from 1 to 20, and the same <code>usage</code> and <code>orientation</code> controls as the image GET API.</p>

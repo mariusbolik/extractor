@@ -390,7 +390,7 @@ export default {
     // and Markdown are rendered from that entity, so changing representation
     // never repeats upstream extraction or search work.
     const isCacheablePublicGet = request.method === 'GET'
-      && ['/api/extract', '/api/search', '/api/autocomplete', '/api/x/search', '/api/x/users', '/api/news', '/api/images', '/api/videos', '/api/places', '/api/maps', '/api/finance', '/api/finance/search', '/api/finance/movers'].includes(url.pathname);
+      && ['/api/extract', '/api/search', '/api/autocomplete', '/api/x/users', '/api/news', '/api/images', '/api/videos', '/api/places', '/api/maps', '/api/finance', '/api/finance/search', '/api/finance/movers'].includes(url.pathname);
     const isPdfUpload = request.method === 'POST' && url.pathname === '/api/extract';
     if (isCacheablePublicGet || isPdfUpload) {
       const api = publicApi ?? {

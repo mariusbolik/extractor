@@ -239,14 +239,15 @@ export const platformPageList: PlatformPageConfig[] = [
     slug: 'x', platform: 'X', eyebrow: 'X profile and post extraction API',
     title: 'Free X / Twitter Profile & Post Scraper API | Webstractor',
     headline: 'X / Twitter Scraper - Extract Profiles & Posts',
-    description: 'Convert a public X or legacy Twitter profile or status URL into clean Markdown or normalized profile and post JSON through one cacheable GET request.',
-    outcome: 'A profile with recent posts or one source-linked post.', icon: 'logos:x',
+    description: 'Extract an exact public X profile or post URL, or resolve one exact handle into clean Markdown and schema-versioned JSON.',
+    outcome: 'One source-linked post, one exact profile, or a profile with up to 20 recent posts.', icon: 'logos:x',
     capabilities: [
       { name: 'Public profiles', description: 'Biography, verification, public counts, profile media, and up to 20 recent public posts.', output: 'profile', exampleUrl: 'https://x.com/Cloudflare' },
       { name: 'Public posts', description: 'Text, author identity, verification, language, edit and reply context, quoted-post references, engagement, accessible media, and canonical URL.', output: 'post', exampleUrl: 'https://x.com/jack/status/20' },
+      { name: 'Exact handle lookup', description: 'Resolve one exact public handle into canonical profile identity and available profile metadata.', output: 'feed' },
     ],
-    includes: ['Public x.com profiles and status URLs', 'Legacy twitter.com profiles and status URLs', 'Recent public profile posts', 'Raw Markdown and normalized JSON'],
-    limitations: ['No private, deleted, login-only, or age-gated content', 'Profiles include a bounded recent-post view rather than complete history', 'Complete threads, reply trees, search, and media downloads are not included'],
+    includes: ['Public x.com and legacy twitter.com profile or status URLs', 'Exact handle lookup', 'Up to 20 recent profile posts in newest-first order', 'Raw Markdown and normalized JSON'],
+    limitations: ['No keyword post search or broad profile discovery', 'No private, deleted, login-only, or age-gated content', 'Profile timelines are bounded views rather than complete archives', 'Complete threads, reply trees, and media downloads are not included'],
     keywords: commonKeywords('X Twitter profile post'), related: ['bluesky', 'mastodon', 'reddit'],
   },
   {
@@ -277,6 +278,22 @@ export const platformPageList: PlatformPageConfig[] = [
     includes: ['Public watch, Shorts, and youtu.be URLs', 'Public channels, handles, and legacy user pages', 'Public playlist pages', 'Markdown and schema-versioned JSON'],
     limitations: ['No transcripts, captions, comments, or media downloads', 'No private videos or unlisted channel discovery', 'Video output describes the page rather than spoken content'],
     keywords: commonKeywords('YouTube'), related: ['vimeo', 'tiktok', 'spotify'],
+  },
+  {
+    slug: 'hacker-news', platform: 'Hacker News', eyebrow: 'Hacker News extraction API',
+    title: 'Free Hacker News Scraper API – Stories, Profiles & Search | Webstractor',
+    headline: 'Hacker News Scraper - Extract Stories, Profiles & Feeds',
+    description: 'Extract public Hacker News stories, profiles, listings, and story-search pages into clean Markdown or schema-versioned JSON with scores, comment counts, and source links.',
+    outcome: 'One story, one profile with recent submissions, or a feed containing up to 30 stories.', icon: 'logos:ycombinator',
+    capabilities: [
+      { name: 'Stories', description: 'Title, author, self-post text, score, comment count, publication time, discussion URL, and submitted-page URL when available.', output: 'post', exampleUrl: 'https://news.ycombinator.com/item?id=1' },
+      { name: 'Profiles', description: 'Public profile identity, biography, karma, and up to 20 recent public story submissions.', output: 'profile', exampleUrl: 'https://news.ycombinator.com/user?id=pg' },
+      { name: 'Story listings', description: 'Front page, newest, best, Ask HN, Show HN, jobs, user submissions, favorites, and site listings.', output: 'feed', exampleUrl: 'https://news.ycombinator.com/newest' },
+      { name: 'Story search', description: 'Public story-search pages with relevance or newest ordering, bounded pagination, and supported date filters.', output: 'feed', exampleUrl: 'https://hn.algolia.com/?query=distributed+systems&type=story&sort=byDate' },
+    ],
+    includes: ['Public Hacker News story and profile URLs', 'Front-page, newest, best, Ask HN, Show HN, jobs, submission, favorite, and site listings', 'Public story-search URLs with relevance or newest ordering', 'Scores, comment counts, source links, Markdown, and schema-versioned JSON'],
+    limitations: ['No comment bodies, comment search, or complete discussion trees', 'Story feeds contain at most 30 items and profiles contain at most 20 recent submissions', 'No account data, voting, posting, complete user history, crawling, or media downloads'],
+    keywords: [...commonKeywords('Hacker News'), 'Hacker News search API', 'HN stories to JSON'], related: ['google-news', 'reddit', 'x'],
   },
 ];
 
