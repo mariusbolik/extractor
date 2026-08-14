@@ -107,6 +107,15 @@ const description = 'Sign in to your private webstractor.com dashboard.';
               color: #17140f !important;
               box-shadow: none !important;
             }
+            /* Hanko's GitHub SVG ships with a white fill. The provider button
+               follows the normal action theme; only its fixed SVG fill needs
+               an explicit light/dark override. */
+            .hanko_button:has(svg#icon-github) svg#icon-github {
+              fill: #f6f3ee !important;
+            }
+            :host-context(html[data-theme='dark']) .hanko_button:has(svg#icon-github) svg#icon-github {
+              fill: #17140f !important;
+            }
             :host-context(html[data-theme='dark']) .hanko_input {
               border-color: rgba(246,243,238,.30) !important;
               background: #211d17 !important;
