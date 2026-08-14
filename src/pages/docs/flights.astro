@@ -1,0 +1,95 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+
+export const prerender = true;
+const title = 'Flight search API — Webstractor';
+const description = 'Search public flight options and resolve airports or cities with normalized itineraries, prices, stops, carriers, and local times.';
+---
+
+<DocsLayout {title} {description} path="/docs/flights/">
+  <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Flight search</p>
+  <h1>Search public flight options.</h1>
+  <p>Search one-way and round-trip public flight options with a cache-first GET endpoint. Results are normalized as readable Markdown or schema-v1 JSON, including local itinerary times, stops, carriers, aircraft when available, and prices in currency minor units.</p>
+
+  <pre><code>curl --get 'https://api.webstractor.com/v1/flights' \
+  --data-urlencode 'origin=BER' \
+  --data-urlencode 'destination=JFK' \
+  --data-urlencode 'departure=2026-10-15' \
+  --data-urlencode 'return=2026-10-22' \
+  --data-urlencode 'adults=1' \
+  --data-urlencode 'currency=USD' \
+  --data-urlencode 'limit=10' \
+  --data-urlencode 'format=json'</code></pre>
+
+  <h2>Find an airport or city first</h2>
+  <p>Use flight autocomplete for partial airport, city, or IATA-code input. Pass a returned <code>flightLocationId</code>, airport code, or location name to <code>origin</code> and <code>destination</code>.</p>
+  <pre><code>curl --get 'https://api.webstractor.com/v1/flights/autocomplete' \
+  --data-urlencode 'q=Berlin' \
+  --data-urlencode 'format=json'</code></pre>
+
+  <h2>Flight search parameters</h2>
+  <table>
+    <thead><tr><th>Parameter</th><th>Required</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>origin</code></td><td>Yes</td><td>Airport code, city, or a flight-location ID.</td></tr>
+      <tr><td><code>destination</code></td><td>Yes</td><td>Airport code, city, or a flight-location ID.</td></tr>
+      <tr><td><code>departure</code></td><td>Yes</td><td>Departure date as <code>YYYY-MM-DD</code>.</td></tr>
+      <tr><td><code>return</code></td><td>No</td><td>Return date as <code>YYYY-MM-DD</code>. When supplied, each result contains both outbound and return slices.</td></tr>
+      <tr><td><code>adults</code></td><td>No</td><td>1–9 adult travellers. Default: <code>1</code>.</td></tr>
+      <tr><td><code>currency</code></td><td>No</td><td>Three-letter ISO currency used for prices. Default: <code>USD</code>.</td></tr>
+      <tr><td><code>limit</code></td><td>No</td><td>1–30 ordered options. Default: <code>20</code>.</td></tr>
+      <tr><td><code>language</code></td><td>No</td><td>Canonical BCP 47 language tag. Default: <code>en-US</code>.</td></tr>
+      <tr><td><code>country</code></td><td>No</td><td>Two-letter country code. Default: <code>US</code>.</td></tr>
+      <tr><td><code>format</code></td><td>No</td><td><code>json</code> or <code>markdown</code>. Default: <code>json</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Autocomplete parameters</h2>
+  <table>
+    <thead><tr><th>Parameter</th><th>Required</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>q</code></td><td>Yes</td><td>2–120 character partial location query.</td></tr>
+      <tr><td><code>language</code></td><td>No</td><td>Canonical BCP 47 language tag. Default: <code>en-US</code>.</td></tr>
+      <tr><td><code>country</code></td><td>No</td><td>Two-letter country code. Default: <code>US</code>.</td></tr>
+      <tr><td><code>format</code></td><td>No</td><td><code>json</code> or <code>markdown</code>. Default: <code>json</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>JSON response</h2>
+  <p>Flight search returns a <code>flight-search</code> <code>feed</code>. Check <code>flightResultType</code> on the feed and each item. <code>itinerary</code> items include ordered <code>flightSlices</code>; <code>date-price</code> items are an available one-way price for the requested date only, without an airline, schedule, or booking link. A <code>flightPrice</code> is an integer in the returned currency’s minor unit; use <code>flightPriceDisplay</code> for display.</p>
+  <pre><code>{`{
+  "schemaVersion": 1,
+  "type": "feed",
+  "source": "flight-search",
+  "attributes": {
+    "feedType": "flight-search",
+    "flightTrip": "round-trip",
+    "flightOrigin": "BER",
+    "flightDestination": "JFK",
+    "flightDepartureDate": "2026-10-15",
+    "flightReturnDate": "2026-10-22",
+    "flightAdults": 1,
+    "flightCurrency": "USD",
+    "flightResultType": "itinerary"
+  },
+  "items": [{
+    "type": "document",
+    "attributes": {
+      "flightPrice": 47100,
+      "flightCurrency": "USD",
+      "flightPriceDisplay": "USD 471",
+      "flightResultType": "itinerary",
+      "flightStopCount": 2,
+      "flightSlices": [{ "originCode": "BER", "destinationCode": "JFK", "segments": [] }, { "originCode": "JFK", "destinationCode": "BER", "segments": [] }]
+    }
+  }]
+}`}</code></pre>
+
+  <h2>Behavior and limits</h2>
+  <ul>
+    <li>Search results are public availability and price information, not bookings. Prices and availability can change before purchase.</li>
+    <li>Successful flight and location responses are cached for up to one hour. Identical cache hits are free.</li>
+    <li>One uncached request uses the standard request allowance or one account credit.</li>
+    <li>The endpoint does not accept account credentials, cookies, traveller details, or payment data.</li>
+  </ul>
+</DocsLayout>

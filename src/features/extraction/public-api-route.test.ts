@@ -19,6 +19,8 @@ describe("public API hostname routing", () => {
       "/v1/images",
       "/v1/videos",
       "/v1/places",
+      "/v1/flights",
+      "/v1/flights/autocomplete",
       "/v1/screenshot",
       "/v1/finance",
       "/v1/finance/search",
@@ -29,6 +31,8 @@ describe("public API hostname routing", () => {
     expect(internalApiPathForCanonical("/v1/x/search")).toBe("/api/x/search");
     expect(internalApiPathForCanonical("/v1/x/users")).toBe("/api/x/users");
     expect(internalApiPathForCanonical("/v1/screenshot")).toBe("/api/screenshot");
+    expect(internalApiPathForCanonical("/v1/flights")).toBe("/api/flights");
+    expect(internalApiPathForCanonical("/v1/flights/autocomplete")).toBe("/api/flights/autocomplete");
     expect(internalApiPathForCanonical("/v1/unknown")).toBeNull();
     expect(isInternalPublicApiPath("/api/finance/movers")).toBe(true);
     expect(isInternalPublicApiPath("/api/account/keys")).toBe(false);

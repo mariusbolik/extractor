@@ -12,6 +12,8 @@ const canonicalToInternal = new Map<string, string>([
   ["/v1/images", "/api/images"],
   ["/v1/videos", "/api/videos"],
   ["/v1/places", "/api/places"],
+  ["/v1/flights", "/api/flights"],
+  ["/v1/flights/autocomplete", "/api/flights/autocomplete"],
   ["/v1/screenshot", "/api/screenshot"],
   // Retained only so existing Maps callers can migrate hosts without breaking.
   ["/v1/maps", "/api/maps"],

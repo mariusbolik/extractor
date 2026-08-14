@@ -523,6 +523,51 @@ export const GET: APIRoute = () => {
           },
         },
       },
+      '/flights/autocomplete': {
+        get: {
+          operationId: 'autocompleteFlightLocations',
+          summary: 'Autocomplete public flight locations',
+          description: 'Returns up to ten public airport, city, or station matches as a schema-versioned feed. Successful responses are cached for one hour.',
+          parameters: [
+            { name: 'q', in: 'query', required: true, description: 'Partial airport, city, station, or IATA-code query.', schema: { type: 'string', minLength: 2, maxLength: 120 }, example: 'Berlin' },
+            { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
+            { name: 'language', in: 'query', required: false, description: 'Canonical BCP 47 result language.', schema: { type: 'string', default: 'en-US' } },
+            { name: 'country', in: 'query', required: false, description: 'Two-letter country code.', schema: { type: 'string', pattern: '^[A-Za-z]{2}$', default: 'US' } },
+          ],
+          responses: {
+            200: { description: 'Flight location autocomplete completed.', headers: { 'Cache-Control': { schema: { type: 'string' } }, 'X-Webstractor-Cache': { description: 'Whether the versioned Worker cache served the response.', schema: { type: 'string', enum: ['HIT', 'MISS'] } } }, content: { 'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } }, 'text/markdown': { schema: { type: 'string' } } } },
+            400: { description: 'Missing or invalid query parameter.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            429: { description: 'The anonymous daily allowance or standard request limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            502: { description: 'Flight autocomplete is temporarily unavailable.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+          },
+        },
+      },
+      '/flights': {
+        get: {
+          operationId: 'searchFlights',
+          summary: 'Search public flight options',
+          description: 'Returns up to 30 ordered one-way or paired round-trip public flight options as a schema-versioned feed or raw Markdown. `flightResultType=itinerary` includes available local times, stops, carriers, aircraft, and prices. A one-way `date-price` result is a price for the requested date only and intentionally omits itinerary fields. Successful responses are cached for one hour.',
+          parameters: [
+            { name: 'origin', in: 'query', required: true, description: 'Airport code, city, or location ID.', schema: { type: 'string', minLength: 1, maxLength: 120 }, example: 'BER' },
+            { name: 'destination', in: 'query', required: true, description: 'Airport code, city, or location ID.', schema: { type: 'string', minLength: 1, maxLength: 120 }, example: 'JFK' },
+            { name: 'departure', in: 'query', required: true, description: 'Departure date.', schema: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' }, example: '2026-10-15' },
+            { name: 'return', in: 'query', required: false, description: 'Return date. Each result then contains outbound and return slices.', schema: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' }, example: '2026-10-22' },
+            { name: 'adults', in: 'query', required: false, description: 'Number of adult travellers.', schema: { type: 'integer', minimum: 1, maximum: 9, default: 1 } },
+            { name: 'currency', in: 'query', required: false, description: 'Three-letter ISO display currency.', schema: { type: 'string', pattern: '^[A-Za-z]{3}$', default: 'USD' } },
+            { name: 'limit', in: 'query', required: false, description: 'Maximum number of ordered flight options.', schema: { type: 'integer', minimum: 1, maximum: 30, default: 20 } },
+            { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
+            { name: 'language', in: 'query', required: false, description: 'Canonical BCP 47 result language.', schema: { type: 'string', default: 'en-US' } },
+            { name: 'country', in: 'query', required: false, description: 'Two-letter country code.', schema: { type: 'string', pattern: '^[A-Za-z]{2}$', default: 'US' } },
+          ],
+          responses: {
+            200: { description: 'Flight search completed.', headers: { 'Cache-Control': { schema: { type: 'string' } }, 'X-Webstractor-Cache': { description: 'Whether the versioned Worker cache served the response.', schema: { type: 'string', enum: ['HIT', 'MISS'] } } }, content: { 'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } }, 'text/markdown': { schema: { type: 'string' } } } },
+            400: { description: 'Missing or invalid query parameter.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            404: { description: 'No public flight options or locations matched the request.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            429: { description: 'The anonymous daily allowance or standard request limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            502: { description: 'Flight search is temporarily unavailable.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+          },
+        },
+      },
       '/places': {
         get: {
           operationId: 'searchPlaces',

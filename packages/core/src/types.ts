@@ -67,6 +67,7 @@ export type ExtractionMethod =
   | 'video-search-json'
   | 'video-search-html'
   | 'place-search-photon'
+  | 'flight-search-json'
   | 'woocommerce-json';
 
 export interface ExtractedMedia {
@@ -119,6 +120,33 @@ export type VideoSort = 'relevance' | 'date';
 export type FinanceMoverList = 'gainers' | 'losers' | 'active';
 export type PlaceType = 'any' | 'house' | 'street' | 'locality' | 'city' | 'county' | 'state' | 'country' | 'other';
 export type NewsTimeframe = 'any' | '1h' | '1d' | '7d' | '30d';
+export type FlightTrip = 'one-way' | 'round-trip';
+
+export interface FlightSegment {
+  originCode: string;
+  originName: string;
+  destinationCode: string;
+  destinationName: string;
+  departureLocal: string;
+  arrivalLocal: string;
+  durationMinutes: number;
+  marketingCarrier?: string;
+  marketingCarrierCode?: string;
+  flightNumber?: string;
+  operatingCarriers?: string[];
+  aircraft?: string;
+}
+
+export interface FlightSlice {
+  originCode: string;
+  destinationCode: string;
+  departureLocal: string;
+  arrivalLocal: string;
+  durationMinutes: number;
+  stopCount: number;
+  layovers?: string[];
+  segments: FlightSegment[];
+}
 export interface EntityAttributes {
   productType?: 'physical' | 'software' | 'service';
   brand?: string;
@@ -218,6 +246,24 @@ export interface EntityAttributes {
   marketState?: string;
   history?: MarketHistoryPoint[];
   events?: MarketEvent[];
+  flightPrice?: number;
+  flightCurrency?: string;
+  flightPriceDisplay?: string;
+  /** Whether this result contains a scheduled itinerary or a date-level fare. */
+  flightResultType?: 'itinerary' | 'date-price';
+  flightDurationMinutes?: number;
+  flightStopCount?: number;
+  flightAirlines?: string[];
+  flightSlices?: FlightSlice[];
+  flightLocationId?: string;
+  flightLocationType?: 'city' | 'airport' | 'station';
+  flightAirportCode?: string;
+  flightTrip?: FlightTrip;
+  flightOrigin?: string;
+  flightDestination?: string;
+  flightDepartureDate?: string;
+  flightReturnDate?: string;
+  flightAdults?: number;
   hashtags?: string[];
   coauthors?: string[];
   locationName?: string;
@@ -408,6 +454,18 @@ export interface PlaceSearchDependencies {
   latitude?: number;
   longitude?: number;
   type?: PlaceType;
+}
+
+export interface FlightSearchDependencies {
+  fetcher?: typeof fetch;
+  /** Public, provider-neutral URL represented by the returned feed. */
+  resultUrl?: string;
+  limit?: number;
+  language?: string;
+  country?: string;
+  currency?: string;
+  adults?: number;
+  returnDate?: string;
 }
 
 export interface FinanceDependencies {

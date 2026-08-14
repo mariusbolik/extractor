@@ -1,0 +1,45 @@
+---
+import { Icon } from 'astro-icon/components';
+import FlightPlayground from '../components/FlightPlayground.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+export const prerender = true;
+const title = 'Flight search API — Webstractor';
+const description = 'Try Webstractor flight search: public one-way and round-trip options as cacheable Markdown or schema-v1 JSON.';
+const curl = `curl --get 'https://api.webstractor.com/v1/flights' \\
+  --data-urlencode 'origin=BER' \\
+  --data-urlencode 'destination=JFK' \\
+  --data-urlencode 'departure=2026-10-15' \\
+  --data-urlencode 'return=2026-10-22' \\
+  --data-urlencode 'currency=EUR' \\
+  --data-urlencode 'format=json'`;
+---
+
+<BaseLayout {title} {description} path="/flights/" keywords={['flight search API', 'flight prices API', 'flight itinerary API']}>
+  <section class="mx-auto max-w-[860px] text-center" aria-labelledby="flights-title">
+    <p class="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2 font-mono text-[0.63rem] font-semibold uppercase tracking-[0.15em] text-[var(--ink-muted)]"><Icon class="size-3.5 text-[var(--accent)]" name="heroicons:paper-airplane" aria-hidden="true" /> Flight search API</p>
+    <h1 class="mx-auto mt-7 max-w-[15ch] font-heading text-[clamp(3.2rem,7.3vw,5.8rem)] leading-[.94] tracking-[-.035em]" id="flights-title">Flight data that keeps its <em class="text-[var(--accent)]">context.</em></h1>
+    <p class="mx-auto mt-6 max-w-[650px] text-[clamp(1.05rem,1.8vw,1.2rem)] leading-[1.7] text-[var(--ink-muted)]">Search public routes as readable Markdown or schema-v1 JSON. When an itinerary is available, get its local times, stops, carriers, and price in one response.</p>
+    <p class="mt-6 font-mono text-[0.62rem] uppercase tracking-[0.12em] text-[var(--ink-faint)]">[ GET-only · cache-first · no traveller or payment data ]</p>
+  </section>
+
+  <div class="mt-12"><FlightPlayground /></div>
+
+  <section class="mt-16 grid gap-4 md:grid-cols-3" aria-label="Flight API capabilities">
+    <article class="rounded-[14px] border border-[var(--line)] bg-[var(--surface)] p-7 shadow-[var(--shadow-sm)]"><Icon class="size-5 text-[var(--accent)]" name="heroicons:arrows-right-left" aria-hidden="true" /><h2 class="mt-7 font-heading text-[2rem] leading-none tracking-[-.035em]">One-way or return</h2><p class="mt-4 leading-[1.65] text-[var(--ink-muted)]">Supply a return date when you need paired outbound and inbound itinerary slices.</p></article>
+    <article class="rounded-[14px] border border-[var(--line)] bg-[var(--surface)] p-7 shadow-[var(--shadow-sm)]"><Icon class="size-5 text-[var(--accent)]" name="heroicons:map-pin" aria-hidden="true" /><h2 class="mt-7 font-heading text-[2rem] leading-none tracking-[-.035em]">Cities or airports</h2><p class="mt-4 leading-[1.65] text-[var(--ink-muted)]">Use city names, airport names, or IATA codes. Resolve partial locations first with autocomplete.</p></article>
+    <article class="rounded-[14px] border border-[var(--line)] bg-[var(--surface)] p-7 shadow-[var(--shadow-sm)]"><Icon class="size-5 text-[var(--accent)]" name="heroicons:document-text" aria-hidden="true" /><h2 class="mt-7 font-heading text-[2rem] leading-none tracking-[-.035em]">Honest result detail</h2><p class="mt-4 leading-[1.65] text-[var(--ink-muted)]">Each result declares whether it includes an itinerary or a date-level fare, so agents never infer missing schedule data.</p></article>
+  </section>
+
+  <section class="mt-16 grid overflow-hidden rounded-[18px] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-md)] lg:grid-cols-[.7fr_1.3fr]" aria-labelledby="flights-code-heading">
+    <div class="border-b border-[var(--line)] bg-[var(--surface-muted)] p-[clamp(26px,4vw,42px)] lg:border-r lg:border-b-0">
+      <p class="font-mono text-[0.67rem] font-bold uppercase tracking-[0.15em] text-[var(--accent)]">One GET request</p>
+      <h2 class="mt-5 font-heading text-[clamp(2rem,3.3vw,3rem)] leading-[.95] tracking-[-.055em]" id="flights-code-heading">Use it in your agent.</h2>
+      <p class="mt-5 leading-[1.65] text-[var(--ink-muted)]">Successful searches are cacheable for up to one hour. A cache hit skips upstream work.</p>
+      <a class="mt-7 inline-flex items-center gap-2 font-bold underline underline-offset-4" href="/docs/flights/">Read endpoint details <Icon class="size-4" name="heroicons:arrow-right" aria-hidden="true" /></a>
+    </div>
+    <pre class="m-0 max-w-full overflow-auto bg-[var(--code-surface)] p-[clamp(24px,4vw,42px)] text-[0.81rem] leading-[1.7] text-[var(--code-ink)]" data-language="bash"><code class="bg-transparent p-0 text-inherit">{curl}</code></pre>
+  </section>
+
+  <p class="mt-10 max-w-[780px] text-sm leading-[1.65] text-[var(--ink-muted)]">Flight results are public availability and price information, not bookings. Prices and availability can change before purchase. The API does not accept account credentials, traveller details, or payment data.</p>
+</BaseLayout>

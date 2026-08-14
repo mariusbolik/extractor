@@ -8,6 +8,7 @@ describe('agent-readable site Markdown', () => {
   it('returns concise Markdown for every public page', () => {
     for (const path of [
       '/',
+      '/flights/',
       ...platformPageList.map((page) => `/${page.slug}/`),
       '/docs/',
       '/docs/quickstart/',
@@ -16,6 +17,7 @@ describe('agent-readable site Markdown', () => {
       '/docs/news/',
       '/docs/images/',
       '/docs/videos/',
+      '/docs/flights/',
       '/docs/places/',
       '/docs/screenshots/',
       '/docs/finance/',
@@ -36,7 +38,7 @@ describe('agent-readable site Markdown', () => {
     ]) {
       const markdown = getSiteMarkdown(path);
       expect(markdown).toMatch(/^# /);
-      expect(markdown).toMatch(/\/(?:v1\/(?:extract|search|autocomplete|news|images|videos|places|screenshot|finance)|mcp)/);
+      expect(markdown).toMatch(/\/(?:v1\/(?:extract|search|autocomplete|news|images|videos|flights|places|screenshot|finance)|mcp)/);
     }
   });
 
@@ -59,6 +61,7 @@ describe('agent-readable site Markdown', () => {
   it('keeps private retrieval mechanisms out of public documentation', () => {
     const publicDocuments = [
       '../../pages/index.astro',
+      '../../pages/flights.astro',
       '../../pages/docs/api.astro',
       '../../pages/docs/authentication.astro',
       '../../pages/docs/billing.astro',
@@ -69,6 +72,7 @@ describe('agent-readable site Markdown', () => {
       '../../pages/docs/news.astro',
       '../../pages/docs/images.astro',
       '../../pages/docs/videos.astro',
+      '../../pages/docs/flights.astro',
       '../../pages/docs/places.astro',
       '../../pages/docs/screenshots.astro',
       '../../pages/docs/finance.astro',
@@ -86,6 +90,7 @@ describe('agent-readable site Markdown', () => {
       '/docs/news/',
       '/docs/images/',
       '/docs/videos/',
+      '/docs/flights/',
       '/docs/places/',
       '/docs/screenshots/',
       '/docs/finance/',

@@ -25,6 +25,8 @@ export {
   searchImages,
   searchVideos,
   searchPlaces,
+  searchFlights,
+  autocompleteFlightLocations,
   searchWeb,
   searchXUsers,
   extractionJsonSchema,
@@ -67,6 +69,10 @@ export type {
   MarketEvent,
   PlaceSearchDependencies,
   PlaceType,
+  FlightSearchDependencies,
+  FlightSegment,
+  FlightSlice,
+  FlightTrip,
   NewsTimeframe,
   SearchDependencies,
   AutocompleteDependencies,
@@ -111,6 +117,7 @@ export { runPublicXUserSearch } from './x-user-search-service';
 export { runPublicImageSearch } from './image-search-service';
 export { runPublicVideoSearch } from './video-search-service';
 export { runPublicPlaceSearch } from './place-search-service';
+export { runPublicFlightAutocomplete, runPublicFlightSearch } from './flight-search-service';
 export { runPublicMarketData } from './finance-service';
 export { runPublicStockSearch } from './finance-search-service';
 export { runPublicMarketMovers } from './finance-movers-service';

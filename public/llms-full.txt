@@ -147,6 +147,26 @@ Image JSON is a schema-v1 `image-search` feed. Document items include source pag
 
 Video JSON is a schema-v1 `video-search` feed. Semantic `video` items contain public source-page links and available creator, publication time, displayed relative upload time, description, duration, and thumbnail metadata. For “give me the latest video of Taylor Swift,” send `q=Taylor Swift`, `creator=Taylor Swift`, `platform=youtube`, `sort=date`, and `limit=1`; the first item is the newest matching upload by that exact creator. Omit `creator` when the user wants any recent video about the subject. Safe search is strict, successful results may be cached for one hour, and direct streams or downloads are not returned.
 
+## Flight endpoint
+
+`GET /v1/flights`
+
+- `origin` and `destination` — Required airport code, city, or location ID.
+- `departure` — Required `YYYY-MM-DD` departure date.
+- `return` — Optional `YYYY-MM-DD` return date. Results then contain paired outbound and return itinerary slices.
+- `adults` — Optional integer from 1 to 9. Default: `1`.
+- `currency` — Optional three-letter ISO currency. Default: `USD`.
+- `limit` — Optional integer from 1 to 30. Default: `20`.
+- `language` and `country` — Optional locale controls.
+- `format` — Optional `json` (default) or `markdown`.
+
+`GET /v1/flights/autocomplete`
+
+- `q` — Required 2–120 character partial airport, city, station, or IATA-code query.
+- `language`, `country`, and `format` — Optional locale and representation controls.
+
+Flight JSON is a schema-v1 `flight-search` feed. Check `flightResultType` on the feed and each item. `itinerary` items expose available local itinerary times, stops, carriers, aircraft, and ordered `flightSlices`. A one-way `date-price` item is an available fare for the requested date only, without an airline, schedule, or booking link. `flightPrice` is an integer in the returned currency’s minor unit; use `flightPriceDisplay` for display. Search results are public availability and price information, not bookings; they can change. Successful results may be cached for one hour.
+
 ## Place endpoint
 
 `GET /v1/places`
@@ -200,7 +220,7 @@ Successful JSON responses contain:
 
 - `schemaVersion` — Currently `1`.
 - `type` — One of `document`, `article`, `product`, `post`, `profile`, `video`, `audio`, or `feed`.
-- `source` — A recognized platform or provider-neutral capability such as `web`, `web-search`, `image-search`, `video-search`, `place-search`, or `finance`.
+- `source` — A recognized platform or provider-neutral capability such as `web`, `web-search`, `image-search`, `video-search`, `flight-search`, `place-search`, or `finance`.
 - `id` — Stable source identifier when available, otherwise `null`. Search feeds use an opaque SHA-256 identity derived from the normalized query and effective controls.
 - `url` — Canonical source URL.
 - `title` — Extracted title or `null`.

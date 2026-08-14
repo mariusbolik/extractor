@@ -178,12 +178,14 @@ ${apiExample}
 ## Documentation
 
 - [Developer documentation](${ORIGIN}/docs/)
+- [Flight search playground](${ORIGIN}/flights/): Try a one-way or round-trip flight request in the browser.
 - [Web search](${ORIGIN}/docs/search/): Discover relevant public pages through one GET request.
 - [Autocomplete](${ORIGIN}/docs/autocomplete/): Complete partial search input and continue with a ranked web search.
 - [X profiles and posts](${ORIGIN}/docs/x/): Extract exact public URLs or resolve one exact handle.
 - [News search](${ORIGIN}/docs/news/): Find current public coverage as a normalized article feed.
 - [Image search](${ORIGIN}/docs/images/): Find openly licensed images with source and license metadata.
 - [Video search](${ORIGIN}/docs/videos/): Find public video pages with available creator, duration, date, description, and thumbnail metadata.
+- [Flight search](${ORIGIN}/docs/flights/): Search public one-way and round-trip options with normalized itinerary, price, and carrier details.
 - [Places](${ORIGIN}/docs/places/): Resolve addresses, businesses, landmarks, and local categories with normalized coordinates.
 - [Website screenshots](${ORIGIN}/docs/screenshots/): Capture bounded WebP or PNG images of public pages with 30-day reuse.
 - [Finance](${ORIGIN}/docs/finance/): Search stock symbols and retrieve native or converted snapshots with configurable, bounded history.
@@ -210,6 +212,7 @@ ${apiExample}
 - [News search](${ORIGIN}/docs/news/)
 - [Image search](${ORIGIN}/docs/images/)
 - [Video search](${ORIGIN}/docs/videos/)
+- [Flight search](${ORIGIN}/docs/flights/)
 - [Place search](${ORIGIN}/docs/places/)
 - [Website screenshots](${ORIGIN}/docs/screenshots/)
 - [Finance](${ORIGIN}/docs/finance/)
@@ -338,6 +341,38 @@ Call GET ${API_ORIGIN}/videos to find public video pages.
 ${videoExample}
 
 JSON uses schema version 1 with a video-search feed containing semantic video items. Public source-page links and available creator, publication time, displayed relative upload time, description, duration, exact view count, and thumbnail metadata are returned. For “latest video of Taylor Swift,” send q=Taylor Swift official, platform=youtube, and sort=date; the first item is the newest matching artist upload. Omit official when the user wants any recent video about the subject. Safe search remains strict, direct streams are not returned, and successful searches may be cached for up to one hour.
+`,
+  '/docs/flights/': `# webstractor.com flight search
+
+Call \`GET ${API_ORIGIN}/flights\` to search public one-way or round-trip flight options.
+
+- \`origin\` and \`destination\`: required airport code, city, or location ID.
+- \`departure\`: required \`YYYY-MM-DD\` date.
+- \`return\`: optional \`YYYY-MM-DD\` return date; results then include outbound and return slices.
+- \`adults\`: optional integer from 1 to 9; default 1.
+- \`currency\`: optional three-letter ISO currency; default USD.
+- \`limit\`: optional integer from 1 to 30; default 20.
+- \`format\`: optional \`json\` (default) or \`markdown\`.
+- \`language\` and \`country\`: optional locale controls.
+
+Use \`GET ${API_ORIGIN}/flights/autocomplete?q=<partial location>\` before a search when you need public airport, city, or station matches.
+
+JSON uses schema version 1 with a \`flight-search\` feed. Document items expose available local times, stops, carriers, aircraft, and ordered \`flightSlices\`. \`flightPrice\` is an integer in the selected currency’s minor unit; use \`flightPriceDisplay\` for display. Prices and availability can change. Successful searches may be cached for up to one hour.
+`,
+  '/flights/': `# webstractor.com flight search playground
+
+> Try the public flight search API with a route, departure date, optional return date, number of adults, and price currency.
+
+Call \`GET ${API_ORIGIN}/flights\` for public one-way or round-trip flight options. Results are Markdown or schema-v1 JSON with local itinerary times, stops, carriers, aircraft when available, and prices in integer minor units.
+
+- \`origin\` and \`destination\`: airport code, city, or location ID.
+- \`departure\`: required \`YYYY-MM-DD\` date.
+- \`return\`: optional \`YYYY-MM-DD\` date.
+- \`adults\`: 1–9; default 1.
+- \`currency\`: three-letter ISO currency; default USD.
+- \`format\`: \`json\` or \`markdown\`.
+
+Use \`GET ${API_ORIGIN}/flights/autocomplete?q=<partial location>\` to resolve airport, city, or station input first. Flight results are public availability information, not bookings; prices and availability can change.
 `,
   '/docs/places/': `# webstractor.com place search
 
@@ -512,6 +547,21 @@ Use search for discovery, then extract selected result URLs for full content. Ma
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 - \`language\` and \`country\`: optional locale controls.
 - \`platform\`: optional \`any\` or \`youtube\`.
+
+## GET /v1/flights
+
+- \`origin\` and \`destination\`: required airport code, city, or location ID.
+- \`departure\`: required \`YYYY-MM-DD\` date.
+- \`return\`: optional \`YYYY-MM-DD\` date for paired round-trip itineraries.
+- \`adults\`: optional 1–9; default 1.
+- \`currency\`: optional three-letter ISO currency; default \`USD\`.
+- \`limit\`: optional 1–30; default 20.
+- \`format\`: optional \`json\` (default) or \`markdown\`.
+
+## GET /v1/flights/autocomplete
+
+- \`q\`: required partial airport, city, station, or IATA-code query, 2–120 characters.
+- \`format\`: optional \`json\` (default) or \`markdown\`.
 
 ## GET /v1/places
 

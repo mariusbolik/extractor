@@ -180,3 +180,56 @@ export async function fetchPublicJsonPost(
 
   throw new ExtractionError('upstream_error', 'The source redirected too many times.', 502);
 }
+
+/**
+ * Submit form data to a fixed public endpoint. Like the JSON variant, this
+ * deliberately omits credentials and retains the guarded redirect, timeout,
+ * and response-size policy used by all portable adapters.
+ */
+export async function fetchPublicFormPost(
+  initialUrl: URL,
+  form: URLSearchParams,
+  fetcher: typeof fetch = fetch,
+  additionalHeaders: Record<string, string> = {},
+  timeoutMs = FETCH_TIMEOUT_MS,
+): Promise<FetchedPage> {
+  let current = validateTargetUrl(initialUrl.toString());
+
+  for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects += 1) {
+    let response: Response;
+    try {
+      response = await fetcher(current, {
+        method: 'POST',
+        redirect: 'manual',
+        credentials: 'omit',
+        signal: AbortSignal.timeout(timeoutMs),
+        headers: {
+          Accept: 'application/json, text/plain;q=0.9, */*;q=0.1',
+          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          'User-Agent': 'webstractor.com/1.0 (+https://webstractor.com)',
+          ...additionalHeaders,
+        },
+        body: form,
+      });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'TimeoutError') {
+        throw new ExtractionError('timeout', `The source did not respond within ${Math.ceil(timeoutMs / 1_000)} seconds.`, 504);
+      }
+      throw new ExtractionError('upstream_error', 'The source could not be reached.', 502);
+    }
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location');
+      if (!location || redirects === MAX_REDIRECTS) throw new ExtractionError('upstream_error', 'The source redirected too many times.', 502);
+      current = validateTargetUrl(new URL(location, current).toString());
+      continue;
+    }
+    if (response.status === 404 || response.status === 410) throw new ExtractionError('not_found', 'The source was not found.', 404);
+    if (!response.ok) throw sourceResponseError(response.status);
+
+    const bodyBytes = await readBytesLimited(response);
+    const contentType = response.headers.get('content-type')?.toLowerCase() || '';
+    return { url: response.url || current.toString(), contentType, ...responseBody(bodyBytes, contentType), linkHeader: response.headers.get('link') };
+  }
+  throw new ExtractionError('upstream_error', 'The source redirected too many times.', 502);
+}

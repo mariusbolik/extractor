@@ -18,7 +18,7 @@ const description = 'The versioned webstractor.com JSON entity schema, including
       <tbody>
         <tr><td><code>schemaVersion</code></td><td><code>1</code></td><td>The response contract version.</td></tr>
         <tr><td><code>type</code></td><td>enum</td><td><code>document</code>, <code>article</code>, <code>product</code>, <code>post</code>, <code>profile</code>, <code>video</code>, <code>audio</code>, or <code>feed</code>.</td></tr>
-        <tr><td><code>source</code></td><td>enum</td><td>The recognized platform, <code>web</code>, or a provider-neutral capability such as <code>web-search</code>, <code>image-search</code>, <code>video-search</code>, <code>place-search</code>, or <code>finance</code>.</td></tr>
+        <tr><td><code>source</code></td><td>enum</td><td>The recognized platform, <code>web</code>, or a provider-neutral capability such as <code>web-search</code>, <code>image-search</code>, <code>video-search</code>, <code>flight-search</code>, <code>place-search</code>, or <code>finance</code>.</td></tr>
         <tr><td><code>id</code></td><td>string or null</td><td>A stable source identifier when available. Search feeds use an opaque SHA-256 identity derived from the normalized query and effective controls.</td></tr>
         <tr><td><code>url</code></td><td>URL</td><td>The canonical or submitted public URL.</td></tr>
         <tr><td><code>title</code></td><td>string or null</td><td>The entity title or display label.</td></tr>
@@ -70,6 +70,7 @@ const description = 'The versioned webstractor.com JSON entity schema, including
   <p>News search returns a <code>google-news</code> <code>feed</code> whose <code>article</code> items can include publishers, publication dates, summaries, and public links.</p>
   <p>Image search returns an <code>image-search</code> <code>feed</code> whose document items carry source pages, image media, creators, dimensions, and license fields when available.</p>
   <p>Video search returns a <code>video-search</code> <code>feed</code> whose semantic video items carry public source-page links and available creator, publication time, displayed relative upload time, description, duration, exact view count, and thumbnail metadata. Its <code>videoPlatform</code> and <code>videoSort</code> attributes record the effective source filter and relevance or newest-first ordering.</p>
+  <p>Flight search returns a <code>flight-search</code> <code>feed</code>. Its <code>flightResultType</code> is <code>itinerary</code> when document items include available duration, stop count, airline names, and ordered <code>flightSlices</code> with local segment times and aircraft details. <code>date-price</code> means a one-way fare for the requested date only; it has no invented itinerary fields. A <code>flightPrice</code> is an integer minor-unit amount; <code>flightPriceDisplay</code> is for display.</p>
   <p>Place search returns a <code>place-search</code> <code>feed</code> whose document items can carry coordinates, bounding boxes, structured addresses, categories, country codes, websites, phone numbers, and opening hours. Search feeds expose <code>resultCount</code> and their effective locale, timeframe, or filter settings.</p>
   <pre><code>{`{
   "schemaVersion": 1,

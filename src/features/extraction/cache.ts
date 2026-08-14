@@ -15,6 +15,7 @@ const NEWS_CACHE_VERSION = '2026-08-hashed-id-v4';
 const IMAGE_CACHE_VERSION = '2026-08-hashed-id-v3';
 const VIDEO_CACHE_VERSION = '2026-08-hashed-id-v8';
 const PLACE_CACHE_VERSION = '2026-08-hashed-id-v4';
+const FLIGHT_CACHE_VERSION = '2026-08-public-flights-v3';
 const FINANCE_CACHE_VERSION = '2026-08-content-free-json-v3';
 const FINANCE_SEARCH_CACHE_VERSION = '2026-08-hashed-id-v3';
 const FINANCE_MOVERS_CACHE_VERSION = '2026-08-hashed-id-v2';
@@ -204,6 +205,23 @@ export function apiCacheKey(request: Request): Request {
     if (longitude !== null) output.set('lon', longitude);
     output.set('type', input.get('type') || 'any');
   }
+  if (url.pathname === '/api/flights/autocomplete') {
+    output.set('q', normalizedQuery(input.get('q')));
+    output.set('language', language(input.get('language'), 'en-US'));
+    output.set('country', (input.get('country') || 'US').trim().toUpperCase());
+  }
+  if (url.pathname === '/api/flights') {
+    output.set('origin', normalizedQuery(input.get('origin')));
+    output.set('destination', normalizedQuery(input.get('destination')));
+    output.set('departure', input.get('departure')?.trim() ?? '');
+    const returnDate = input.get('return')?.trim();
+    if (returnDate) output.set('return', returnDate);
+    output.set('limit', input.get('limit') || '20');
+    output.set('adults', input.get('adults') || '1');
+    output.set('language', language(input.get('language'), 'en-US'));
+    output.set('country', (input.get('country') || 'US').trim().toUpperCase());
+    output.set('currency', (input.get('currency') || 'USD').trim().toUpperCase());
+  }
   if (url.pathname === '/api/finance') {
     output.set('symbol', (input.get('symbol') ?? '').trim().toUpperCase());
     output.set('timeframe', input.get('timeframe') || '1mo');
@@ -238,6 +256,8 @@ export function apiCacheKey(request: Request): Request {
             ? VIDEO_CACHE_VERSION
             : url.pathname === '/api/places'
               ? PLACE_CACHE_VERSION
+            : url.pathname === '/api/flights/autocomplete' || url.pathname === '/api/flights'
+              ? FLIGHT_CACHE_VERSION
             : url.pathname === '/api/finance/movers'
               ? FINANCE_MOVERS_CACHE_VERSION
             : url.pathname === '/api/finance/search'

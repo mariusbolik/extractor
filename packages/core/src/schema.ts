@@ -1,7 +1,7 @@
 import { z } from 'zod/v4';
 
 export const extractionSources = [
-  'web', 'pdf', 'web-search', 'autocomplete', 'image-search', 'video-search', 'place-search', 'finance', 'amazon', 'app-store', 'bluesky', 'google-news', 'google-play', 'hacker-news',
+  'web', 'pdf', 'web-search', 'autocomplete', 'image-search', 'video-search', 'place-search', 'flight-search', 'finance', 'amazon', 'app-store', 'bluesky', 'google-news', 'google-play', 'hacker-news',
   'instagram', 'mastodon', 'reddit', 'shopify', 'wechat', 'wikipedia', 'woocommerce', 'soundcloud', 'spotify', 'tiktok', 'vimeo', 'x', 'yahoo-finance', 'youtube',
 ] as const;
 
@@ -52,6 +52,32 @@ const MarketEventSchema = z.strictObject({
   numerator: z.number().positive().optional(),
   denominator: z.number().positive().optional(),
   splitRatio: z.string().optional(),
+});
+
+const FlightSegmentSchema = z.strictObject({
+  originCode: z.string().regex(/^[A-Z]{3}$/),
+  originName: z.string(),
+  destinationCode: z.string().regex(/^[A-Z]{3}$/),
+  destinationName: z.string(),
+  departureLocal: z.string(),
+  arrivalLocal: z.string(),
+  durationMinutes: nonNegativeInteger,
+  marketingCarrier: z.string().optional(),
+  marketingCarrierCode: z.string().optional(),
+  flightNumber: z.string().optional(),
+  operatingCarriers: z.array(z.string()).optional(),
+  aircraft: z.string().optional(),
+});
+
+const FlightSliceSchema = z.strictObject({
+  originCode: z.string().regex(/^[A-Z]{3}$/),
+  destinationCode: z.string().regex(/^[A-Z]{3}$/),
+  departureLocal: z.string(),
+  arrivalLocal: z.string(),
+  durationMinutes: nonNegativeInteger,
+  stopCount: nonNegativeInteger,
+  layovers: z.array(z.string()).optional(),
+  segments: z.array(FlightSegmentSchema).min(1),
 });
 
 const genericPageFields = {
@@ -118,6 +144,17 @@ const DocumentAttributesSchema = z.strictObject({
   marketState: z.string().optional(),
   history: z.array(MarketHistoryPointSchema).max(512).optional(),
   events: z.array(MarketEventSchema).max(128).optional(),
+  flightPrice: nonNegativeInteger.optional(),
+  flightCurrency: z.string().regex(/^[A-Z]{3}$/).optional(),
+  flightPriceDisplay: z.string().optional(),
+  flightResultType: z.enum(['itinerary', 'date-price']).optional(),
+  flightDurationMinutes: nonNegativeInteger.optional(),
+  flightStopCount: nonNegativeInteger.optional(),
+  flightAirlines: z.array(z.string()).optional(),
+  flightSlices: z.array(FlightSliceSchema).min(1).optional(),
+  flightLocationId: z.string().optional(),
+  flightLocationType: z.enum(['city', 'airport', 'station']).optional(),
+  flightAirportCode: z.string().regex(/^[A-Z]{3}$/).optional(),
 });
 const ArticleAttributesSchema = z.strictObject({
   ...genericPageFields,
@@ -213,6 +250,14 @@ const FeedAttributesSchema = z.strictObject({
   longitude: z.number().min(-180).max(180).optional(),
   resultCount: nonNegativeInteger.optional(),
   attribution: z.string().optional(),
+  flightTrip: z.enum(['one-way', 'round-trip']).optional(),
+  flightOrigin: z.string().optional(),
+  flightDestination: z.string().optional(),
+  flightDepartureDate: z.string().optional(),
+  flightReturnDate: z.string().optional(),
+  flightAdults: positiveInteger.optional(),
+  flightCurrency: z.string().regex(/^[A-Z]{3}$/).optional(),
+  flightResultType: z.enum(['itinerary', 'date-price']).optional(),
 });
 
 const commonShape = {

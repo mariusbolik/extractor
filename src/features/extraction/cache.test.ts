@@ -42,6 +42,8 @@ describe('apiCacheKey', () => {
       '/api/news?q=AI',
       '/api/images?q=coral',
       '/api/videos?q=workers',
+      '/api/flights?origin=BER&destination=JFK&departure=2026-10-15',
+      '/api/flights/autocomplete?q=Berlin',
       '/api/places?q=Berlin',
       '/api/finance?symbol=AAPL',
       '/api/finance/search?q=Apple',
@@ -200,6 +202,16 @@ describe('apiCacheKey', () => {
 
     const canonicalMapQuery = apiCacheKey(new Request('https://extractor.test/api/places?q=coffee+Berlin'));
     expect(mapConcise.url).toBe(canonicalMapQuery.url);
+
+    const flightConcise = apiCacheKey(new Request('https://extractor.test/api/flights?origin=BER&destination=JFK&departure=2026-10-15'));
+    const flightExplicit = apiCacheKey(new Request('https://extractor.test/api/flights?origin=%20BER%20&destination=JFK&departure=2026-10-15&limit=20&adults=1&language=en-US&country=us&currency=usd&format=json&ignored=1'));
+    expect(flightConcise.url).toBe(flightExplicit.url);
+    expect(new URL(flightConcise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-public-flights-v3');
+    const returnFlight = apiCacheKey(new Request('https://extractor.test/api/flights?origin=BER&destination=JFK&departure=2026-10-15&return=2026-10-22'));
+    expect(returnFlight.url).not.toBe(flightConcise.url);
+    const flightAutocomplete = apiCacheKey(new Request('https://extractor.test/api/flights/autocomplete?q=%20Berlin%20&language=en-US&country=us'));
+    expect(new URL(flightAutocomplete.url).searchParams.get('q')).toBe('Berlin');
+    expect(new URL(flightAutocomplete.url).searchParams.get('__webstractor_cache')).toBe('2026-08-public-flights-v3');
   });
 
   it('removes unknown parameters while preserving effective controls', () => {

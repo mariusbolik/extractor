@@ -1456,6 +1456,7 @@ try {
   const legalRoutes = ['/privacy/', '/legal/', '/terms/'];
   const contentRoutes = [
     ...platformRoutes,
+    '/flights/',
     '/docs/search/', '/docs/autocomplete/', '/docs/news/', '/docs/images/', '/docs/videos/', '/docs/places/', '/docs/screenshots/', '/docs/finance/', '/docs/mcp/', '/docs/api/', '/docs/schema/', '/docs/sources/', '/docs/limitations/', '/pricing/', '/contact/',
     '/alternatives/', '/blog/',
     ...alternativePages.map((item) => `/alternatives/${item.slug}/`),
@@ -1658,11 +1659,35 @@ try {
   assert.match(await financePlayground.locator('[data-finance-raw]').getAttribute('href') || '', /quote=EUR/);
   await assertNoHorizontalOverflow('finance playground');
 
+  // The flight page is a dedicated public playground, not a URL extractor.
+  // Reuse the flight query warmed above so this production UI check remains
+  // deterministic and does not add extra upstream work.
+  await page.goto(`${origin}/flights/`, { waitUntil: 'networkidle' });
+  const flightPlayground = page.locator('[data-flight-playground]');
+  assert.equal(await flightPlayground.locator('form[action="/api/flights"][method="get"]').count(), 1, 'Flight page is missing its search playground');
+  await flightPlayground.locator('input[name="origin"]').fill('BER');
+  await flightPlayground.locator('input[name="destination"]').fill('JFK');
+  await flightPlayground.locator('input[name="departure"]').fill('2026-11-18');
+  await flightPlayground.locator('input[name="return"]').fill('2026-11-25');
+  await flightPlayground.locator('select[name="currency"]').selectOption('EUR');
+  await flightPlayground.locator('input[name="format"][value="json"]').check();
+  const flightPlaygroundResponse = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/flights' && url.searchParams.get('origin') === 'BER'
+      && url.searchParams.get('destination') === 'JFK' && url.searchParams.get('departure') === '2026-11-18'
+      && url.searchParams.get('return') === '2026-11-25' && url.searchParams.get('format') === 'json';
+  });
+  await flightPlayground.locator('button[type="submit"]').click({ force: true });
+  assert.equal((await flightPlaygroundResponse).status(), 200, 'Flight playground JSON request failed');
+  await page.waitForFunction(() => /"source":\s*"flight-search"/.test(document.querySelector('[data-flight-output]')?.textContent || ''));
+  assert.match(await flightPlayground.locator('[data-flight-raw]').getAttribute('href') || '', /format=json/);
+  await assertNoHorizontalOverflow('flight playground');
+
   const sitemapResponse = await page.request.get(`${origin}/sitemap.xml`);
   assert.equal(sitemapResponse.status(), 200, '/sitemap.xml is unavailable');
   assert.match(sitemapResponse.headers()['content-type'] || '', /^application\/xml/i);
   const sitemap = await sitemapResponse.text();
-  const expectedSitemapUrls = 24 + platformPageList.length + alternativePages.length + platformArticles.length;
+  const expectedSitemapUrls = 25 + platformPageList.length + alternativePages.length + platformArticles.length;
   assert.equal((sitemap.match(/<loc>/g) || []).length, expectedSitemapUrls, 'Sitemap does not contain every public page');
   for (const route of contentRoutes) {
     assert.ok(sitemap.includes(`${origin}${route}`), `${route} is missing from sitemap.xml`);
@@ -1696,6 +1721,9 @@ try {
   await page.goto(`${origin}/yahoo-finance/`, { waitUntil: 'networkidle' });
   await assertNoHorizontalOverflow('mobile finance playground');
   assert.equal(await page.locator('[data-finance-playground]').count(), 1, 'Mobile Yahoo Finance page lost its finance playground');
+  await page.goto(`${origin}/flights/`, { waitUntil: 'networkidle' });
+  await assertNoHorizontalOverflow('mobile flight playground');
+  assert.equal(await page.locator('[data-flight-playground]').count(), 1, 'Mobile flight page lost its flight playground');
 
   assert.deepEqual(browserErrors, [], `Chromium reported errors:\n${browserErrors.join('\n')}`);
   process.stdout.write('Chromium production smoke passed: site-restricted web search, news, image, creator video, place/map, stock search, market movers, finance; MCP; extraction adapters; alternatives; all platform articles; gated legal pages; sitemap.xml; docs; pricing; contact; and desktop/mobile layouts.\n');

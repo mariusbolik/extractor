@@ -1,0 +1,104 @@
+---
+import { Icon } from 'astro-icon/components';
+---
+
+<section class="overflow-hidden rounded-[18px] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-md)]" aria-labelledby="flight-playground-heading" data-flight-playground>
+  <div class="grid lg:grid-cols-[minmax(0,.72fr)_minmax(0,1.28fr)]">
+    <div class="border-b border-[var(--line)] bg-[var(--surface-muted)] p-[clamp(24px,4vw,42px)] lg:border-r lg:border-b-0">
+      <p class="font-mono text-[0.67rem] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Live request</p>
+      <h2 class="mt-5 max-w-[10ch] font-heading text-[clamp(2.3rem,4.2vw,4rem)] leading-[.92] tracking-[-.045em]" id="flight-playground-heading">A route, with the facts attached.</h2>
+      <p class="mt-6 max-w-[33ch] leading-[1.65] text-[var(--ink-muted)]">Compare public flight options as structured data. No traveller, account, or payment details are requested.</p>
+      <div class="mt-10 flex items-center gap-3 border-t border-[var(--line)] pt-5 font-mono text-[0.64rem] font-semibold uppercase tracking-[0.11em] text-[var(--ink-faint)]">
+        <Icon class="size-4 text-[var(--accent)]" name="heroicons:information-circle" aria-hidden="true" /> Prices can change · Not a booking service
+      </div>
+    </div>
+
+    <form class="p-[clamp(24px,4vw,42px)]" action="/api/flights" method="get" data-flight-form>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="grid gap-2 text-[0.8rem] font-bold" for="flight-origin">From
+          <input class="min-h-[52px] rounded-[7px] border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2.5 font-mono uppercase placeholder:normal-case focus:outline-2 focus:outline-offset-2 focus:outline-[var(--accent)]" id="flight-origin" name="origin" value="BER" placeholder="BER or Berlin" maxlength="120" required />
+        </label>
+        <label class="grid gap-2 text-[0.8rem] font-bold" for="flight-destination">To
+          <input class="min-h-[52px] rounded-[7px] border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2.5 font-mono uppercase placeholder:normal-case focus:outline-2 focus:outline-offset-2 focus:outline-[var(--accent)]" id="flight-destination" name="destination" value="JFK" placeholder="JFK or New York" maxlength="120" required />
+        </label>
+      </div>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        <label class="grid gap-2 text-[0.8rem] font-bold" for="flight-departure">Departure
+          <input class="min-h-[52px] rounded-[7px] border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2.5 font-mono focus:outline-2 focus:outline-offset-2 focus:outline-[var(--accent)]" id="flight-departure" name="departure" type="date" required data-flight-departure />
+        </label>
+        <label class="grid gap-2 text-[0.8rem] font-bold" for="flight-return">Return <span class="font-normal text-[var(--ink-muted)]">optional</span>
+          <input class="min-h-[52px] rounded-[7px] border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2.5 font-mono focus:outline-2 focus:outline-offset-2 focus:outline-[var(--accent)]" id="flight-return" name="return" type="date" data-flight-return />
+        </label>
+      </div>
+      <div class="mt-4 grid gap-4 sm:grid-cols-3">
+        <label class="grid gap-2 text-[0.8rem] font-bold">Adults
+          <select class="min-h-[52px] rounded-[7px] border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2.5" name="adults"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+        </label>
+        <label class="grid gap-2 text-[0.8rem] font-bold">Currency
+          <select class="min-h-[52px] rounded-[7px] border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2.5 font-mono" name="currency"><option value="EUR">EUR</option><option value="USD">USD</option><option value="GBP">GBP</option><option value="CHF">CHF</option></select>
+        </label>
+        <fieldset class="border-0 p-0"><legend class="mb-2 text-[0.8rem] font-bold">Format</legend><div class="flex min-h-[52px] items-center gap-3 rounded-[7px] border border-[var(--line)] bg-[var(--paper)] px-3"><label class="inline-flex items-center gap-1.5 text-sm"><input type="radio" name="format" value="markdown" checked /> Markdown</label><label class="inline-flex items-center gap-1.5 text-sm"><input type="radio" name="format" value="json" /> JSON</label></div></fieldset>
+      </div>
+      <input type="hidden" name="limit" value="10" />
+      <button class="mt-6 inline-flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--ink)] bg-[var(--ink)] px-5 py-3 font-semibold text-[var(--paper)] shadow-[var(--shadow-sm)] transition-[transform,box-shadow] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)] disabled:cursor-wait disabled:opacity-70" type="submit" data-flight-submit><span data-flight-submit-label>Search flight options</span><Icon class="size-5" name="heroicons:arrow-right" aria-hidden="true" /></button>
+    </form>
+  </div>
+  <div class="border-t border-[var(--line)] p-[clamp(22px,3vw,36px)]" data-flight-result hidden aria-live="polite">
+    <div class="flex flex-wrap items-center justify-between gap-3"><span class="font-mono text-[0.72rem] font-bold uppercase tracking-[0.14em]" data-flight-result-label>Result</span><a class="font-bold underline underline-offset-4" target="_blank" rel="noopener" data-flight-raw>Open raw response</a></div>
+    <pre class="mt-4 max-h-[580px] max-w-full overflow-auto rounded-[9px] border border-[var(--code-line)] bg-[var(--code-surface)] p-5 text-[0.79rem] leading-[1.65] text-[var(--code-ink)] whitespace-pre-wrap"><code class="bg-transparent p-0 text-inherit" data-flight-output></code></pre>
+  </div>
+</section>
+
+<script>
+  const playground = document.querySelector<HTMLElement>('[data-flight-playground]');
+  const form = playground?.querySelector<HTMLFormElement>('[data-flight-form]');
+  const departure = playground?.querySelector<HTMLInputElement>('[data-flight-departure]');
+  const returnDate = playground?.querySelector<HTMLInputElement>('[data-flight-return]');
+  const submit = playground?.querySelector<HTMLButtonElement>('[data-flight-submit]');
+  const submitLabel = playground?.querySelector<HTMLElement>('[data-flight-submit-label]');
+  const result = playground?.querySelector<HTMLElement>('[data-flight-result]');
+  const resultLabel = playground?.querySelector<HTMLElement>('[data-flight-result-label]');
+  const output = playground?.querySelector<HTMLElement>('[data-flight-output]');
+  const raw = playground?.querySelector<HTMLAnchorElement>('[data-flight-raw]');
+
+  function isoDate(daysFromNow: number): string {
+    const date = new Date();
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() + daysFromNow);
+    return date.toISOString().slice(0, 10);
+  }
+
+  const earliestDeparture = isoDate(14);
+  if (departure && (!departure.value || departure.value < earliestDeparture)) departure.value = earliestDeparture;
+  departure?.addEventListener('change', () => {
+    if (returnDate && returnDate.value && returnDate.value < departure.value) returnDate.value = departure.value;
+  });
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!form || !submit || !submitLabel || !result || !resultLabel || !output || !raw) return;
+    const endpoint = new URL('/api/flights', window.location.origin);
+    endpoint.search = new URLSearchParams(new FormData(form) as unknown as Record<string, string>).toString();
+    for (const [key, value] of [...endpoint.searchParams]) if (!value) endpoint.searchParams.delete(key);
+    const format = endpoint.searchParams.get('format') === 'json' ? 'json' : 'markdown';
+    submit.disabled = true;
+    submitLabel.textContent = 'Searching flight options…';
+    result.hidden = false;
+    output.textContent = 'Finding public flight options…';
+    raw.href = endpoint.toString();
+    try {
+      const response = await fetch(endpoint, { credentials: 'same-origin', headers: { 'X-Webstractor-Web-Client': '1' } });
+      const body = await response.text();
+      if (format === 'json') {
+        try { output.textContent = JSON.stringify(JSON.parse(body), null, 2); } catch { output.textContent = body; }
+      } else output.textContent = body;
+      resultLabel.textContent = response.ok ? `${format} result` : `HTTP ${response.status}`;
+    } catch {
+      output.textContent = 'The request could not reach webstractor.com. Check your connection and try again.';
+      resultLabel.textContent = 'Network error';
+    } finally {
+      submit.disabled = false;
+      submitLabel.textContent = 'Search flight options';
+    }
+  });
+</script>

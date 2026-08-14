@@ -6,6 +6,7 @@ export { searchXUsers } from './x-user-search';
 export { searchImages } from './images';
 export { normalizeVideoCreator, searchVideos } from './videos';
 export { searchPlaces } from './places';
+export { autocompleteFlightLocations, searchFlights } from './flights';
 export { searchNews } from './news';
 export type { NewsDependencies } from './news';
 export { searchStocks } from './finance-search';
@@ -50,6 +51,10 @@ export type {
   NewsTimeframe,
   PlaceSearchDependencies,
   PlaceType,
+  FlightSearchDependencies,
+  FlightSegment,
+  FlightSlice,
+  FlightTrip,
 } from './types';
 export {
   ExtractionEntitySchema,

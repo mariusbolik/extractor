@@ -12,6 +12,8 @@ No account is required for 10 successful uncached operations per IP each UTC day
 - [News search](https://webstractor.com/docs/news/): Find current public coverage through `GET /v1/news`.
 - [Image search](https://webstractor.com/docs/images/): Find openly licensed images through `GET /v1/images`.
 - [Video search](https://webstractor.com/docs/videos/): Find public videos through `GET /v1/videos`, with `platform=youtube` for YouTube-only results.
+- [Flight search playground](https://webstractor.com/flights/): Try public one-way or round-trip flight options in the browser.
+- [Flight search](https://webstractor.com/docs/flights/): Search public one-way or round-trip flight options through `GET /v1/flights`, and resolve airport or city input through `GET /v1/flights/autocomplete`.
 - [Places](https://webstractor.com/docs/places/): Resolve addresses, businesses, landmarks, and local categories through `GET /v1/places`.
 - [Website screenshots](https://webstractor.com/docs/screenshots/): Capture bounded public webpages through `GET /v1/screenshot` as WebP or PNG with 30-day reuse.
 - [Finance](https://webstractor.com/docs/finance/): Search equity or crypto symbols, retrieve daily market movers, and get native or converted market snapshots through `GET /v1/finance/search`, `GET /v1/finance/movers`, and `GET /v1/finance`.
@@ -35,6 +37,7 @@ No account is required for 10 successful uncached operations per IP each UTC day
 - [News endpoint](https://api.webstractor.com/v1/news?q=AI%20infrastructure&format=json): Example JSON news request.
 - [Image endpoint](https://api.webstractor.com/v1/images?q=coral%20reef&format=json): Example JSON image request.
 - [Video endpoint](https://api.webstractor.com/v1/videos?q=Cloudflare%20Workers%20tutorial&format=json): Example JSON video request.
+- [Flight endpoint](https://api.webstractor.com/v1/flights?origin=BER&destination=JFK&departure=2026-10-15&format=json): Example JSON flight request.
 - [Place endpoint](https://api.webstractor.com/v1/places?q=Brandenburg%20Gate%20Berlin&format=json): Example JSON place request.
 - [Screenshot endpoint](https://api.webstractor.com/v1/screenshot?url=https%3A%2F%2Fexample.com%2F&width=1440&height=900&format=webp): Example WebP screenshot request.
 - [Finance endpoint](https://api.webstractor.com/v1/finance?symbol=AAPL&timeframe=1mo&format=json): Example JSON market request.
