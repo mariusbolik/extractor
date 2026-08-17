@@ -9,11 +9,16 @@ const description = 'Complete partial public search queries through a cacheable 
 <DocsLayout {title} {description} path="/docs/autocomplete/">
   <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Autocomplete</p>
   <h1>Finish the query before searching.</h1>
-  <p class="text-[1.08rem]">Turn partial input into up to ten ordered search-query suggestions. Every result links directly to the equivalent Webstractor web-search request.</p>
+  <p class="text-[1.08rem]">Turn partial input into up to ten ordered suggestions for web, shopping, videos, news, images, places, or travel. Every result links directly to the matching Webstractor search request.</p>
 
   <h2>Request</h2>
   <pre><code>curl --get 'https://api.webstractor.com/v1/autocomplete' \
   --data-urlencode 'q=cloudflare wor' \
+  --data-urlencode 'format=json'
+
+curl --get 'https://api.webstractor.com/v1/autocomplete' \
+  --data-urlencode 'q=headphones' \
+  --data-urlencode 'type=shopping' \
   --data-urlencode 'format=json'</code></pre>
 
   <div class="overflow-x-auto">
@@ -22,6 +27,7 @@ const description = 'Complete partial public search queries through a cacheable 
       <tbody>
         <tr><td><code>q</code></td><td>Yes</td><td>A partial search query of up to 200 characters.</td></tr>
         <tr><td><code>limit</code></td><td>No</td><td>An integer from <code>1</code> to <code>10</code>. Default: <code>10</code>.</td></tr>
+        <tr><td><code>type</code></td><td>No</td><td><code>web</code> (default), <code>shopping</code>, <code>videos</code>, <code>news</code>, <code>images</code>, <code>places</code>, or <code>travel</code>. <code>maps</code> is accepted as an alias of <code>places</code>.</td></tr>
         <tr><td><code>language</code></td><td>No</td><td>Canonical BCP 47 language tag. Default: <code>en-US</code>.</td></tr>
         <tr><td><code>country</code></td><td>No</td><td>Two-letter ISO country code. Default: <code>US</code>.</td></tr>
         <tr><td><code>format</code></td><td>No</td><td><code>json</code> (default) or <code>markdown</code>.</td></tr>
@@ -30,7 +36,7 @@ const description = 'Complete partial public search queries through a cacheable 
   </div>
 
   <h2>JSON response</h2>
-  <p>JSON uses schema version 1 with <code>type: "feed"</code> and <code>source: "autocomplete"</code>. Suggestions are content-free <code>document</code> items in rank order. Their <code>url</code> fields call <code>/v1/search</code> with the suggested text and requested locale.</p>
+  <p>JSON uses schema version 1 with <code>type: "feed"</code> and <code>source: "autocomplete"</code>. Suggestions are content-free <code>document</code> items in rank order. Their <code>url</code> fields call the matching search contract: <code>/v1/search</code> for web and shopping, <code>/v1/videos</code>, <code>/v1/news</code>, <code>/v1/images</code>, <code>/v1/places</code>, or <code>/v1/flights/autocomplete</code> for travel.</p>
   <pre><code>{`{
   "schemaVersion": 1,
   "type": "feed",
@@ -43,6 +49,7 @@ const description = 'Complete partial public search queries through a cacheable 
   "media": [],
   "attributes": {
     "feedType": "autocomplete",
+    "autocompleteType": "web",
     "query": "cloudflare wor",
     "language": "en-US",
     "country": "US",
@@ -69,6 +76,7 @@ const description = 'Complete partial public search queries through a cacheable 
     <li>Successful requests are cached for up to one hour. Identical cache hits are not billed and bypass upstream work.</li>
     <li>Autocomplete uses the standard 60 requests per client per minute limit.</li>
     <li>Language and country affect suggestion selection. Strict filtering cannot be disabled.</li>
+    <li>Use <code>type=shopping</code> for product queries, <code>type=videos</code>, <code>type=news</code>, <code>type=images</code>, <code>type=places</code>, or <code>type=travel</code> for airport and city matches. The default remains web search.</li>
     <li>Suggestions and rankings can change, and a partial query may return an empty feed.</li>
   </ul>
 </DocsLayout>

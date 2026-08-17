@@ -11,6 +11,7 @@ export {
   getMarketData,
   getMarketMovers,
   normalizeFinanceQuoteCurrency,
+  normalizeAutocompleteType,
   normalizeChoice,
   normalizeCoordinate,
   normalizeCountryCode,
@@ -76,6 +77,7 @@ export type {
   NewsTimeframe,
   SearchDependencies,
   AutocompleteDependencies,
+  AutocompleteType,
   XUserSearchDependencies,
 } from '@webstractor/core';
 export {

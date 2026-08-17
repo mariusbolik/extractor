@@ -7,7 +7,7 @@ No account is required for 10 successful uncached operations per IP each UTC day
 ## API
 
 - [Web search](https://webstractor.com/docs/search/): Discover relevant public pages or direct PDF sources through `GET /v1/search`.
-- [Autocomplete](https://webstractor.com/docs/autocomplete/): Complete partial search input through `GET /v1/autocomplete`.
+- [Autocomplete](https://webstractor.com/docs/autocomplete/): Complete partial search input through `GET /v1/autocomplete`, including shopping, videos, news, images, places, and travel.
 - [X profiles and posts](https://webstractor.com/docs/x/): Extract exact public X URLs through `GET /v1/extract` or resolve one exact handle through `GET /v1/x/users` and MCP tool `get_x_profile`.
 - [News search](https://webstractor.com/docs/news/): Find current public coverage through `GET /v1/news`.
 - [Image search](https://webstractor.com/docs/images/): Find openly licensed images through `GET /v1/images`.

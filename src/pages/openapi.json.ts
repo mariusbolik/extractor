@@ -273,7 +273,7 @@ export const GET: APIRoute = () => {
         get: {
           operationId: 'autocompleteSearch',
           summary: 'Complete a partial search query',
-          description: 'Returns up to ten ordered query suggestions as a schema-versioned feed or raw Markdown. Each suggestion links to the corresponding Webstractor web-search request. Successful responses are cached for one hour.',
+          description: 'Returns up to ten ordered query suggestions as a schema-versioned feed or raw Markdown. Each suggestion links to the matching Webstractor search contract for the requested type. Successful responses are cached for one hour.',
           parameters: [
             {
               name: 'q',
@@ -289,6 +289,13 @@ export const GET: APIRoute = () => {
               required: false,
               description: 'Maximum number of ordered suggestions.',
               schema: { type: 'integer', minimum: 1, maximum: 10, default: 10 },
+            },
+            {
+              name: 'type',
+              in: 'query',
+              required: false,
+              description: 'Suggestion vertical. maps is accepted as an alias of places. travel returns airport, city, and station matches.',
+              schema: { type: 'string', enum: ['web', 'shopping', 'videos', 'news', 'images', 'places', 'maps', 'travel'], default: 'web' },
             },
             {
               name: 'format',

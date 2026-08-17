@@ -21,6 +21,11 @@ const autocompleteExample = `~~~sh
 curl --get '${API_ORIGIN}/autocomplete' \\
   --data-urlencode 'q=cloudflare wor' \\
   --data-urlencode 'format=json'
+
+curl --get '${API_ORIGIN}/autocomplete' \\
+  --data-urlencode 'q=headphones' \\
+  --data-urlencode 'type=shopping' \\
+  --data-urlencode 'format=json'
 ~~~`;
 
 const xProfileExample = `~~~sh
@@ -91,7 +96,7 @@ ${searchExample}
 
 ## Complete a partial query
 
-Call GET ${API_ORIGIN}/autocomplete with a required partial q, optional limit from 1 to 10, optional locale controls, and format=markdown or format=json.
+Call GET ${API_ORIGIN}/autocomplete with a required partial q, optional limit from 1 to 10, optional type=web|shopping|videos|news|images|places|travel, optional locale controls, and format=markdown or format=json.
 
 ${autocompleteExample}
 
@@ -279,13 +284,14 @@ Call GET ${API_ORIGIN}/autocomplete to complete partial public search input.
 
 - q: required partial query, up to 200 characters.
 - limit: optional integer from 1 to 10; default 10.
+- type: optional web (default), shopping, videos, news, images, places, or travel. maps is accepted as an alias of places.
 - format: optional json (default) or markdown.
 - language: optional canonical BCP 47 tag; default en-US.
 - country: optional two-letter country; default US.
 
 ${autocompleteExample}
 
-JSON uses schema version 1 with an autocomplete feed containing ordered document items. Each item contains a suggestion and links to the corresponding Webstractor web-search request. Strict filtering remains enabled. Successful requests may be cached for up to one hour.
+JSON uses schema version 1 with an autocomplete feed containing ordered document items. Each item contains a suggestion and links to the matching Webstractor search request for that type. Strict filtering remains enabled. Successful requests may be cached for up to one hour.
 `,
   '/docs/x/': `# webstractor.com X profiles and posts
 
@@ -525,6 +531,7 @@ Use search for discovery, then extract selected result URLs for full content. Ma
 
 - q: required partial query, up to 200 characters.
 - limit: optional integer from 1 to 10.
+- type: optional web (default), shopping, videos, news, images, places, or travel. maps is accepted as an alias of places.
 - language and country: optional locale controls.
 - format: optional json (default) or markdown.
 

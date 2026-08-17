@@ -9,7 +9,7 @@ import { canonicalApiUrlForInternal } from './public-api-route';
 
 export const API_CACHE_VERSION = '2026-08-structured-collections-v25';
 const SEARCH_CACHE_VERSION = '2026-08-direct-safe-search-v17';
-const AUTOCOMPLETE_CACHE_VERSION = '2026-08-autocomplete-v2';
+const AUTOCOMPLETE_CACHE_VERSION = '2026-08-autocomplete-v3';
 const X_USER_SEARCH_CACHE_VERSION = '2026-08-x-user-search-v2';
 const NEWS_CACHE_VERSION = '2026-08-hashed-id-v4';
 const IMAGE_CACHE_VERSION = '2026-08-hashed-id-v3';
@@ -163,6 +163,8 @@ export function apiCacheKey(request: Request): Request {
     output.set('limit', input.get('limit') || '10');
     output.set('language', language(input.get('language'), 'en-US'));
     output.set('country', (input.get('country') || 'US').trim().toUpperCase());
+    const type = (input.get('type') || 'web').trim().toLowerCase();
+    output.set('type', type === 'maps' ? 'places' : type);
   }
   if (url.pathname === '/api/x/users') {
     output.set('q', normalizedQuery(input.get('q')));

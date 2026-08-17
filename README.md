@@ -39,6 +39,7 @@ GET https://api.webstractor.com/v1/extract?url=https%3A%2F%2Fexample.com&format=
 GET https://api.webstractor.com/v1/search?q=Cloudflare%20Workers&limit=10&format=json
 GET https://api.webstractor.com/v1/search?q=climate%20report&filetype=pdf&limit=10&format=json
 GET https://api.webstractor.com/v1/autocomplete?q=cloudflare%20wor&limit=10&format=json
+GET https://api.webstractor.com/v1/autocomplete?q=headphones&type=shopping&format=json
 POST https://api.webstractor.com/v1/extract?format=markdown (multipart field: file=@report.pdf)
 GET https://api.webstractor.com/v1/news?q=AI%20infrastructure&limit=10&format=json
 GET https://api.webstractor.com/v1/images?q=coral%20reef&limit=10&format=json

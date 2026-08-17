@@ -232,6 +232,7 @@ const TimedMediaAttributesSchema = z.strictObject({
 });
 const FeedAttributesSchema = z.strictObject({
   feedType: z.string().optional(),
+  autocompleteType: z.enum(['web', 'shopping', 'videos', 'news', 'images', 'places', 'travel']).optional(),
   fileType: z.string().optional(),
   query: z.string().optional(),
   description: z.string().optional(),

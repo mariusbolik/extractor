@@ -121,6 +121,7 @@ export type FinanceMoverList = 'gainers' | 'losers' | 'active';
 export type PlaceType = 'any' | 'house' | 'street' | 'locality' | 'city' | 'county' | 'state' | 'country' | 'other';
 export type NewsTimeframe = 'any' | '1h' | '1d' | '7d' | '30d';
 export type FlightTrip = 'one-way' | 'round-trip';
+export type AutocompleteType = 'web' | 'shopping' | 'videos' | 'news' | 'images' | 'places' | 'travel';
 
 export interface FlightSegment {
   originCode: string;
@@ -186,6 +187,7 @@ export interface EntityAttributes {
   postCount?: number;
   totalLikeCount?: number;
   feedType?: string;
+  autocompleteType?: AutocompleteType;
   query?: string;
   description?: string;
   language?: string;
@@ -407,6 +409,8 @@ export interface AutocompleteDependencies {
   limit?: number;
   language?: string;
   country?: string;
+  /** Suggestion vertical. Default web. `maps` is accepted as an alias of places. */
+  type?: AutocompleteType | 'maps';
 }
 
 export interface XUserSearchDependencies {

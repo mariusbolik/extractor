@@ -85,6 +85,7 @@ Search JSON is a schema-v1 `web-search` feed. Its ordered `document` items conta
 
 - `q` — Required partial search query. Maximum length: 200 characters.
 - `limit` — Optional integer from 1 to 10. Default: 10.
+- `type` — Optional `web` (default), `shopping`, `videos`, `news`, `images`, `places`, or `travel`. `maps` is accepted as an alias of `places`.
 - `format` — Optional. Use `json` (default) or `markdown`.
 - `language` — Optional canonical BCP 47 tag. Default: `en-US`.
 - `country` — Optional two-letter country. Default: `US`.
@@ -93,9 +94,14 @@ Search JSON is a schema-v1 `web-search` feed. Its ordered `document` items conta
 curl --get 'https://api.webstractor.com/v1/autocomplete' \
   --data-urlencode 'q=cloudflare wor' \
   --data-urlencode 'format=json'
+
+curl --get 'https://api.webstractor.com/v1/autocomplete' \
+  --data-urlencode 'q=headphones' \
+  --data-urlencode 'type=shopping' \
+  --data-urlencode 'format=json'
 ```
 
-Autocomplete JSON is a schema-v1 `autocomplete` feed. Its ordered `document` items contain suggestion text and links to the corresponding Webstractor search request.
+Autocomplete JSON is a schema-v1 `autocomplete` feed. Its ordered `document` items contain suggestion text and links to the matching Webstractor search request for the selected type.
 
 ## X profile and post extraction
 

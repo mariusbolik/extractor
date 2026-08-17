@@ -24,7 +24,7 @@ MCP clients can instead connect to `https://webstractor.com/mcp` and call the re
 
 For discovery, call `GET https://api.webstractor.com/v1/search` with a required `q`, optional `limit`, canonical BCP 47 `language`, two-letter `country`, optional `filetype=pdf`, and `format=json|markdown`. MCP clients can call `search_web`. Safe search is always strict.
 
-For partial query input, call `GET https://api.webstractor.com/v1/autocomplete` with a required `q`, optional `limit`, canonical BCP 47 `language`, two-letter `country`, and `format=json|markdown`. Suggestions link to the equivalent `/v1/search` request. Safe search is always strict.
+For partial query input, call `GET https://api.webstractor.com/v1/autocomplete` with a required `q`, optional `limit`, optional `type=web|shopping|videos|news|images|places|travel`, canonical BCP 47 `language`, two-letter `country`, and `format=json|markdown`. `type` defaults to `web`; `maps` is accepted as an alias of `places`. Suggestions link to the matching search contract. Safe search is always strict.
 
 For current coverage, call `GET https://api.webstractor.com/v1/news` with a required `q`, optional locale, `timeframe=any|1h|1d|7d|30d`, limit, and format. MCP clients can call `search_news`.
 

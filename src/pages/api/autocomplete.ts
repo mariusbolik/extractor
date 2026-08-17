@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import {
   ExtractionError,
   isCanonicalResultRequest,
+  normalizeAutocompleteType,
   normalizeCountryCode,
   normalizeLanguageTag,
   normalizeSearchQuery,
@@ -59,10 +60,12 @@ export const GET: APIRoute = async ({ request, url }) => {
   let query: string;
   let language: string;
   let country: string;
+  let type: ReturnType<typeof normalizeAutocompleteType>;
   try {
     query = normalizeSearchQuery(url.searchParams.get('q') ?? '');
     language = normalizeLanguageTag(url.searchParams.get('language') ?? undefined, 'en-US');
     country = normalizeCountryCode(url.searchParams.get('country') ?? undefined, 'US')!;
+    type = normalizeAutocompleteType(url.searchParams.get('type') ?? undefined);
   } catch (error) {
     return errorResponse(error);
   }
@@ -73,6 +76,7 @@ export const GET: APIRoute = async ({ request, url }) => {
   if (limit !== undefined) resultUrl.searchParams.set('limit', String(limit));
   if (language !== 'en-US') resultUrl.searchParams.set('language', language);
   if (country !== 'US') resultUrl.searchParams.set('country', country);
+  if (type !== 'web') resultUrl.searchParams.set('type', type);
   resultUrl.searchParams.set('format', format);
 
   try {
@@ -80,7 +84,7 @@ export const GET: APIRoute = async ({ request, url }) => {
       query,
       request.headers.get('cf-connecting-ip') || 'local-development',
       env,
-      { ...(limit === undefined ? {} : { limit }), language, country, resultUrl: resultUrl.toString() },
+      { ...(limit === undefined ? {} : { limit }), language, country, type, resultUrl: resultUrl.toString() },
     );
     if (format === 'markdown') {
       return new Response(autocomplete.result.content, {

@@ -155,10 +155,16 @@ describe('apiCacheKey', () => {
     const explicit = apiCacheKey(new Request('https://extractor.test/api/autocomplete?q=%20cloudflare%20&format=json&limit=10&language=en-US&country=us&ignored=1'));
 
     expect(concise.url).toBe(explicit.url);
-    expect(new URL(concise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-autocomplete-v2');
+    expect(new URL(concise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-autocomplete-v3');
+    expect(new URL(concise.url).searchParams.get('type')).toBe('web');
     expect(new URL(explicit.url).searchParams.has('ignored')).toBe(false);
     const german = apiCacheKey(new Request('https://extractor.test/api/autocomplete?q=cloudflare&language=de-DE&country=DE'));
     expect(german.url).not.toBe(concise.url);
+    const shopping = apiCacheKey(new Request('https://extractor.test/api/autocomplete?q=iphone&type=shopping'));
+    const maps = apiCacheKey(new Request('https://extractor.test/api/autocomplete?q=iphone&type=maps'));
+    const places = apiCacheKey(new Request('https://extractor.test/api/autocomplete?q=iphone&type=places'));
+    expect(shopping.url).not.toBe(concise.url);
+    expect(maps.url).toBe(places.url);
   });
 
   it('canonicalizes and independently versions X user search keys', () => {
