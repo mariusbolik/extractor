@@ -74,6 +74,7 @@ export type ExtractionMethod =
   | 'hotel-search-json'
   | 'social-search'
   | 'social-trends'
+  | 'intelligence-overview'
   | 'github-trending-html'
   | 'github-search-json'
   | 'hugging-face-json'
@@ -570,6 +571,18 @@ export interface SecurityAdvisoryDependencies {
   ecosystem?: AdvisoryEcosystem;
   severity?: AdvisorySeverity;
   timeframe?: SecurityTimeframe;
+  limit?: number;
+  now?: Date;
+}
+
+export interface IntelligenceOverviewDependencies {
+  fetcher?: typeof fetch;
+  getXApiFetcher?: typeof fetch;
+  githubApiFetcher?: typeof fetch;
+  stackExchangeApiFetcher?: typeof fetch;
+  /** Public Webstractor URL represented by the returned feed. */
+  resultUrl?: string;
+  /** Maximum entries preserved in every child feed. */
   limit?: number;
   now?: Date;
 }

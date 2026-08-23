@@ -1,7 +1,7 @@
 import { z } from 'zod/v4';
 
 export const extractionSources = [
-  'web', 'pdf', 'web-search', 'social-search', 'social-trends', 'model-search', 'security-advisories', 'autocomplete', 'image-search', 'video-search', 'place-search', 'flight-search', 'hotel-search', 'finance', 'amazon', 'app-store', 'bluesky', 'github', 'google-news', 'google-play', 'hacker-news',
+  'web', 'pdf', 'web-search', 'social-search', 'social-trends', 'intelligence-overview', 'model-search', 'security-advisories', 'autocomplete', 'image-search', 'video-search', 'place-search', 'flight-search', 'hotel-search', 'finance', 'amazon', 'app-store', 'bluesky', 'github', 'google-news', 'google-play', 'hacker-news',
   'dev', 'discourse', 'hugging-face', 'instagram', 'mastodon', 'quora', 'reddit', 'shopify', 'stack-overflow', 'substack', 'wechat', 'wikipedia', 'woocommerce', 'soundcloud', 'spotify', 'tiktok', 'vimeo', 'x', 'youtube',
 ] as const;
 

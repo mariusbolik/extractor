@@ -6,6 +6,7 @@ export { searchXUsers } from './x-user-search';
 export { searchImages } from './images';
 export { normalizeVideoCreator, searchVideos } from './videos';
 export { searchSocial, socialTrends } from './social';
+export { discoverIntelligenceOverview } from './intelligence-overview';
 export { discoverModels, MODEL_CATALOG_TYPES, MODEL_SORTS, normalizeModelQuery, normalizeModelSort, normalizeModelType } from './models';
 export { ADVISORY_ECOSYSTEMS, ADVISORY_SEVERITIES, discoverSecurityAdvisories, normalizeAdvisoryEcosystem, normalizeAdvisoryIdentifier, normalizeAdvisorySeverity, normalizeSecurityTimeframe, SECURITY_TIMEFRAMES } from './security-advisories';
 export {
@@ -61,6 +62,7 @@ export type {
   AdvisorySeverity,
   SecurityAdvisoryDependencies,
   SecurityTimeframe,
+  IntelligenceOverviewDependencies,
   AffectedPackage,
   VideoPlatform,
   VideoSort,
