@@ -186,10 +186,10 @@ try {
   assert.match(await page.locator('[data-source="github"] .feed-item__metrics').first().innerText(), /stars/, 'GitHub metrics are hidden');
   assert.match(await page.locator('[data-source="dev"] .feed-item__metrics').first().innerText(), /reactions|comments/, 'DEV metrics are hidden');
   assert.match(await page.locator('[data-source="stack-overflow"] .feed-item__metrics').first().innerText(), /score|answers|views/, 'Stack Overflow metrics are hidden');
-  assert.match(await page.locator('[data-source="x"] .platform-feed__identity small').innerText(), /by views.*24h/i, 'X lane does not explain its 24-hour view ranking');
+  assert.match(await page.locator('[data-source="x"] .platform-feed__identity small').innerText(), /English.*10K\+ likes.*views.*24h/i, 'X lane does not explain its English engagement filter and 24-hour view ranking');
   const xMetricLabels = await page.locator('[data-source="x"] .feed-item__metrics').allTextContents();
   if (xMetricLabels.length > 0) {
-    assert.equal(xMetricLabels.every((label) => /views/.test(label)), true, 'X post view counts are hidden');
+    assert.equal(xMetricLabels.every((label) => /views/.test(label) && /likes/.test(label)), true, 'X post views or likes are hidden');
   }
   await assertNoHorizontalOverflow('desktop observe homepage');
 

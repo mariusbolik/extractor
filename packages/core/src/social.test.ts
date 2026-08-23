@@ -300,19 +300,18 @@ describe('social discovery', () => {
     ]);
   });
 
-  it('falls back from FxTwitter trends to GetXAPI trends', async () => {
+  it('falls back to public X topics without making a second credentialed request', async () => {
     const fetcher = vi.fn<typeof fetch>(async (input) => {
       const url = new URL(String(input));
-      if (url.hostname === 'api.fxtwitter.com') return new Response('Unavailable', { status: 503 });
+      if (url.hostname === 'api.fxtwitter.com') {
+        return Response.json({ code: 200, trends: [{ name: '#Cloudflare', search_url: 'https://x.com/search?q=%23Cloudflare', tweet_volume: 1200 }] });
+      }
       throw new Error(`Unavailable ${url}`);
     });
     const getXApiFetcher = vi.fn<typeof fetch>(async (input) => {
       const url = new URL(String(input));
-      expect(url.pathname).toBe('/twitter/trends');
-      return Response.json({
-        status: 'success',
-        trends: [{ name: '#Cloudflare', search_url: 'https://x.com/search?q=%23Cloudflare', tweet_volume: 1200 }],
-      });
+      expect(url.pathname).toBe('/twitter/tweet/advanced_search');
+      return Response.json({ tweets: [] });
     });
 
     const result = await socialTrends({ fetcher, getXApiFetcher, limit: 1 });
@@ -320,19 +319,23 @@ describe('social discovery', () => {
       type: 'document', source: 'x', title: '#Cloudflare',
     }]);
     expect(result.items?.[0]?.content).toContain('1200 public posts');
+    expect(getXApiFetcher).toHaveBeenCalledOnce();
   });
 
-  it('returns the most-viewed bounded X posts from the rolling 24-hour window', async () => {
+  it('returns view-ranked English X posts with strong engagement from the rolling 24-hour window', async () => {
     const fetcher = vi.fn<typeof fetch>(async () => { throw new Error('Other social sources unavailable'); });
     const getXApiFetcher = vi.fn<typeof fetch>(async (input) => {
       const url = new URL(String(input));
       expect(url.pathname).toBe('/twitter/tweet/advanced_search');
-      expect(url.searchParams.get('q')).toBe('within_time:24h -filter:replies');
+      expect(url.searchParams.get('q')).toBe('lang:en min_faves:10000 within_time:24h -filter:replies');
+      expect(url.searchParams.get('q')).not.toContain('from:');
       expect(url.searchParams.get('product')).toBe('Top');
       return Response.json({ tweets: [
-        { id: '2', text: 'Second by views', createdAt: '2026-08-23T10:00:00Z', viewCount: 400, likeCount: 20, author: { userName: 'second', name: 'Second' } },
-        { id: '1', text: 'First by views', createdAt: '2026-08-23T09:00:00Z', viewCount: 900, likeCount: 10, author: { userName: 'first', name: 'First' } },
-        { id: '3', text: 'Outside the window', createdAt: '2026-08-21T09:00:00Z', viewCount: 5_000, author: { userName: 'old', name: 'Old' } },
+        { id: '2', text: 'Second by views', createdAt: '2026-08-23T10:00:00Z', lang: 'en', viewCount: 400, likeCount: 20_000, author: { userName: 'second', name: 'Second' } },
+        { id: '1', text: 'First by views', createdAt: '2026-08-23T09:00:00Z', lang: 'en-US', viewCount: 900, likeCount: 10_000, author: { userName: 'first', name: 'First' } },
+        { id: '3', text: 'Outside the window', createdAt: '2026-08-21T09:00:00Z', lang: 'en', viewCount: 5_000, likeCount: 100_000, author: { userName: 'old', name: 'Old' } },
+        { id: '4', text: 'Not English', createdAt: '2026-08-23T08:00:00Z', lang: 'ja', viewCount: 6_000, likeCount: 100_000, author: { userName: 'japanese', name: 'Japanese' } },
+        { id: '5', text: 'Below engagement floor', createdAt: '2026-08-23T07:00:00Z', lang: 'en', viewCount: 7_000, likeCount: 9_999, author: { userName: 'quiet', name: 'Quiet' } },
       ] });
     });
 
@@ -344,8 +347,8 @@ describe('social discovery', () => {
     });
 
     expect(result.items).toMatchObject([
-      { type: 'post', source: 'x', title: 'First by views', attributes: { viewCount: 900, likeCount: 10 } },
-      { type: 'post', source: 'x', title: 'Second by views', attributes: { viewCount: 400, likeCount: 20 } },
+      { type: 'post', source: 'x', title: 'First by views', attributes: { language: 'en-US', viewCount: 900, likeCount: 10_000 } },
+      { type: 'post', source: 'x', title: 'Second by views', attributes: { language: 'en', viewCount: 400, likeCount: 20_000 } },
     ]);
     expect(getXApiFetcher).toHaveBeenCalledOnce();
     expect(fetcher.mock.calls.some(([input]) => {

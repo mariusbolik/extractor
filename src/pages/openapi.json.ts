@@ -304,7 +304,7 @@ export const GET: APIRoute = () => {
         get: {
           operationId: 'getSocialTrends',
           summary: 'Read current public social signals',
-          description: 'Returns bounded current public items per available platform as a schema-versioned feed or raw Markdown. The X lane orders posts from a bounded current-top candidate set by available public view counts inside a rolling 24-hour window, with current topics as a fallback when post metrics are unavailable. It does not manufacture a cross-platform score or claim an exhaustive global ranking. Successful results are cached for one hour.',
+          description: 'Returns bounded current public items per available platform as a schema-versioned feed or raw Markdown. The X lane uses one bounded discovery request for English-language posts with at least 10,000 likes from the rolling last 24 hours, then orders qualifying candidates by available public view counts. Current X topics may be returned when qualifying posts are unavailable. It is a high-engagement sample, not an exhaustive global ranking or a synthetic cross-platform score. Successful results are cached for one hour.',
           parameters: [
             { name: 'limit', in: 'query', required: false, description: 'Maximum current items per available platform.', schema: { type: 'integer', minimum: 1, maximum: 10, default: 5 } },
             { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },

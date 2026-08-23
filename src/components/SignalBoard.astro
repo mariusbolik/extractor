@@ -60,7 +60,7 @@ const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=$
           return (
             <section class="platform-feed" data-group={group.id} data-source={source} style={`--platform-color:${meta.color}`} aria-label={`${meta.label} signals`}>
               <header class="platform-feed__header">
-                <span class="platform-feed__identity"><span class="platform-feed__icon"><img src={favicon(meta.domain)} alt="" width="32" height="32" loading="lazy" referrerpolicy="no-referrer" /></span><span><strong>{meta.label}</strong><small>{source === 'x' ? 'Current top · by views · 24h' : meta.domain}</small></span></span>
+                <span class="platform-feed__identity"><span class="platform-feed__icon"><img src={favicon(meta.domain)} alt="" width="32" height="32" loading="lazy" referrerpolicy="no-referrer" /></span><span><strong>{meta.label}</strong><small>{source === 'x' ? 'English · 10K+ likes · views · 24h' : meta.domain}</small></span></span>
                 <span class="platform-feed__count" data-item-count>Top 5</span>
               </header>
               <ol data-items aria-busy="true">

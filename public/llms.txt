@@ -7,7 +7,7 @@ No account is required for 10 successful uncached operations per IP each UTC day
 ## API
 
 - [Web search](https://webstractor.com/docs/search/): Discover relevant public pages or direct PDF sources through `GET /v1/search`.
-- [Social signals](https://webstractor.com/docs/social/): Search public conversation by topic through `GET /v1/social/search` and read current per-platform signals through `GET /v1/social/trends`; the X lane orders a bounded current-top candidate set from the rolling last 24 hours by available public view counts.
+- [Social signals](https://webstractor.com/docs/social/): Search public conversation by topic through `GET /v1/social/search` and read current per-platform signals through `GET /v1/social/trends`; the X lane samples English-language posts with at least 10,000 likes from the rolling last 24 hours and orders qualifying candidates by available public view counts.
 - [Intelligence overview](https://api.webstractor.com/v1/intelligence/overview?limit=5&format=json): Read available current conversation, model momentum, and reviewed security feeds in stable source-separated order.
 - [GitHub trends](https://webstractor.com/docs/github/): Discover repositories gaining stars through `GET /v1/github/trends` or MCP tool `discover_github_trends`.
 - [Model discovery](https://webstractor.com/docs/models/): Discover public models, datasets, and hosted apps through `GET /v1/models` or MCP tool `discover_models`.

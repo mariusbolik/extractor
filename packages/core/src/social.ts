@@ -37,6 +37,7 @@ import { discoverGitHubTrends } from './github-trends';
 
 const DEFAULT_LIMIT = 5;
 const MAX_LIMIT = 10;
+const X_VIRAL_MIN_LIKES = 10_000;
 const SOCIAL_SEARCH_SOURCES: Array<{ label: string; source: ExtractionSource }> = [
   { label: 'X', source: 'x' },
   { label: 'Bluesky', source: 'bluesky' },
@@ -539,13 +540,13 @@ async function xTrends(
     .slice(0, limit);
 }
 
-async function xMostViewedPosts(
+async function xViralEnglishPosts(
   limit: number,
   getXApiFetcher: typeof fetch,
   now: Date,
 ): Promise<ExtractedItem[]> {
   const endpoint = new URL('/twitter/tweet/advanced_search', 'https://api.getxapi.com');
-  endpoint.searchParams.set('q', 'within_time:24h -filter:replies');
+  endpoint.searchParams.set('q', `lang:en min_faves:${X_VIRAL_MIN_LIKES} within_time:24h -filter:replies`);
   endpoint.searchParams.set('product', 'Top');
   const payload = await fetchGetXApi(`${endpoint.pathname}${endpoint.search}`, getXApiFetcher);
   const cutoff = now.getTime() - 24 * 60 * 60 * 1_000;
@@ -553,8 +554,13 @@ async function xMostViewedPosts(
     .map((post) => getXApiPostItem(post))
     .filter((item): item is ExtractedItem => {
       const published = item?.publishedAt ? Date.parse(item.publishedAt) : Number.NaN;
+      const language = item?.attributes.language;
       return item !== null
         && typeof item.attributes.viewCount === 'number'
+        && typeof item.attributes.likeCount === 'number'
+        && item.attributes.likeCount >= X_VIRAL_MIN_LIKES
+        && typeof language === 'string'
+        && /^en(?:-|$)/i.test(language)
         && Number.isFinite(published)
         && published >= cutoff
         && published <= now.getTime() + 5 * 60 * 1_000;
@@ -571,14 +577,15 @@ async function xSignals(
 ): Promise<ExtractedItem[]> {
   if (getXApiFetcher) {
     try {
-      const posts = await xMostViewedPosts(limit, getXApiFetcher, now);
+      const posts = await xViralEnglishPosts(limit, getXApiFetcher, now);
       if (posts.length) return posts;
     } catch {
-      // Preserve the existing public-trends lane when the bounded post search
-      // is temporarily unavailable or returns no posts with view metadata.
+      // Continue with the public topic fallback below.
     }
+    // Never make a second credentialed X request for one current-signal load.
+    return xTrends(limit, fetcher, undefined);
   }
-  return xTrends(limit, fetcher, getXApiFetcher);
+  return xTrends(limit, fetcher, undefined);
 }
 
 async function blueskyTrends(limit: number, fetcher: typeof fetch): Promise<ExtractedItem[]> {
