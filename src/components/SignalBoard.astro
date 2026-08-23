@@ -1,22 +1,211 @@
 ---
-const lanes = [['conversation','x','X'],['conversation','bluesky','Bluesky'],['conversation','reddit','Reddit'],['conversation','hacker-news','Hacker News'],['conversation','github','GitHub'],['conversation','dev','DEV'],['conversation','stack-overflow','Stack Overflow'],['models','model','Models'],['models','dataset','Datasets'],['models','space','Spaces'],['security','security-advisories','Security watch']] as const;
+const groups = [
+  {
+    id: 'conversation',
+    eyebrow: 'Current conversation',
+    title: 'What people are talking about',
+    description: 'Each row keeps its source ranking intact. Select an X topic to inspect public matches without relying on an X search page.',
+    lanes: [['x', 'X'], ['bluesky', 'Bluesky'], ['reddit', 'Reddit'], ['hacker-news', 'Hacker News'], ['github', 'GitHub'], ['dev', 'DEV'], ['stack-overflow', 'Stack Overflow']],
+  },
+  {
+    id: 'models',
+    eyebrow: 'Model momentum',
+    title: 'What builders are using now',
+    description: 'Trending models, datasets, and Spaces remain separate so downloads and likes keep their original meaning.',
+    lanes: [['model', 'Models'], ['dataset', 'Datasets'], ['space', 'Spaces']],
+  },
+  {
+    id: 'security',
+    eyebrow: 'Security watch',
+    title: 'Reviewed advisories from the last seven days',
+    description: 'Recent reviewed advisories with severity and affected-package context when available.',
+    lanes: [['security-advisories', 'Advisories']],
+  },
+] as const;
 ---
-<section class="frequency-wall" id="now" aria-labelledby="frequency-title" data-intelligence-wall>
-  <div class="frequency-wall__masthead"><div><p>Live public intelligence</p><h1 id="frequency-title">What’s happening, <em>in public.</em></h1></div><div class="frequency-wall__status"><i aria-hidden="true"></i><span data-status aria-live="polite">Loading current signals…</span><button type="button" data-refresh>Refresh</button></div></div>
-  <nav aria-label="Intelligence sections"><a href="#conversation">Conversation</a><a href="#models">Model momentum</a><a href="#security">Security watch</a></nav>
-  {lanes.map(([group, source, label]) => <section class="frequency-lane" id={source === 'x' ? 'conversation' : source === 'model' ? 'models' : group === 'security' ? 'security' : undefined} data-group={group} data-source={source}><header><small>{group === 'conversation' ? 'Conversation' : group === 'models' ? 'Model momentum' : 'Reviewed advisories'}</small><h2>{label}</h2></header><ol data-items aria-busy="true">{Array.from({length: 5}, (_, i) => <li class="skeleton"><b>{String(i + 1).padStart(2, '0')}</b><i></i><i></i></li>)}</ol></section>)}
+
+<section class="intelligence-desk" id="now" aria-labelledby="intelligence-title" data-intelligence-wall>
+  <div class="intelligence-intro">
+    <div>
+      <p class="intelligence-intro__eyebrow"><span aria-hidden="true"></span> Live public intelligence</p>
+      <h1 id="intelligence-title">What’s happening, <em>in public.</em></h1>
+      <p class="intelligence-intro__lede">Scan the public conversation, model ecosystem, and security landscape without mixing sources into a made-up score.</p>
+    </div>
+    <div class="intelligence-status">
+      <span data-status aria-live="polite">Loading current signals…</span>
+      <button type="button" data-refresh>Refresh data</button>
+    </div>
+  </div>
+
+  <nav class="intelligence-nav" aria-label="Jump to an intelligence section">
+    <span>Jump to</span>
+    {groups.map((group) => <a href={`#${group.id}`}>{group.eyebrow}</a>)}
+  </nav>
+
+  {groups.map((group) => (
+    <section class="signal-group" id={group.id} aria-labelledby={`${group.id}-title`}>
+      <header class="signal-group__header">
+        <p>{group.eyebrow}</p>
+        <h2 id={`${group.id}-title`}>{group.title}</h2>
+        <span>{group.description}</span>
+      </header>
+      <div class="signal-group__lanes">
+        {group.lanes.map(([source, label]) => (
+          <section class="signal-lane" data-group={group.id} data-source={source} aria-label={`${label} signals`}>
+            <header><h3>{label}</h3><span>Top 5</span></header>
+            <ol data-items aria-busy="true">
+              {Array.from({ length: 5 }, (_, index) => (
+                <li class="signal-skeleton"><b>#{index + 1}</b><i></i><i></i></li>
+              ))}
+            </ol>
+          </section>
+        ))}
+      </div>
+    </section>
+  ))}
 </section>
+
 <script>
-  type Item = {source?: string; title?: string | null; url?: string; author?: string | null; publishedAt?: string | null; attributes?: Record<string, unknown>};
-  type Feed = {source?: string; attributes?: Record<string, unknown>; items?: Item[]};
-  type Overview = {publishedAt?: string | null; items?: Feed[]};
+  type Item = { source?: string; title?: string | null; url?: string; author?: string | null; publishedAt?: string | null; attributes?: Record<string, unknown> };
+  type Feed = { source?: string; attributes?: Record<string, unknown>; items?: Item[] };
+  type Overview = { publishedAt?: string | null; items?: Feed[] };
+
   const wall = document.querySelector<HTMLElement>('[data-intelligence-wall]');
-  const details = (item: Item) => { const a = item.attributes || {}; const values = [['starsInPeriod','stars'],['downloadCount','downloads'],['likeCount','likes'],['commentCount','comments'],['answerCount','answers'],['score','score'],['severity','severity'],['ecosystem','ecosystem']].flatMap(([key,label]) => a[key] === undefined ? [] : [`${a[key]} ${label}`]).slice(0,2); return [item.author, ...values].filter(Boolean).join(' · '); };
-  function signal(item: Item, rank: number): HTMLLIElement { const li = document.createElement('li'); const number = document.createElement('b'); number.textContent = String(rank + 1).padStart(2, '0'); li.appendChild(number); const link = document.createElement('a'); link.href = item.url || '#'; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = item.title || 'Untitled public signal'; li.appendChild(link); const meta = details(item); if (meta) { const span = document.createElement('span'); span.textContent = meta; li.appendChild(span); } return li; }
-  function unavailable(): HTMLLIElement { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Unavailable right now.'; return li; }
-  async function load() { if (!wall) return; const status = wall.querySelector<HTMLElement>('[data-status]'); const button = wall.querySelector<HTMLButtonElement>('[data-refresh]'); if (!status || !button) return; button.disabled = true; status.textContent = 'Refreshing current signals…'; try { const response = await fetch('/api/intelligence/overview?limit=5&format=json', {headers:{'X-Webstractor-Web-Client':'1'}}); if (!response.ok) throw new Error(); const overview = await response.json() as Overview; const children = overview.items || []; const social = children.find((feed) => feed.source === 'social-trends'); const models = children.filter((feed) => feed.source === 'model-search'); const security = children.find((feed) => feed.source === 'security-advisories'); for (const lane of wall.querySelectorAll<HTMLElement>('[data-source]')) { const list = lane.querySelector<HTMLOListElement>('[data-items]'); if (!list) continue; const source = lane.dataset.source || ''; let items: Item[] = []; if (lane.dataset.group === 'conversation') items = (social?.items || []).filter((item) => item.source === source); else if (lane.dataset.group === 'models') items = models.find((feed) => feed.attributes?.modelType === source)?.items || []; else items = security?.items || []; list.replaceChildren(...(items.length ? items.map(signal) : [unavailable()])); list.setAttribute('aria-busy','false'); } const date = overview.publishedAt ? new Date(overview.publishedAt) : null; status.textContent = date && !Number.isNaN(date.valueOf()) ? `Updated ${date.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}` : 'Current public signals'; } catch { status.textContent = 'Current signals unavailable.'; wall.querySelectorAll<HTMLOListElement>('[data-items]').forEach((list) => { list.replaceChildren(unavailable()); list.setAttribute('aria-busy','false'); }); } finally { button.disabled = false; } }
-  wall?.querySelector<HTMLButtonElement>('[data-refresh]')?.addEventListener('click', () => void load()); void load();
+
+  function itemDetails(item: Item): string {
+    const attributes = item.attributes || {};
+    const metrics = [
+      ['starsInPeriod', 'stars'], ['starCount', 'stars'], ['downloadCount', 'downloads'],
+      ['likeCount', 'likes'], ['reactionCount', 'reactions'], ['commentCount', 'comments'],
+      ['answerCount', 'answers'], ['score', 'score'], ['severity', 'severity'],
+    ] as const;
+    const available = metrics.flatMap(([key, label]) => attributes[key] === undefined
+      ? []
+      : [`${typeof attributes[key] === 'number' ? Number(attributes[key]).toLocaleString() : attributes[key]} ${label}`]);
+    const affected = Array.isArray(attributes.affectedPackages) && attributes.affectedPackages.length
+      ? `${attributes.affectedPackages.length} affected package${attributes.affectedPackages.length === 1 ? '' : 's'}`
+      : '';
+    return [item.author, ...available.slice(0, 2), affected].filter(Boolean).join(' · ');
+  }
+
+  function itemHref(item: Item, source: string): string {
+    if (source === 'x' && item.title) return `/search/?q=${encodeURIComponent(item.title)}`;
+    return item.url || '#';
+  }
+
+  function signalItem(item: Item, rank: number, source: string): HTMLLIElement {
+    const row = document.createElement('li');
+    const number = document.createElement('b');
+    number.textContent = `#${rank + 1}`;
+    row.appendChild(number);
+    const link = document.createElement('a');
+    link.href = itemHref(item, source);
+    link.textContent = item.title || 'Untitled public signal';
+    if (source !== 'x') { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+    row.appendChild(link);
+    const details = itemDetails(item);
+    if (details) { const meta = document.createElement('span'); meta.textContent = details; row.appendChild(meta); }
+    return row;
+  }
+
+  function unavailable(): HTMLLIElement {
+    const row = document.createElement('li');
+    row.className = 'signal-empty';
+    row.innerHTML = '<strong>No current items</strong><span>This source is temporarily unavailable. Refresh again shortly.</span>';
+    return row;
+  }
+
+  async function loadOverview(): Promise<void> {
+    if (!wall) return;
+    const status = wall.querySelector<HTMLElement>('[data-status]');
+    const button = wall.querySelector<HTMLButtonElement>('[data-refresh]');
+    if (!status || !button) return;
+    button.disabled = true;
+    status.textContent = 'Refreshing current signals…';
+    try {
+      const response = await fetch('/api/intelligence/overview?limit=5&format=json', { headers: { 'X-Webstractor-Web-Client': '1' } });
+      if (!response.ok) throw new Error('Overview unavailable');
+      const overview = await response.json() as Overview;
+      const children = overview.items || [];
+      const social = children.find((feed) => feed.source === 'social-trends');
+      const models = children.filter((feed) => feed.source === 'model-search');
+      const security = children.find((feed) => feed.source === 'security-advisories');
+
+      for (const lane of wall.querySelectorAll<HTMLElement>('[data-source]')) {
+        const list = lane.querySelector<HTMLOListElement>('[data-items]');
+        if (!list) continue;
+        const source = lane.dataset.source || '';
+        let items: Item[] = [];
+        if (lane.dataset.group === 'conversation') items = (social?.items || []).filter((item) => item.source === source);
+        else if (lane.dataset.group === 'models') items = models.find((feed) => feed.attributes?.modelType === source)?.items || [];
+        else items = security?.items || [];
+        list.replaceChildren(...(items.length ? items.map((item, rank) => signalItem(item, rank, source)) : [unavailable()]));
+        list.setAttribute('aria-busy', 'false');
+      }
+
+      const updated = overview.publishedAt ? new Date(overview.publishedAt) : null;
+      status.textContent = updated && !Number.isNaN(updated.valueOf())
+        ? `Updated ${updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+        : 'Current public signals';
+    } catch {
+      status.textContent = 'Current signals unavailable';
+      wall.querySelectorAll<HTMLOListElement>('[data-items]').forEach((list) => {
+        list.replaceChildren(unavailable());
+        list.setAttribute('aria-busy', 'false');
+      });
+    } finally { button.disabled = false; }
+  }
+
+  wall?.querySelector<HTMLButtonElement>('[data-refresh]')?.addEventListener('click', () => void loadOverview());
+  void loadOverview();
 </script>
+
 <style is:global>
-.frequency-wall{border-top:2px solid #111}.frequency-wall__masthead{display:flex;justify-content:space-between;align-items:end;gap:2rem;padding:clamp(1.3rem,4vw,3rem) 1.5rem 1.25rem;border-bottom:1px solid #111}.frequency-wall__masthead p,.frequency-lane small{display:block;margin:0 0 .35rem;color:#75a700;font:700 .64rem "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase}.frequency-wall h1{margin:0;font-size:clamp(2.35rem,5.4vw,5.5rem);line-height:.9;letter-spacing:-.075em}.frequency-wall h1 em{color:#75a700;font:400 1.12em "Instrument Serif",serif}.frequency-wall__status{display:flex;align-items:center;gap:.6rem;color:#666;font:600 .62rem "JetBrains Mono",monospace;white-space:nowrap}.frequency-wall__status>i{width:.68rem;height:.68rem;border:1px solid #111;background:#c7ff3d}.frequency-wall button{padding:.5rem .7rem;border:1px solid #111;border-right-width:3px;border-bottom-width:3px;background:#fff;font:700 .6rem "JetBrains Mono",monospace;text-transform:uppercase}.frequency-wall button:active{transform:translate(2px,2px);border-right-width:1px;border-bottom-width:1px}.frequency-wall button:disabled{opacity:.55}.frequency-wall nav{display:flex;gap:1.1rem;padding:.65rem 1.5rem;border-bottom:1px solid #111;font:700 .62rem "JetBrains Mono",monospace;text-transform:uppercase}.frequency-wall nav a{color:#111;text-decoration:none}.frequency-wall nav a:hover{color:#75a700;text-decoration:underline}.frequency-lane{display:grid;grid-template-columns:12.5rem minmax(0,1fr);border-bottom:1px solid #111}.frequency-lane header{padding:1rem;border-right:1px solid #111}.frequency-lane h2{margin:0;font-size:1rem;letter-spacing:-.035em}.frequency-lane ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:0;list-style:none}.frequency-lane li{min-width:0;min-height:6.6rem;padding:.85rem;border-right:1px solid #ddd}.frequency-lane b{display:block;margin-bottom:.42rem;color:#75a700;font:700 .57rem "JetBrains Mono",monospace}.frequency-lane a{display:block;overflow:hidden;color:#111;font-size:.83rem;font-weight:700;text-decoration:none;text-overflow:ellipsis;white-space:nowrap}.frequency-lane a:hover{text-decoration:underline}.frequency-lane span,.empty{display:block;overflow:hidden;margin-top:.3rem;color:#666;font:.56rem/1.4 "JetBrains Mono",monospace;text-overflow:ellipsis;white-space:nowrap}.skeleton i{display:block;height:.55rem;margin:.5rem 0;background:#ddd}.skeleton i:last-child{width:65%}@media(max-width:700px){.frequency-wall__masthead{align-items:flex-start;flex-direction:column;gap:1rem;padding-inline:1rem}.frequency-wall nav{overflow-x:auto;padding-inline:1rem}.frequency-lane{display:block}.frequency-lane header{border-right:0;border-bottom:1px solid #111;padding:.75rem 1rem}.frequency-lane ol{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.frequency-lane li{flex:0 0 min(72vw,18rem);scroll-snap-align:start;border-right:1px solid #111}}
+  .intelligence-desk { border-top: 1px solid #111; }
+  .intelligence-intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 2rem; padding: clamp(2.5rem, 7vw, 5.25rem) clamp(1rem, 3vw, 2rem) 2rem; border-bottom: 1px solid #111; }
+  .intelligence-intro__eyebrow { display: flex; align-items: center; gap: .55rem; margin: 0 0 1rem; color: #588000; font: 700 .65rem "JetBrains Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+  .intelligence-intro__eyebrow span { width: .7rem; height: .7rem; border: 1px solid #111; background: #c7ff3d; }
+  .intelligence-intro h1 { max-width: 14ch; margin: 0; font-size: clamp(2.8rem, 6.5vw, 6rem); line-height: .92; letter-spacing: -.075em; }
+  .intelligence-intro h1 em { color: #75a700; font: 400 1.1em "Instrument Serif", serif; }
+  .intelligence-intro__lede { max-width: 47rem; margin: 1.25rem 0 0; color: #555; font-size: clamp(.95rem, 1.8vw, 1.15rem); line-height: 1.48; }
+  .intelligence-status { display: flex; align-items: center; gap: .75rem; color: #666; font: 600 .62rem "JetBrains Mono", monospace; white-space: nowrap; }
+  .intelligence-status button { padding: .58rem .75rem; border: 1px solid #111; border-right-width: 3px; border-bottom-width: 3px; border-radius: 0; background: #fff; color: #111; font: 700 .61rem "JetBrains Mono", monospace; text-transform: uppercase; }
+  .intelligence-status button:hover, .intelligence-status button:focus-visible { background: #c7ff3d; }
+  .intelligence-status button:active { transform: translate(2px, 2px); border-right-width: 1px; border-bottom-width: 1px; }
+  .intelligence-status button:disabled { cursor: wait; opacity: .55; }
+  .intelligence-nav { display: flex; align-items: center; gap: 1.2rem; overflow-x: auto; padding: .75rem clamp(1rem, 3vw, 2rem); border-bottom: 1px solid #111; font: 700 .62rem "JetBrains Mono", monospace; white-space: nowrap; text-transform: uppercase; }
+  .intelligence-nav span { color: #777; }
+  .intelligence-nav a { color: #111; text-decoration-thickness: 1px; text-underline-offset: .2rem; }
+  .signal-group { scroll-margin-top: 5.25rem; border-bottom: 2px solid #111; }
+  .signal-group__header { display: grid; grid-template-columns: 11rem minmax(12rem, 1fr) minmax(15rem, 32rem); align-items: start; gap: 1.5rem; padding: 1.4rem clamp(1rem, 3vw, 2rem); border-bottom: 1px solid #111; background: #f7f7f7; }
+  .signal-group__header p { margin: .15rem 0 0; color: #588000; font: 700 .63rem "JetBrains Mono", monospace; letter-spacing: .07em; text-transform: uppercase; }
+  .signal-group__header h2 { margin: 0; font-size: clamp(1.15rem, 2vw, 1.55rem); letter-spacing: -.045em; line-height: 1.05; }
+  .signal-group__header > span { color: #666; font-size: .82rem; line-height: 1.45; }
+  .signal-lane { display: grid; grid-template-columns: 11rem minmax(0, 1fr); min-width: 0; border-bottom: 1px solid #111; }
+  .signal-lane:last-child { border-bottom: 0; }
+  .signal-lane > header { display: flex; flex-direction: column; justify-content: space-between; min-height: 7.75rem; padding: 1rem clamp(1rem, 2vw, 1.3rem); border-right: 1px solid #111; }
+  .signal-lane h3 { margin: 0; font-size: .98rem; letter-spacing: -.035em; }
+  .signal-lane > header span { color: #777; font: 600 .56rem "JetBrains Mono", monospace; text-transform: uppercase; }
+  .signal-lane ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); min-width: 0; margin: 0; padding: 0; list-style: none; }
+  .signal-lane li { display: flex; flex-direction: column; min-width: 0; min-height: 7.75rem; padding: .9rem; border-right: 1px solid #ddd; }
+  .signal-lane li:last-child { border-right: 0; }
+  .signal-lane li > b { margin-bottom: .55rem; color: #75a700; font: 700 .59rem "JetBrains Mono", monospace; }
+  .signal-lane li > a { display: -webkit-box; overflow: hidden; color: #111; font-size: .84rem; font-weight: 700; line-height: 1.22; letter-spacing: -.018em; text-decoration: none; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .signal-lane li > a:hover, .signal-lane li > a:focus-visible { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15rem; }
+  .signal-lane li > span { display: -webkit-box; overflow: hidden; margin-top: auto; padding-top: .65rem; color: #666; font: .56rem/1.45 "JetBrains Mono", monospace; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .signal-skeleton i { height: .55rem; margin: .25rem 0; background: #ddd; }
+  .signal-skeleton i:last-child { width: 62%; }
+  .signal-empty { justify-content: center; color: #666; font: .63rem/1.4 "JetBrains Mono", monospace; }
+  .signal-empty strong { color: #111; font-size: .68rem; }
+
+  @media (max-width: 760px) {
+    .intelligence-intro { grid-template-columns: 1fr; align-items: start; gap: 1.3rem; }
+    .intelligence-status { justify-content: space-between; }
+    .signal-group__header { grid-template-columns: 1fr; gap: .5rem; }
+    .signal-group__header > span { max-width: 40rem; }
+    .signal-lane { display: block; }
+    .signal-lane > header { flex-direction: row; min-height: auto; padding: .8rem 1rem; border-right: 0; border-bottom: 1px solid #111; }
+    .signal-lane ol { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
+    .signal-lane li { flex: 0 0 min(76vw, 19rem); min-height: 8rem; scroll-snap-align: start; border-right-color: #111; }
+  }
 </style>

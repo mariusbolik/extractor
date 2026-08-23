@@ -158,10 +158,10 @@ try {
   homeUrl.searchParams.set('smoke', Date.now().toString());
   const home = await page.goto(homeUrl.toString(), { waitUntil: 'networkidle' });
   assert.equal(home?.status(), 200);
-  assert.equal(await page.title(), 'observe.social — public signals, in context', 'Homepage SEO title uses the wrong product name');
+  assert.equal(await page.title(), 'observe.social — what’s happening, in public', 'Homepage SEO title uses the wrong product name');
   assert.match(home?.headers()['cache-control'] || '', /no-store/, 'Homepage is cacheable');
   assert.equal(home?.headers()['cloudflare-cdn-cache-control'], undefined, 'Homepage exposes an edge-cache directive');
-  assert.equal(await page.locator('main h1').first().innerText(), 'See the signal\nbefore it becomes obvious.', 'Homepage hero copy is incorrect');
+  assert.equal(await page.locator('main h1').first().innerText(), 'What’s happening, in public.', 'Homepage headline is incorrect');
   assert.equal(await page.locator('head link[rel="icon"][type="image/png"][href="/favicon-96x96.png"][sizes="96x96"]').count(), 1, '96px PNG favicon link is missing');
   assert.equal(await page.locator('head link[rel="icon"][type="image/svg+xml"][href="/favicon.svg"]').count(), 1, 'SVG favicon link is missing');
   assert.equal(await page.locator('head link[rel="shortcut icon"][href="/favicon.ico"]').count(), 1, 'Shortcut favicon link is missing');
@@ -175,11 +175,12 @@ try {
     assert.match(response.headers()['cache-control'] || '', /no-store/, `${asset} is cacheable`);
     assert.equal(response.headers()['cloudflare-cdn-cache-control'], undefined, `${asset} exposes an edge-cache directive`);
   }
-  assert.deepEqual(await page.locator('.observe-nav a').allTextContents(), ['Signals', 'API']);
+  assert.deepEqual(await page.locator('.observe-nav a').allTextContents(), ['Now', 'Models', 'Security', 'API']);
   assert.equal(await page.locator('form.observe-search-form[action="/search/"][method="get"] input[name="q"]').count(), 1, 'Homepage observation search is missing');
-  assert.equal(await page.locator('[data-signal-source]').count(), 5, 'Homepage does not preserve all five signal lanes');
-  assert.equal(await page.locator('[data-signal-source="github"]').count(), 1, 'Homepage GitHub signal lane is missing');
-  assert.equal(await page.locator('[data-signal-grid]').evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length), 5, 'Desktop signal board does not use five columns');
+  assert.equal(await page.locator('[data-source]').count(), 11, 'Homepage does not preserve all eleven intelligence lanes');
+  assert.equal(await page.locator('.signal-group').count(), 3, 'Homepage does not separate conversation, models, and security');
+  assert.equal(await page.locator('[data-source="github"]').count(), 1, 'Homepage GitHub signal lane is missing');
+  assert.equal(await page.locator('[data-source="x"] ol').evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length), 5, 'Desktop signal lane does not use five ranked cells');
   await assertNoHorizontalOverflow('desktop observe homepage');
 
   const loginResponse = await anonymousContext.request.get(`${origin}/login/?smoke=${Date.now()}`);
@@ -242,14 +243,15 @@ try {
   assert.equal(await observeForm.getAttribute('method'), 'get');
   assert.equal(await observeInput.getAttribute('type'), 'search');
   assert.equal(await observeInput.getAttribute('maxlength'), '200');
-  assert.equal(await observeForm.getByRole('button', { name: /Observe/ }).count(), 1);
+  assert.equal(await observeForm.getByRole('button', { name: /Search/ }).count(), 1);
   assert.deepEqual(
-    await page.locator('[data-signal-source]').evaluateAll((columns) => columns.map((column) => column.getAttribute('data-signal-source'))),
-    ['x', 'bluesky', 'reddit', 'hacker-news', 'github', 'dev', 'stack-overflow'],
-    'Signal board lanes changed order or lost a platform',
+    await page.locator('[data-source]').evaluateAll((lanes) => lanes.map((lane) => lane.getAttribute('data-source'))),
+    ['x', 'bluesky', 'reddit', 'hacker-news', 'github', 'dev', 'stack-overflow', 'model', 'dataset', 'space', 'security-advisories'],
+    'Intelligence lanes changed order or lost a source',
   );
-  assert.doesNotMatch(await page.locator('[data-signal-freshness]').innerText(), /Refreshing public feeds/i, 'Signal board did not finish its first refresh');
-  assert.equal(await page.locator('[data-signal-source="github"] [data-signal-items]').count(), 1, 'GitHub signal lane has no result container');
+  assert.doesNotMatch(await page.locator('[data-status]').innerText(), /Refreshing current signals/i, 'Intelligence wall did not finish its first refresh');
+  assert.equal(await page.locator('[data-source="github"] [data-items]').count(), 1, 'GitHub signal lane has no result container');
+  assert.match(await page.locator('[data-source="x"] [data-items] a').first().getAttribute('href') || '', /^\/search\/\?q=/, 'X trend does not open a usable Webstractor drill-down');
   assert.equal(await page.locator('.observe-footer a[href="/docs/"]').count(), 1, 'Observe footer does not link to developer docs');
 
   const resultUrl = new URL('/search/', origin);
@@ -1554,15 +1556,16 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${origin}/`, { waitUntil: 'networkidle' });
-  assert.equal(await page.locator('main h1').first().innerText(), 'See the signal\nbefore it becomes obvious.', 'Mobile homepage hero copy is incorrect');
+  assert.equal(await page.locator('main h1').first().innerText(), 'What’s happening, in public.', 'Mobile homepage headline is incorrect');
   await assertNoHorizontalOverflow('mobile observe homepage');
-  assert.equal(
-    await page.locator('[data-signal-grid]').evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length),
-    1,
-    'Signal lanes do not collapse to one column on mobile',
-  );
-  assert.equal(await page.locator('[data-signal-source="github"]').isVisible(), true, 'GitHub signal lane is hidden on mobile');
-  assert.deepEqual(await page.locator('.observe-nav a').allTextContents(), ['Signals', 'API']);
+  const mobileSignalLane = await page.locator('[data-source="x"] ol').evaluate((element) => ({
+    overflow: getComputedStyle(element).overflowX,
+    snap: getComputedStyle(element).scrollSnapType,
+  }));
+  assert.equal(mobileSignalLane.overflow, 'auto', 'Mobile signal lane is not horizontally scrollable');
+  assert.match(mobileSignalLane.snap, /x/, 'Mobile signal lane does not use horizontal scroll snapping');
+  assert.equal(await page.locator('[data-source="github"]').isVisible(), true, 'GitHub signal lane is hidden on mobile');
+  assert.deepEqual(await page.locator('.observe-nav a').allTextContents(), ['Now', 'Models', 'Security', 'API']);
 
   await page.goto(`${origin}/amazon/`, { waitUntil: 'networkidle' });
   await assertNoHorizontalOverflow('mobile platform page');
