@@ -9,8 +9,13 @@ import {
 } from '@webstractor/core';
 import { createGetXApiFetcher } from './getxapi-transport';
 import { createGitHubApiFetcher } from './github-api-transport';
+import { createStackExchangeApiFetcher } from './stack-exchange-api-transport';
 
-type SocialRuntime = Pick<Env, 'EXTRACT_RATE_LIMITER'> & { GETX_API_KEY?: string; GITHUB_ACCESS_TOKEN?: string };
+type SocialRuntime = Pick<Env, 'EXTRACT_RATE_LIMITER'> & {
+  GETX_API_KEY?: string;
+  GITHUB_ACCESS_TOKEN?: string;
+  STACK_EXCHANGE_API_KEY?: string;
+};
 
 export interface PublicSocialFeed {
   result: PublicExtractionResult;
@@ -37,6 +42,8 @@ export async function runPublicSocialSearch(
       ...options,
       getXApiFetcher: options.getXApiFetcher
         ?? createGetXApiFetcher(runtime.GETX_API_KEY, options.fetcher ?? fetch),
+      stackExchangeApiFetcher: options.stackExchangeApiFetcher
+        ?? createStackExchangeApiFetcher(runtime.STACK_EXCHANGE_API_KEY, options.fetcher ?? fetch),
     })),
     ttl: 3_600,
   };
@@ -56,6 +63,8 @@ export async function runPublicSocialTrends(
         ?? createGetXApiFetcher(runtime.GETX_API_KEY, options.fetcher ?? fetch),
       githubApiFetcher: options.githubApiFetcher
         ?? createGitHubApiFetcher(runtime.GITHUB_ACCESS_TOKEN, options.fetcher ?? fetch),
+      stackExchangeApiFetcher: options.stackExchangeApiFetcher
+        ?? createStackExchangeApiFetcher(runtime.STACK_EXCHANGE_API_KEY, options.fetcher ?? fetch),
     })),
     ttl: 3_600,
   };

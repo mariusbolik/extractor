@@ -30,6 +30,20 @@ export {
   searchHotels,
   searchSocial,
   socialTrends,
+  discoverModels,
+  MODEL_CATALOG_TYPES,
+  MODEL_SORTS,
+  normalizeModelQuery,
+  normalizeModelSort,
+  normalizeModelType,
+  ADVISORY_ECOSYSTEMS,
+  ADVISORY_SEVERITIES,
+  discoverSecurityAdvisories,
+  normalizeAdvisoryEcosystem,
+  normalizeAdvisoryIdentifier,
+  normalizeAdvisorySeverity,
+  normalizeSecurityTimeframe,
+  SECURITY_TIMEFRAMES,
   discoverGitHubTrends,
   GITHUB_TREND_TIMEFRAMES,
   normalizeGitHubTrendTimeframe,
@@ -83,6 +97,13 @@ export type {
   SocialTrendsDependencies,
   GitHubTrendsDependencies,
   GitHubTrendTimeframe,
+  ModelCatalogType,
+  ModelSearchDependencies,
+  ModelSort,
+  AdvisoryEcosystem,
+  AdvisorySeverity,
+  SecurityAdvisoryDependencies,
+  SecurityTimeframe,
   FlightSegment,
   FlightSlice,
   FlightTrip,
@@ -129,6 +150,8 @@ export { runPublicNewsSearch } from './news-service';
 export { runPublicSearch } from './search-service';
 export { runPublicSocialSearch, runPublicSocialTrends } from './social-service';
 export { runPublicGitHubTrends } from './github-trends-service';
+export { runPublicModelSearch } from './model-search-service';
+export { runPublicSecurityAdvisories } from './security-advisory-service';
 export { runPublicAutocomplete } from './autocomplete-service';
 export { runPublicXUserSearch } from './x-user-search-service';
 export { runPublicImageSearch } from './image-search-service';

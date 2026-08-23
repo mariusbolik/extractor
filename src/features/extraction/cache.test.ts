@@ -30,7 +30,7 @@ describe('apiCacheKey', () => {
     const request = new Request('https://extractor.test/api/extract?url=https%3A%2F%2Fexample.com&format=json');
     const key = apiCacheKey(request);
 
-    expect(new URL(key.url).searchParams.get('__webstractor_cache')).toBe('2026-08-structured-collections-v25');
+    expect(new URL(key.url).searchParams.get('__webstractor_cache')).toBe('2026-08-structured-collections-v26');
     expect(new URL(request.url).searchParams.has('__webstractor_cache')).toBe(false);
   });
 
@@ -41,6 +41,8 @@ describe('apiCacheKey', () => {
       '/api/social/search?q=clean+web+data',
       '/api/social/trends',
       '/api/github/trends',
+      '/api/models',
+      '/api/security/advisories',
       '/api/autocomplete?q=clean+web',
       '/api/news?q=AI',
       '/api/images?q=coral',
@@ -177,6 +179,19 @@ describe('apiCacheKey', () => {
     expect(new URL(language.url).searchParams.get('timeframe')).toBe('7d');
     expect(new URL(language.url).searchParams.get('programmingLanguage')).toBe('typescript');
     expect(language.url).not.toBe(concise.url);
+  });
+
+  it('canonicalizes model and advisory intelligence controls', () => {
+    const model = apiCacheKey(new Request('https://extractor.test/api/models?q=%20text%20%20generation%20&type=model&sort=trending&limit=10&format=markdown&ignored=1'));
+    const conciseModel = apiCacheKey(new Request('https://extractor.test/api/models?q=text+generation'));
+    expect(model.url).toBe(conciseModel.url);
+    expect(new URL(model.url).searchParams.get('__webstractor_cache')).toBe('2026-08-model-search-v1');
+    expect(new URL(model.url).searchParams.has('ignored')).toBe(false);
+
+    const advisory = apiCacheKey(new Request('https://extractor.test/api/security/advisories?ecosystem=ANY&severity=moderate&timeframe=7d&limit=20&format=markdown'));
+    const advisoryUrl = new URL(advisory.url);
+    expect(advisoryUrl.searchParams.get('severity')).toBe('medium');
+    expect(advisoryUrl.searchParams.get('__webstractor_cache')).toBe('2026-08-security-advisories-v1');
   });
 
   it('canonicalizes and independently versions autocomplete keys', () => {

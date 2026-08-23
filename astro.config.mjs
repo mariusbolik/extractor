@@ -33,6 +33,7 @@ export default defineConfig({
       LLMBASE_SERVICE_TOKEN: envField.string({ context: 'server', access: 'secret', optional: true }),
       GETX_API_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
       GITHUB_ACCESS_TOKEN: envField.string({ context: 'server', access: 'secret', optional: true }),
+      STACK_EXCHANGE_API_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
       BILLING_ENABLED: envField.boolean({ context: 'server', access: 'public', default: false }),
     },
   },

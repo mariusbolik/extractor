@@ -16,6 +16,8 @@ describe("public API hostname routing", () => {
       "/v1/social/search",
       "/v1/social/trends",
       "/v1/github/trends",
+      "/v1/models",
+      "/v1/security/advisories",
       "/v1/autocomplete",
       "/v1/x/users",
       "/v1/news",
@@ -33,6 +35,8 @@ describe("public API hostname routing", () => {
     expect(internalApiPathForCanonical("/v1/search")).toBe("/api/search");
     expect(internalApiPathForCanonical("/v1/social/search")).toBe("/api/social/search");
     expect(internalApiPathForCanonical("/v1/social/trends")).toBe("/api/social/trends");
+    expect(internalApiPathForCanonical("/v1/models")).toBe("/api/models");
+    expect(internalApiPathForCanonical("/v1/security/advisories")).toBe("/api/security/advisories");
     expect(internalApiPathForCanonical("/v1/autocomplete")).toBe("/api/autocomplete");
     expect(internalApiPathForCanonical("/v1/x/search")).toBe("/api/x/search");
     expect(internalApiPathForCanonical("/v1/x/users")).toBe("/api/x/users");

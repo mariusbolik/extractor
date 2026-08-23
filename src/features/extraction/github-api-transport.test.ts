@@ -34,6 +34,18 @@ describe('GitHub API credential transport', () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it('permits the fixed global advisory collection path', async () => {
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      const request = input instanceof Request ? input : new Request(input);
+      expect(new URL(request.url).pathname).toBe('/advisories');
+      expect(request.headers.get('Authorization')).toBe('Bearer server-secret');
+      return Response.json([]);
+    });
+    const transport = createGitHubApiFetcher('server-secret', fetcher)!;
+    await transport('https://api.github.com/advisories?per_page=1');
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
   it('stays disabled when no token is configured', () => {
     expect(createGitHubApiFetcher('')).toBeUndefined();
   });

@@ -7,11 +7,13 @@ import {
 } from '@webstractor/core';
 import { canonicalApiUrlForInternal } from './public-api-route';
 
-export const API_CACHE_VERSION = '2026-08-structured-collections-v25';
+export const API_CACHE_VERSION = '2026-08-structured-collections-v26';
 const SEARCH_CACHE_VERSION = '2026-08-direct-safe-search-v17';
 const SOCIAL_SEARCH_CACHE_VERSION = '2026-08-social-search-v3';
 const SOCIAL_TRENDS_CACHE_VERSION = '2026-08-social-trends-v1';
 const GITHUB_TRENDS_CACHE_VERSION = '2026-08-github-trends-v1';
+const MODEL_SEARCH_CACHE_VERSION = '2026-08-model-search-v1';
+const SECURITY_ADVISORIES_CACHE_VERSION = '2026-08-security-advisories-v1';
 const AUTOCOMPLETE_CACHE_VERSION = '2026-08-autocomplete-v3';
 const X_USER_SEARCH_CACHE_VERSION = '2026-08-x-user-search-v2';
 const NEWS_CACHE_VERSION = '2026-08-hashed-id-v4';
@@ -178,6 +180,20 @@ export function apiCacheKey(request: Request): Request {
       output.set('programmingLanguage', normalizedQuery(input.get('programmingLanguage')).toLowerCase());
     }
   }
+  if (url.pathname === '/api/models') {
+    if (input.has('q')) output.set('q', normalizedQuery(input.get('q')));
+    output.set('type', (input.get('type') || 'model').trim().toLowerCase());
+    output.set('sort', (input.get('sort') || 'trending').trim().toLowerCase());
+    output.set('limit', input.get('limit') || '10');
+  }
+  if (url.pathname === '/api/security/advisories') {
+    if (input.has('identifier')) output.set('identifier', (input.get('identifier') || '').trim().toUpperCase());
+    output.set('ecosystem', (input.get('ecosystem') || 'any').trim().toLowerCase());
+    const severity = (input.get('severity') || 'any').trim().toLowerCase();
+    output.set('severity', severity === 'moderate' ? 'medium' : severity);
+    output.set('timeframe', (input.get('timeframe') || '7d').trim().toLowerCase());
+    output.set('limit', input.get('limit') || '20');
+  }
   if (url.pathname === '/api/autocomplete') {
     output.set('q', normalizedQuery(input.get('q')));
     output.set('limit', input.get('limit') || '10');
@@ -282,6 +298,10 @@ export function apiCacheKey(request: Request): Request {
         ? SOCIAL_TRENDS_CACHE_VERSION
       : url.pathname === '/api/github/trends'
         ? GITHUB_TRENDS_CACHE_VERSION
+      : url.pathname === '/api/models'
+        ? MODEL_SEARCH_CACHE_VERSION
+      : url.pathname === '/api/security/advisories'
+        ? SECURITY_ADVISORIES_CACHE_VERSION
       : url.pathname === '/api/autocomplete'
         ? AUTOCOMPLETE_CACHE_VERSION
       : url.pathname === '/api/x/users'

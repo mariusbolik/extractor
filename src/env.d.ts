@@ -25,6 +25,7 @@ interface Env {
   ANONYMOUS_QUOTA_HMAC_SECRET: string;
   GETX_API_KEY: string;
   GITHUB_ACCESS_TOKEN: string;
+  STACK_EXCHANGE_API_KEY: string;
 }
 
 declare namespace Cloudflare {
@@ -46,5 +47,6 @@ declare namespace Cloudflare {
     ANONYMOUS_QUOTA_HMAC_SECRET: string;
     GETX_API_KEY: string;
     GITHUB_ACCESS_TOKEN: string;
+    STACK_EXCHANGE_API_KEY: string;
   }
 }
