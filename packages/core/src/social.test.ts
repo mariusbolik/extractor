@@ -39,8 +39,17 @@ const googleNewsFeed = `<?xml version="1.0"?><rss><channel>
   <item><title>OpenAI public policy update</title><link>https://news.google.com/rss/articles/example</link><guid>example</guid><pubDate>Wed, 20 Aug 2026 10:00:00 GMT</pubDate><description>&lt;p&gt;Current coverage.&lt;/p&gt;<source url="https://publisher.example/">Example Publisher</source></item>
 </channel></rss>`;
 
+const quoraFeed = `<?xml version="1.0"?><rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel>
+  <title>OpenAI on Quora</title><description>Public topic answers</description>
+  <item><title>How does OpenAI train useful models?</title><link>https://www.quora.com/How-does-OpenAI-train-useful-models</link><guid>answer-789</guid><dc:creator>Quora Example</dc:creator><pubDate>Thu, 20 Aug 2026 09:00:00 GMT</pubDate><description>&lt;p&gt;A public answer about OpenAI.&lt;/p&gt;</description></item>
+</channel></rss>`;
+
 const platformFallbackFeed = `<?xml version="1.0"?><rss><channel>
   <title>Public results</title><item><title>OpenAI discussion on Reddit</title><link>https://www.reddit.com/r/example/comments/abc123/openai/</link><description>Public OpenAI discussion.</description></item>
+</channel></rss>`;
+
+const quoraFallbackFeed = `<?xml version="1.0"?><rss><channel>
+  <title>Public results</title><item><title>OpenAI discussion on Quora</title><link>https://www.quora.com/How-will-OpenAI-change-software</link><description>Indexed public OpenAI discussion.</description></item>
 </channel></rss>`;
 
 function fetcherForSocial(): typeof fetch {
@@ -66,6 +75,7 @@ function fetcherForSocial(): typeof fetch {
       });
     }
     if (url.hostname === 'www.reddit.com') return new Response(redditFeed, { headers: { 'Content-Type': 'application/atom+xml' } });
+    if (url.hostname === 'www.quora.com') return new Response(quoraFeed, { headers: { 'Content-Type': 'application/rss+xml' } });
     if (url.hostname === 'news.google.com') return new Response(googleNewsFeed, { headers: { 'Content-Type': 'application/rss+xml' } });
     if (url.hostname === 'hn.algolia.com') return Response.json(hnSearch);
     if (url.hostname === 'www.youtube.com') return Response.json(youtubeSearch);
@@ -104,9 +114,9 @@ describe('social discovery', () => {
       schemaVersion: 1,
       source: 'social-search',
       type: 'feed',
-      attributes: { feedType: 'social-search', query: 'OpenAI', resultCount: 6 },
+      attributes: { feedType: 'social-search', query: 'OpenAI', resultCount: 7 },
     });
-    expect(result.items?.map((item) => item.source)).toEqual(['x', 'bluesky', 'reddit', 'google-news', 'hacker-news', 'youtube']);
+    expect(result.items?.map((item) => item.source)).toEqual(['x', 'bluesky', 'reddit', 'quora', 'google-news', 'hacker-news', 'youtube']);
     expect(result.items?.[0]).toMatchObject({ type: 'post', source: 'x', url: 'https://x.com/openai/status/1970000000000000001' });
     expect(result).not.toHaveProperty('method');
     expect(getXApiFetcher).toHaveBeenCalledWith(
@@ -152,6 +162,31 @@ describe('social discovery', () => {
     expect(result.items?.find((item) => item.source === 'reddit')).toMatchObject({
       type: 'post', source: 'reddit', url: 'https://www.reddit.com/r/example/comments/abc123/openai/',
     });
+  });
+
+  it('uses site-bounded discovery when Quora does not serve its topic feed', async () => {
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'api.fxtwitter.com' || url.hostname === 'api.fxbsky.app') return Response.json({ code: 404, results: [] });
+      if (url.hostname === 'public.api.bsky.app' || url.hostname === 'www.reddit.com') return new Response('Blocked', { status: 403 });
+      if (url.hostname === 'www.quora.com') return new Response('Blocked', { status: 403, headers: { 'Content-Type': 'text/html' } });
+      if (url.hostname === 'www.bing.com') return new Response(quoraFallbackFeed, { headers: { 'Content-Type': 'application/rss+xml' } });
+      if (url.hostname === 'news.google.com') return new Response(googleNewsFeed, { headers: { 'Content-Type': 'application/rss+xml' } });
+      if (url.hostname === 'hn.algolia.com') return Response.json(hnSearch);
+      if (url.hostname === 'www.youtube.com') return Response.json(youtubeSearch);
+      throw new Error(`Unexpected URL ${url}`);
+    });
+
+    const result = toPublicExtractionResult(await searchSocial('OpenAI', { fetcher, limit: 1 }));
+    expect(ExtractionResponseSchema.parse(result)).toEqual(result);
+    expect(result.items?.find((item) => item.source === 'quora')).toMatchObject({
+      type: 'document', source: 'quora', url: 'https://www.quora.com/How-will-OpenAI-change-software',
+    });
+    const quoraCalls = fetcher.mock.calls
+      .map(([input]) => new URL(String(input)))
+      .filter((url) => url.hostname === 'www.quora.com');
+    expect(quoraCalls).toHaveLength(1);
+    expect(quoraCalls[0]?.pathname).toBe('/topic/OpenAI/Rss');
   });
 
   it('falls back to public X and Bluesky profiles when their post indexes are empty', async () => {

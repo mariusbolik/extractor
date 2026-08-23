@@ -1,4 +1,5 @@
 import { extractHackerNews } from './adapters/hacker-news';
+import { searchQuoraTopicFeed } from './adapters/quora';
 import { extractReddit } from './adapters/reddit';
 import {
   fetchFxBluesky,
@@ -38,6 +39,7 @@ const SOCIAL_SEARCH_SOURCES: Array<{ label: string; source: ExtractionSource }> 
   { label: 'X', source: 'x' },
   { label: 'Bluesky', source: 'bluesky' },
   { label: 'Reddit', source: 'reddit' },
+  { label: 'Quora', source: 'quora' },
   { label: 'Google News', source: 'google-news' },
   { label: 'Hacker News', source: 'hacker-news' },
   { label: 'YouTube', source: 'youtube' },
@@ -334,7 +336,9 @@ async function searchXProfiles(
     .slice(0, limit);
 }
 
-function platformItemType(source: 'x' | 'bluesky' | 'reddit', url: string): ExtractedItem['type'] {
+type IndexedSocialSource = 'x' | 'bluesky' | 'reddit' | 'quora';
+
+function platformItemType(source: IndexedSocialSource, url: string): ExtractedItem['type'] {
   try {
     const parsed = new URL(url);
     if (source === 'x' && /\/[^/]+\/status\/\d+/i.test(parsed.pathname)) return 'post';
@@ -354,18 +358,32 @@ function typeaheadQuery(query: string): string {
 
 async function searchPlatformFallback(
   query: string,
-  site: 'x.com' | 'bsky.app' | 'reddit.com',
-  source: 'x' | 'bluesky' | 'reddit',
+  site: 'x.com' | 'bsky.app' | 'reddit.com' | 'quora.com',
+  source: IndexedSocialSource,
   limit: number,
   fetcher: typeof fetch,
+  language?: string,
+  country?: string,
 ): Promise<ExtractedItem[]> {
   try {
-    const feed = await searchWeb(query, { fetcher, limit, site });
+    const feed = await searchWeb(query, { fetcher, limit, site, language, country });
     return (feed.items ?? []).slice(0, limit).map((item) => ({
       ...item,
       type: platformItemType(source, item.url),
       source,
     }));
+  } catch {
+    return [];
+  }
+}
+
+async function searchQuora(
+  query: string,
+  limit: number,
+  fetcher: typeof fetch,
+): Promise<ExtractedItem[]> {
+  try {
+    return await searchQuoraTopicFeed(query, limit, fetcher);
   } catch {
     return [];
   }
@@ -418,14 +436,22 @@ export async function searchSocial(
     searchX(query, limit, fetcher, dependencies.getXApiFetcher),
     searchBluesky(query, limit, fetcher),
     searchReddit(query, limit, fetcher),
+    searchQuora(query, limit, fetcher),
     searchGoogleNews(query, limit, language, country, fetcher),
     searchHackerNews(query, limit, fetcher),
     searchYouTube(query, limit, language, country, fetcher),
   ]);
-  if (results.every((result) => result.status === 'rejected')) {
-    throw new ExtractionError('upstream_error', 'No public social source could return results.', 502);
+  let quoraItems = results[3]?.status === 'fulfilled' ? results[3].value : [];
+  if (!quoraItems.length) {
+    // Wait until the parallel primary-source phase has finished before using
+    // the shared web-search fallback. This prevents Quora discovery from
+    // competing with another platform's rescue request to the same index.
+    quoraItems = await searchPlatformFallback(query, 'quora.com', 'quora', limit, fetcher, language, country);
   }
-  const items = results.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
+  const items = results.flatMap((result, index) => index === 3
+    ? quoraItems
+    : result.status === 'fulfilled' ? result.value : []);
+  if (!items.length) throw new ExtractionError('upstream_error', 'No public social source could return results.', 502);
   const title = `Social signals for ${query}`;
   const id = await stableSearchId('social-search', {
     query: query.toLocaleLowerCase('en-US'), limit, language: language.toLowerCase(), country: country.toLowerCase(),

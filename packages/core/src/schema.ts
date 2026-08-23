@@ -2,7 +2,7 @@ import { z } from 'zod/v4';
 
 export const extractionSources = [
   'web', 'pdf', 'web-search', 'social-search', 'social-trends', 'autocomplete', 'image-search', 'video-search', 'place-search', 'flight-search', 'hotel-search', 'finance', 'amazon', 'app-store', 'bluesky', 'github', 'google-news', 'google-play', 'hacker-news',
-  'instagram', 'mastodon', 'reddit', 'shopify', 'wechat', 'wikipedia', 'woocommerce', 'soundcloud', 'spotify', 'tiktok', 'vimeo', 'x', 'youtube',
+  'instagram', 'mastodon', 'quora', 'reddit', 'shopify', 'wechat', 'wikipedia', 'woocommerce', 'soundcloud', 'spotify', 'tiktok', 'vimeo', 'x', 'youtube',
 ] as const;
 
 export const entityTypes = [
