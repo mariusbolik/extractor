@@ -1,0 +1,71 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+
+export const prerender = true;
+const title = 'GitHub repository trends API — Webstractor';
+const description = 'Discover rising public GitHub repositories by momentum window and programming language as Markdown or schema-v1 JSON.';
+---
+
+<DocsLayout {title} {description} path="/docs/github/">
+  <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Repository intelligence</p>
+  <h1>Discover repositories gaining attention.</h1>
+  <p>Use <code>GET /v1/github/trends</code> to find public repositories with current star momentum. Results remain ranked for the requested window and include available language, star, fork, and period-growth fields.</p>
+
+  <pre><code>curl --get 'https://api.webstractor.com/v1/github/trends' \
+  --data-urlencode 'timeframe=7d' \
+  --data-urlencode 'programmingLanguage=TypeScript' \
+  --data-urlencode 'limit=10' \
+  --data-urlencode 'format=json'</code></pre>
+
+  <h2>Parameters</h2>
+  <table>
+    <thead><tr><th>Parameter</th><th>Required</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>timeframe</code></td><td>No</td><td><code>1d</code>, <code>7d</code>, or <code>30d</code>. Default: <code>1d</code>.</td></tr>
+      <tr><td><code>programmingLanguage</code></td><td>No</td><td>One programming language such as <code>TypeScript</code>, <code>Python</code>, <code>C++</code>, or <code>Jupyter Notebook</code>.</td></tr>
+      <tr><td><code>limit</code></td><td>No</td><td>1–25 ranked repositories. Default: 10.</td></tr>
+      <tr><td><code>format</code></td><td>No</td><td><code>json</code> or <code>markdown</code>. Default: <code>json</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Response shape</h2>
+  <p>JSON returns a schema-v1 <code>feed</code> with <code>source: "github"</code> and <code>feedType: "github-trends"</code>. Each repository is a <code>document</code> item with its canonical public URL.</p>
+  <pre><code>{`{
+  "schemaVersion": 1,
+  "type": "feed",
+  "source": "github",
+  "attributes": {
+    "feedType": "github-trends",
+    "timeframe": "7d",
+    "programmingLanguage": "TypeScript",
+    "resultCount": 10
+  },
+  "items": [{
+    "type": "document",
+    "source": "github",
+    "title": "owner/repository",
+    "attributes": {
+      "repositoryOwner": "owner",
+      "repositoryName": "repository",
+      "repositoryFullName": "owner/repository",
+      "programmingLanguage": "TypeScript",
+      "starCount": 12000,
+      "forkCount": 800,
+      "starsInPeriod": 1400,
+      "trendRank": 1,
+      "trendTimeframe": "7d"
+    }
+  }]
+}`}</code></pre>
+
+  <h2>Use in monitoring workflows</h2>
+  <ul>
+    <li>Use <code>1d</code> for fast-moving launches, <code>7d</code> for weekly research, and <code>30d</code> for broader momentum.</li>
+    <li>Use <code>programmingLanguage</code> to monitor an ecosystem without mixing unrelated repositories.</li>
+    <li><code>/v1/social/trends</code> includes a daily GitHub lane alongside the other independent signal sources.</li>
+    <li>The hosted MCP server exposes the same cache through <code>discover_github_trends</code>.</li>
+  </ul>
+
+  <h2>Limits and freshness</h2>
+  <p>Successful results are cached for one hour. JSON and Markdown share one canonical cache entry, and cache misses use the standard request limit. Trend positions and counts can change between refreshes. An empty language-specific feed means no usable repositories matched that window.</p>
+</DocsLayout>
