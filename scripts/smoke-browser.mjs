@@ -265,6 +265,7 @@ try {
   await page.waitForFunction(() => !/Reading public signals/i.test(document.querySelector('[data-results-status]')?.textContent || ''), null, { timeout: 30_000 });
   assert.equal(await page.locator('[data-results-body]').isVisible(), true, 'Observe topic results are hidden');
   assert.ok(await page.locator('.observe-result-group').count() >= 4, 'Observe topic results do not preserve per-platform context');
+  assert.equal(await page.locator('.observe-result-group__heading h2', { hasText: /^Quora$/ }).count(), 1, 'Observe topic results omit the Quora source lane');
   await assertNoHorizontalOverflow('desktop observe results');
   await page.goto(homeUrl.toString(), { waitUntil: 'networkidle' });
 

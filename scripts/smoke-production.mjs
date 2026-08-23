@@ -218,7 +218,7 @@ async function targetsFromFile(path, count) {
 
 const extractionSources = new Set([
   'web', 'web-search', 'image-search', 'video-search', 'place-search', 'hotel-search', 'finance', 'amazon', 'app-store', 'bluesky', 'google-news', 'google-play',
-  'instagram', 'mastodon', 'reddit', 'shopify', 'wechat', 'wikipedia', 'woocommerce', 'soundcloud', 'spotify', 'tiktok', 'vimeo', 'x', 'youtube',
+  'instagram', 'mastodon', 'quora', 'reddit', 'shopify', 'wechat', 'wikipedia', 'woocommerce', 'soundcloud', 'spotify', 'tiktok', 'vimeo', 'x', 'youtube',
 ]);
 const entityTypes = new Set(['document', 'article', 'product', 'post', 'profile', 'video', 'audio', 'feed']);
 

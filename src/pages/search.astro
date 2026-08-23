@@ -40,6 +40,7 @@ const description = 'Search supported public social platforms by topic or inspec
   const sourceLabels: Record<string, string> = {
     bluesky: 'Bluesky',
     reddit: 'Reddit',
+    quora: 'Quora',
     'google-news': 'Google News',
     'hacker-news': 'Hacker News',
     youtube: 'YouTube',
@@ -53,11 +54,12 @@ const description = 'Search supported public social platforms by topic or inspec
     web: 'Web',
   };
 
-  const primaryTopicSources = ['x', 'bluesky', 'reddit', 'google-news'];
+  const primaryTopicSources = ['x', 'bluesky', 'reddit', 'quora', 'google-news'];
   const unavailableSourceMessages: Record<string, string> = {
     x: 'No public X matches are available for this topic right now.',
     bluesky: 'No usable public matches are available for this topic right now.',
     reddit: 'No usable public matches are available for this topic right now.',
+    quora: 'No usable public Quora matches are available for this topic right now.',
     'google-news': 'No usable public matches are available for this topic right now.',
   };
 
