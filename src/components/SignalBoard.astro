@@ -1,0 +1,211 @@
+---
+const platforms = [
+  ['x', 'X'],
+  ['bluesky', 'Bluesky'],
+  ['reddit', 'Reddit'],
+  ['hacker-news', 'Hacker News'],
+  ['github', 'GitHub'],
+] as const;
+---
+
+<section class="signal-board" id="trends" aria-labelledby="signal-board-title" data-signal-board>
+  <div class="signal-board__heading">
+    <div>
+      <p class="signal-board__eyebrow">Live public signals</p>
+      <h2 id="signal-board-title">What is rising now</h2>
+    </div>
+    <p class="signal-board__freshness" data-signal-freshness>Refreshing public feeds…</p>
+  </div>
+  <div class="signal-board__grid" data-signal-grid>
+    {platforms.map(([source, label]) => (
+      <section class="signal-column" data-signal-source={source} aria-label={`${label} signals`}>
+        <div class="signal-column__topline">
+          <h3>{label}</h3>
+          <span aria-hidden="true">↗</span>
+        </div>
+        <ul class="signal-column__items" data-signal-items>
+          <li class="signal-column__placeholder">Reading public signals…</li>
+        </ul>
+      </section>
+    ))}
+  </div>
+  <p class="signal-board__note" data-signal-note>Each column is shown independently when a public platform has usable current items.</p>
+  <noscript><p class="signal-board__note">Enable JavaScript to load the current public signal board.</p></noscript>
+</section>
+
+<script>
+  const board = document.querySelector<HTMLElement>('[data-signal-board]');
+
+  type SignalItem = {
+    source?: string;
+    title?: string | null;
+    url?: string;
+    author?: string | null;
+    attributes?: {
+      programmingLanguage?: string;
+      starsInPeriod?: number;
+      trendTimeframe?: string;
+    };
+  };
+
+  type SignalFeed = {
+    items?: SignalItem[];
+    publishedAt?: string | null;
+  };
+
+  const sourceLabels: Record<string, string> = {
+    x: 'X',
+    bluesky: 'Bluesky',
+    reddit: 'Reddit',
+    'hacker-news': 'Hacker News',
+    github: 'GitHub',
+  };
+
+  function plural(value: number, word: string) {
+    return `${value} ${word}${value === 1 ? '' : 's'}`;
+  }
+
+  function appendItem(list: HTMLUListElement, item: SignalItem) {
+    const row = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = item.url || '#';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = item.title || 'Untitled signal';
+    row.appendChild(link);
+    const githubMetric = item.source === 'github' && Number.isSafeInteger(item.attributes?.starsInPeriod)
+      ? `+${item.attributes!.starsInPeriod!.toLocaleString()} stars / ${item.attributes?.trendTimeframe || '1d'}`
+      : '';
+    const detail = [githubMetric, item.source === 'github' ? item.attributes?.programmingLanguage : item.author]
+      .filter(Boolean)
+      .join(' · ');
+    if (detail) {
+      const byline = document.createElement('span');
+      byline.textContent = detail;
+      row.appendChild(byline);
+    }
+    list.appendChild(row);
+  }
+
+  async function loadSignals() {
+    if (!board) return;
+    const grid = board.querySelector<HTMLElement>('[data-signal-grid]');
+    const freshness = board.querySelector<HTMLElement>('[data-signal-freshness]');
+    const note = board.querySelector<HTMLElement>('[data-signal-note]');
+    if (!grid || !freshness || !note) return;
+
+    try {
+      const response = await fetch('/api/social/trends?limit=5&format=json', {
+        headers: { 'X-Webstractor-Web-Client': '1' },
+      });
+      if (!response.ok) throw new Error('Signal board unavailable');
+      const feed = await response.json() as SignalFeed;
+      const grouped = new Map<string, SignalItem[]>();
+      for (const item of feed.items ?? []) {
+        if (!item.source || !sourceLabels[item.source]) continue;
+        const items = grouped.get(item.source) ?? [];
+        items.push(item);
+        grouped.set(item.source, items);
+      }
+
+      let available = 0;
+      for (const column of grid.querySelectorAll<HTMLElement>('[data-signal-source]')) {
+        const source = column.dataset.signalSource || '';
+        const list = column.querySelector<HTMLUListElement>('[data-signal-items]');
+        if (!list) continue;
+        list.replaceChildren();
+        const items = grouped.get(source) ?? [];
+        if (!items.length) {
+          column.hidden = false;
+          const unavailable = document.createElement('li');
+          unavailable.className = 'signal-column__placeholder';
+          unavailable.textContent = 'No usable public signals right now.';
+          list.appendChild(unavailable);
+          continue;
+        }
+        column.hidden = false;
+        available += 1;
+        items.forEach((item) => appendItem(list, item));
+      }
+
+      const timestamp = feed.publishedAt ? new Date(feed.publishedAt) : null;
+      freshness.textContent = timestamp && !Number.isNaN(timestamp.valueOf())
+        ? `Updated ${timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+        : available ? 'Current public items' : 'No usable public items';
+      note.textContent = available
+        ? `${plural(available, 'platform')} returned current items. Other platform slots remain visible when a public feed is temporarily unavailable.`
+        : 'No public platform returned usable current items. Try again shortly.';
+    } catch {
+      for (const column of grid.querySelectorAll<HTMLElement>('[data-signal-source]')) column.hidden = true;
+      freshness.textContent = 'Temporarily unavailable';
+      note.textContent = 'Current public signals are unavailable. Try again shortly.';
+    }
+  }
+
+  void loadSignals();
+</script>
+
+<style is:global>
+  .signal-board { border-top: 2px solid #111; }
+
+  .signal-board__heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.3rem 1.5rem;
+    border-bottom: 1px solid #111;
+  }
+
+  .signal-board__eyebrow {
+    margin: 0 0 .35rem;
+    color: #588000;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: .64rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  .signal-board h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.35rem); letter-spacing: -.055em; }
+
+  .signal-board__freshness,
+  .signal-board__note {
+    margin: 0;
+    color: #666;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: .62rem;
+    line-height: 1.5;
+  }
+
+  .signal-board__grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+  .signal-column { min-width: 0; min-height: 15.5rem; border-right: 1px solid #111; }
+  .signal-column:last-child { border-right: 0; }
+  .signal-column__topline { display: flex; align-items: center; justify-content: space-between; padding: .8rem 1rem; border-bottom: 1px solid #111; }
+  .signal-column__topline h3 { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .signal-column__topline span { color: #75a700; }
+  .signal-column__items { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+  .signal-column__items li { min-width: 0; padding: .85rem 1rem; border-bottom: 1px solid #ddd; }
+  .signal-column__items li:last-child { border-bottom: 0; }
+  .signal-column__items a { display: block; overflow: hidden; color: #111; font-size: .86rem; font-weight: 650; letter-spacing: -.025em; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+  .signal-column__items a:hover { text-decoration: underline; }
+  .signal-column__items span { display: block; overflow: hidden; margin-top: .22rem; color: #777; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .58rem; text-overflow: ellipsis; white-space: nowrap; }
+  .signal-column__placeholder { color: #777; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .62rem; }
+  .signal-board__note { padding: .8rem 1.5rem; border-top: 1px solid #111; }
+
+  @media (max-width: 800px) {
+    .signal-board__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .signal-column:nth-child(2n) { border-right: 0; }
+    .signal-column { border-bottom: 1px solid #111; }
+    .signal-column:last-child { grid-column: 1 / -1; border-bottom: 0; }
+  }
+
+  @media (max-width: 500px) {
+    .signal-board__heading { align-items: flex-start; flex-direction: column; padding-inline: 1rem; }
+    .signal-board__grid { grid-template-columns: 1fr; }
+    .signal-column { min-height: auto; border-right: 0; border-bottom: 1px solid #111; }
+    .signal-column:last-child { border-bottom: 0; }
+    .signal-board__note { padding-inline: 1rem; }
+  }
+</style>

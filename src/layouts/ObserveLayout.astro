@@ -1,0 +1,148 @@
+---
+import '../styles/global.css';
+import instrumentSerifLatinUrl from '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url';
+import hankenGroteskLatinUrl from '@fontsource/hanken-grotesk/files/hanken-grotesk-latin-400-normal.woff2?url';
+import ObserveMark from '../components/ObserveMark.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  path?: string;
+}
+
+const { title, description, path = Astro.url.pathname } = Astro.props;
+const canonical = new URL(path, Astro.site);
+---
+
+<!doctype html>
+<html lang="en" data-observe-surface>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <link rel="canonical" href={canonical} />
+    <link rel="describedby" type="text/markdown" href="/llms.txt" />
+    <link rel="api-catalog" type="application/linkset+json" href="/.well-known/api-catalog" />
+    <link rel="service-desc" type="application/vnd.oai.openapi+json" href="/openapi.json" />
+    <link rel="preload" href={instrumentSerifLatinUrl} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={hankenGroteskLatinUrl} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <title>{title}</title>
+  </head>
+  <body class="observe-body">
+    <div class="observe-shell">
+      <header class="observe-header">
+        <a class="observe-wordmark" href="/" aria-label="observe.social home">
+          <ObserveMark compact />
+          <span>observe<span class="observe-wordmark-dot">.</span>social</span>
+        </a>
+        <nav class="observe-nav" aria-label="Observe navigation">
+          <a href="/#trends">Signals</a>
+          <a href="/docs/social/">API</a>
+        </nav>
+      </header>
+      <main>
+        <slot />
+      </main>
+      <footer class="observe-footer">
+        <span>Public signal observation. Context first.</span>
+        <a href="/docs/">Developer docs ↗</a>
+      </footer>
+    </div>
+  </body>
+</html>
+
+<style is:global>
+  html[data-observe-surface] {
+    color-scheme: light;
+    background: #fff;
+  }
+
+  body.observe-body {
+    min-height: 100vh;
+    color: #111;
+    background: #fff;
+    font-family: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  }
+
+  body.observe-body::before,
+  body.observe-body::after {
+    display: none;
+  }
+
+  .observe-shell {
+    width: min(100% - 2rem, 1240px);
+    min-height: 100vh;
+    margin: 0 auto;
+    border-inline: 1px solid #111;
+    background: #fff;
+  }
+
+  .observe-header,
+  .observe-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 4.25rem;
+    padding: 0 1.5rem;
+    border-bottom: 1px solid #111;
+  }
+
+  .observe-wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -.055em;
+    text-decoration: none;
+  }
+
+  .observe-wordmark-dot { color: #75a700; }
+
+  .observe-nav {
+    display: flex;
+    gap: 1.25rem;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: .66rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+
+  .observe-nav a,
+  .observe-footer a {
+    text-decoration: none;
+  }
+
+  .observe-nav a:hover,
+  .observe-footer a:hover { text-decoration: underline; }
+
+  .observe-footer {
+    min-height: 4.5rem;
+    border-top: 1px solid #111;
+    border-bottom: 0;
+    color: #555;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: .64rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 640px) {
+    .observe-shell { width: 100%; border-inline: 0; }
+    .observe-header, .observe-footer { padding-inline: 1rem; }
+    .observe-footer { align-items: flex-start; flex-direction: column; justify-content: center; gap: .35rem; }
+  }
+</style>

@@ -1,0 +1,282 @@
+import { describe, expect, it, vi } from 'vitest';
+import { ExtractionResponseSchema } from './schema';
+import { searchSocial, socialTrends } from './social';
+import { toPublicExtractionResult } from './types';
+
+const redditFeed = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Reddit search</title><updated>2026-08-20T12:00:00Z</updated>
+  <entry><title>OpenAI on Reddit</title><updated>2026-08-20T11:00:00Z</updated><author><name>u/example</name></author><link rel="alternate" href="https://www.reddit.com/r/example/comments/abc123/openai/"/><content type="html">A public discussion.</content></entry>
+</feed>`;
+
+const hnSearch = {
+  hits: [{
+    objectID: '12345', title: 'OpenAI release discussion', url: 'https://example.com/openai', author: 'pg', points: 12, num_comments: 3,
+    created_at: '2026-08-20T10:00:00Z', story_text: null,
+  }],
+};
+
+const hnRss = `<?xml version="1.0"?><rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel>
+  <title>Hacker News: Front Page</title><description>Public stories</description><lastBuildDate>Thu, 20 Aug 2026 12:00:00 +0000</lastBuildDate>
+  <item><title><![CDATA[Current HN signal]]></title><description><![CDATA[<p>Article URL: <a href="https://example.com/story">story</a></p><p>Comments URL: <a href="https://news.ycombinator.com/item?id=987">discussion</a></p><p>Points: 42</p><p># Comments: 8</p>]]></description><pubDate>Thu, 20 Aug 2026 10:00:00 +0000</pubDate><link>https://example.com/story</link><dc:creator>alice</dc:creator><comments>https://news.ycombinator.com/item?id=987</comments><guid>https://news.ycombinator.com/item?id=987</guid></item>
+</channel></rss>`;
+
+const youtubeSearch = {
+  contents: {
+    twoColumnSearchResultsRenderer: {
+      primaryContents: {
+        sectionListRenderer: {
+          contents: [{ itemSectionRenderer: { contents: [{ videoRenderer: {
+            videoId: 'video000001', title: { simpleText: 'OpenAI explained' }, ownerText: { simpleText: 'Example creator' },
+          } }] } }],
+        },
+      },
+    },
+  },
+};
+
+const googleNewsFeed = `<?xml version="1.0"?><rss><channel>
+  <title>Google News - OpenAI</title><description>Current coverage</description>
+  <item><title>OpenAI public policy update</title><link>https://news.google.com/rss/articles/example</link><guid>example</guid><pubDate>Wed, 20 Aug 2026 10:00:00 GMT</pubDate><description>&lt;p&gt;Current coverage.&lt;/p&gt;<source url="https://publisher.example/">Example Publisher</source></item>
+</channel></rss>`;
+
+const platformFallbackFeed = `<?xml version="1.0"?><rss><channel>
+  <title>Public results</title><item><title>OpenAI discussion on Reddit</title><link>https://www.reddit.com/r/example/comments/abc123/openai/</link><description>Public OpenAI discussion.</description></item>
+</channel></rss>`;
+
+function fetcherForSocial(): typeof fetch {
+  return vi.fn<typeof fetch>(async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === 'api.fxtwitter.com') {
+      return Response.json({
+        code: 200,
+        results: [{
+          type: 'status', id: '1970000000000000001', text: 'OpenAI public discussion on X.', created_at: '2026-08-20T10:45:00Z',
+          author: { screen_name: 'openai', name: 'OpenAI' }, likes: 7, replies: 2, reposts: 1, quotes: 0,
+        }],
+      });
+    }
+    if (url.hostname === 'public.api.bsky.app') {
+      return Response.json({
+        posts: [{
+          uri: 'at://did:plc:example/app.bsky.feed.post/3abc',
+          author: { handle: 'alice.bsky.social', displayName: 'Alice' },
+          record: { text: 'OpenAI public discussion', createdAt: '2026-08-20T10:30:00Z', langs: ['en'] },
+          likeCount: 5, replyCount: 2, repostCount: 1, quoteCount: 0,
+        }],
+      });
+    }
+    if (url.hostname === 'www.reddit.com') return new Response(redditFeed, { headers: { 'Content-Type': 'application/atom+xml' } });
+    if (url.hostname === 'news.google.com') return new Response(googleNewsFeed, { headers: { 'Content-Type': 'application/rss+xml' } });
+    if (url.hostname === 'hn.algolia.com') return Response.json(hnSearch);
+    if (url.hostname === 'www.youtube.com') return Response.json(youtubeSearch);
+    throw new Error(`Unexpected URL ${url}`);
+  }) as unknown as typeof fetch;
+}
+
+function getXApiFetcherForSocial(): typeof fetch {
+  return vi.fn<typeof fetch>(async (input) => {
+    const url = new URL(String(input));
+    if (url.pathname !== '/twitter/tweet/advanced_search') throw new Error(`Unexpected GetXAPI URL ${url}`);
+    return Response.json({
+      query: url.searchParams.get('q'),
+      tweets: [{
+        type: 'tweet', id: '1970000000000000001', text: 'OpenAI public discussion on X.',
+        createdAt: '2026-08-20T10:45:00Z', likeCount: 7, replyCount: 2, retweetCount: 1, quoteCount: 0,
+        author: { type: 'user', userName: 'openai', name: 'OpenAI' },
+      }],
+    });
+  }) as unknown as typeof fetch;
+}
+
+describe('social discovery', () => {
+  it('returns a source-grouped schema-v1 feed without internal methods', async () => {
+    const fetcher = fetcherForSocial();
+    const getXApiFetcher = getXApiFetcherForSocial();
+    const result = toPublicExtractionResult(await searchSocial(' OpenAI ', {
+      fetcher,
+      getXApiFetcher,
+      limit: 2,
+      resultUrl: 'https://api.webstractor.com/v1/social/search?q=OpenAI&limit=2',
+    }));
+
+    expect(ExtractionResponseSchema.parse(result)).toEqual(result);
+    expect(result).toMatchObject({
+      schemaVersion: 1,
+      source: 'social-search',
+      type: 'feed',
+      attributes: { feedType: 'social-search', query: 'OpenAI', resultCount: 6 },
+    });
+    expect(result.items?.map((item) => item.source)).toEqual(['x', 'bluesky', 'reddit', 'google-news', 'hacker-news', 'youtube']);
+    expect(result.items?.[0]).toMatchObject({ type: 'post', source: 'x', url: 'https://x.com/openai/status/1970000000000000001' });
+    expect(result).not.toHaveProperty('method');
+    expect(getXApiFetcher).toHaveBeenCalledWith(
+      expect.objectContaining({ hostname: 'api.getxapi.com', pathname: '/twitter/tweet/advanced_search' }),
+      expect.any(Object),
+    );
+    expect(fetcher).not.toHaveBeenCalledWith(
+      expect.objectContaining({ hostname: 'api.fxtwitter.com', pathname: '/2/search' }),
+      expect.anything(),
+    );
+  });
+
+  it('keeps usable social results when another platform is unavailable', async () => {
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'public.api.bsky.app') return new Response('Blocked', { status: 403 });
+      if (url.hostname === 'www.reddit.com') return new Response(redditFeed, { headers: { 'Content-Type': 'application/atom+xml' } });
+      if (url.hostname === 'news.google.com') return new Response(googleNewsFeed, { headers: { 'Content-Type': 'application/rss+xml' } });
+      if (url.hostname === 'hn.algolia.com') return Response.json(hnSearch);
+      if (url.hostname === 'www.youtube.com') return Response.json(youtubeSearch);
+      throw new Error(`Unexpected URL ${url}`);
+    });
+
+    const result = await searchSocial('OpenAI', { fetcher, limit: 1 });
+    expect(result.items?.map((item) => item.source)).toEqual(['reddit', 'google-news', 'hacker-news', 'youtube']);
+  });
+
+  it('uses bounded public discovery when Reddit temporarily rejects its topic feed', async () => {
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'api.fxtwitter.com' || url.hostname === 'api.fxbsky.app') return Response.json({ code: 404, results: [] });
+      if (url.hostname === 'public.api.bsky.app' || url.hostname === 'www.reddit.com') return new Response('Blocked', { status: 403 });
+      if (url.hostname === 'www.bing.com') {
+        return new Response(platformFallbackFeed, { headers: { 'Content-Type': 'application/rss+xml' } });
+      }
+      if (url.hostname === 'news.google.com') return new Response(googleNewsFeed, { headers: { 'Content-Type': 'application/rss+xml' } });
+      if (url.hostname === 'hn.algolia.com') return Response.json(hnSearch);
+      if (url.hostname === 'www.youtube.com') return Response.json(youtubeSearch);
+      throw new Error(`Unexpected URL ${url}`);
+    });
+
+    const result = await searchSocial('OpenAI', { fetcher, limit: 1 });
+    expect(result.items?.find((item) => item.source === 'reddit')).toMatchObject({
+      type: 'post', source: 'reddit', url: 'https://www.reddit.com/r/example/comments/abc123/openai/',
+    });
+  });
+
+  it('falls back to public X and Bluesky profiles when their post indexes are empty', async () => {
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'api.fxtwitter.com') {
+        if (url.pathname === '/2/search') return Response.json({ code: 404, results: [] });
+        return Response.json({
+          code: 200,
+          users: [{ type: 'profile', id: '1', screen_name: 'robotics', name: 'Robotics', description: 'Public robotics signals.' }],
+        });
+      }
+      if (url.hostname === 'api.fxbsky.app') return Response.json({ code: 404, results: [] });
+      if (url.hostname === 'public.api.bsky.app') {
+        if (url.pathname.endsWith('searchPosts')) return new Response('Blocked', { status: 403 });
+        return Response.json({
+          actors: [{
+            did: 'did:plc:robotics', handle: 'robotics.bsky.social', displayName: 'Robotics', description: 'Public robotics signals.',
+            labels: [{ val: 'bot' }],
+          }],
+        });
+      }
+      if (url.hostname === 'www.reddit.com') return new Response(redditFeed, { headers: { 'Content-Type': 'application/atom+xml' } });
+      if (url.hostname === 'news.google.com') return new Response(googleNewsFeed, { headers: { 'Content-Type': 'application/rss+xml' } });
+      if (url.hostname === 'hn.algolia.com') return Response.json(hnSearch);
+      if (url.hostname === 'www.youtube.com') return Response.json(youtubeSearch);
+      throw new Error(`Unexpected URL ${url}`);
+    });
+
+    const result = toPublicExtractionResult(await searchSocial('robotics', { fetcher, limit: 1 }));
+    expect(ExtractionResponseSchema.parse(result)).toEqual(result);
+    expect(result.items?.filter((item) => item.source === 'x' || item.source === 'bluesky')).toMatchObject([
+      { type: 'profile', source: 'x', url: 'https://x.com/robotics' },
+      { type: 'profile', source: 'bluesky', url: 'https://bsky.app/profile/robotics.bsky.social' },
+    ]);
+  });
+
+  it('normalizes live topics and top public items without manufacturing unavailable sources', async () => {
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'api.fxtwitter.com') return Response.json({ code: 200, trends: [{ name: 'OpenAI', context: 'Technology · Trending' }] });
+      if (url.hostname === 'public.api.bsky.app') return Response.json({ topics: [{ topic: 'OpenAI research', description: 'People are discussing a new paper.', link: '/profile/did:plc:example/feed/topic' }] });
+      if (url.hostname === 'www.reddit.com') return new Response(redditFeed, { headers: { 'Content-Type': 'application/atom+xml' } });
+      if (url.hostname === 'hnrss.org') return new Response(hnRss, { headers: { 'Content-Type': 'application/xml' } });
+      throw new Error(`Unexpected URL ${url}`);
+    });
+
+    const result = toPublicExtractionResult(await socialTrends({ fetcher, limit: 1 }));
+    expect(ExtractionResponseSchema.parse(result)).toEqual(result);
+    expect(result).toMatchObject({ schemaVersion: 1, source: 'social-trends', type: 'feed', attributes: { feedType: 'social-trends', resultCount: 4 } });
+    expect(result.items?.map((item) => item.source)).toEqual(['x', 'bluesky', 'reddit', 'hacker-news']);
+    expect(result.items?.[0]).toMatchObject({ title: 'OpenAI', url: 'https://x.com/search?q=OpenAI&src=typed_query' });
+    expect(result).not.toHaveProperty('method');
+  });
+
+  it('falls back from FxTwitter typeahead to GetXAPI user search', async () => {
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'api.fxtwitter.com') return new Response('Unavailable', { status: 503 });
+      throw new Error(`Unavailable ${url}`);
+    });
+    const getXApiFetcher = vi.fn<typeof fetch>(async (input) => {
+      const url = new URL(String(input));
+      if (url.pathname === '/twitter/tweet/advanced_search') return Response.json({ tweets: [] });
+      if (url.pathname === '/twitter/user/search') {
+        return Response.json({ users: [{
+          type: 'user', id: '32499999', userName: 'Cloudflare', name: 'Cloudflare',
+          description: 'The connectivity cloud.', followers: 99,
+        }] });
+      }
+      throw new Error(`Unexpected URL ${url}`);
+    });
+
+    const result = await searchSocial('Cloudflare', { fetcher, getXApiFetcher, limit: 1 });
+    expect(result.items).toMatchObject([{
+      type: 'profile', source: 'x', id: '32499999', url: 'https://x.com/Cloudflare',
+    }]);
+    expect(getXApiFetcher.mock.calls.map(([input]) => new URL(String(input)).pathname)).toEqual([
+      '/twitter/tweet/advanced_search',
+      '/twitter/user/search',
+    ]);
+  });
+
+  it('falls back from FxTwitter trends to GetXAPI trends', async () => {
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'api.fxtwitter.com') return new Response('Unavailable', { status: 503 });
+      throw new Error(`Unavailable ${url}`);
+    });
+    const getXApiFetcher = vi.fn<typeof fetch>(async (input) => {
+      const url = new URL(String(input));
+      expect(url.pathname).toBe('/twitter/trends');
+      return Response.json({
+        status: 'success',
+        trends: [{ name: '#Cloudflare', search_url: 'https://x.com/search?q=%23Cloudflare', tweet_volume: 1200 }],
+      });
+    });
+
+    const result = await socialTrends({ fetcher, getXApiFetcher, limit: 1 });
+    expect(result.items).toMatchObject([{
+      type: 'document', source: 'x', title: '#Cloudflare',
+    }]);
+    expect(result.items?.[0]?.content).toContain('1200 public posts');
+  });
+
+  it('includes daily GitHub repository momentum as an independent signal source', async () => {
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'github.com') {
+        return new Response(`<article class="Box-row"><h2><a href="/acme/rocket">acme/rocket</a></h2>
+          <p>Fast public tooling.</p><span itemprop="programmingLanguage">TypeScript</span>
+          <a href="/acme/rocket/stargazers">1,200</a><a href="/acme/rocket/forks">30</a>
+          <span>240 stars today</span></article>`, { headers: { 'Content-Type': 'text/html' } });
+      }
+      throw new Error(`Unavailable ${url}`);
+    });
+
+    const result = toPublicExtractionResult(await socialTrends({ fetcher, limit: 1 }));
+    expect(ExtractionResponseSchema.parse(result)).toEqual(result);
+    expect(result.items).toMatchObject([{
+      type: 'document',
+      source: 'github',
+      id: 'acme/rocket',
+      attributes: { starsInPeriod: 240, trendTimeframe: '1d', trendRank: 1 },
+    }]);
+    expect(result.content).toContain('## GitHub');
+  });
+});

@@ -1,0 +1,92 @@
+---
+import { Icon } from 'astro-icon/components';
+
+interface Props {
+  query?: string;
+  compact?: boolean;
+  autofocus?: boolean;
+}
+
+const { query = '', compact = false, autofocus = false } = Astro.props;
+---
+
+<form class:list={['observe-search-form', { 'observe-search-form--compact': compact }]} action="/search/" method="get" role="search">
+  <label class="sr-only" for={compact ? 'observe-search-compact' : 'observe-search'}>Search public social signals or inspect a post URL</label>
+  <Icon class="observe-search-icon" name="heroicons:magnifying-glass" aria-hidden="true" />
+  <input
+    id={compact ? 'observe-search-compact' : 'observe-search'}
+    name="q"
+    type="search"
+    value={query}
+    placeholder="Search a topic or paste a public URL"
+    autocomplete="off"
+    maxlength="200"
+    autofocus={autofocus}
+  />
+  <button type="submit">Observe <span aria-hidden="true">↗</span></button>
+</form>
+
+<style>
+  .observe-search-form {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .9rem;
+    width: min(100%, 47rem);
+    min-height: 4.3rem;
+    padding: .45rem .5rem .45rem 1.1rem;
+    border: 2px solid #111;
+    background: #fff;
+    box-shadow: 6px 6px 0 #111;
+  }
+
+  .observe-search-form--compact {
+    width: 100%;
+    min-height: 3.55rem;
+    box-shadow: 4px 4px 0 #111;
+  }
+
+  .observe-search-icon { width: 1.25rem; height: 1.25rem; }
+
+  .observe-search-form input {
+    width: 100%;
+    min-width: 0;
+    padding: .55rem 0;
+    border: 0;
+    outline: 0;
+    color: #111;
+    background: transparent;
+    font-size: clamp(1rem, 2vw, 1.18rem);
+    letter-spacing: -.025em;
+  }
+
+  .observe-search-form input::placeholder { color: #777; opacity: 1; }
+
+  .observe-search-form button {
+    min-height: 2.9rem;
+    padding: .5rem 1rem;
+    border: 1px solid #111;
+    border-right-width: 4px;
+    border-bottom-width: 4px;
+    border-radius: 0;
+    color: #111;
+    background: #c7ff3d;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: .69rem;
+    font-weight: 700;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+  }
+
+  .observe-search-form button:hover,
+  .observe-search-form button:focus-visible {
+    transform: translate(2px, 2px);
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+  }
+
+  @media (max-width: 560px) {
+    .observe-search-form { gap: .65rem; padding-left: .8rem; box-shadow: 4px 4px 0 #111; }
+    .observe-search-form button { padding-inline: .7rem; }
+  }
+</style>

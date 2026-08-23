@@ -1,0 +1,52 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+
+export const prerender = true;
+const title = 'Social signals API — observe.social';
+const description = 'Search public social conversation by topic and inspect current public signals per platform without collapsing them into one ranking.';
+---
+
+<DocsLayout {title} {description} path="/docs/social/">
+  <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Social signals</p>
+  <h1>Observe public conversation, platform by platform.</h1>
+  <p>Use the social endpoints for bounded topic discovery and a current signal board. Results stay grouped by platform so differences in audience and context remain visible. Exact public X and other supported social URLs continue to use <code>GET /v1/extract</code>.</p>
+
+  <h2>Topic search</h2>
+  <pre><code>curl --get 'https://api.webstractor.com/v1/social/search' \
+  --data-urlencode 'q=open source AI' \
+  --data-urlencode 'limit=5' \
+  --data-urlencode 'format=json'</code></pre>
+  <table>
+    <thead><tr><th>Parameter</th><th>Required</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>q</code></td><td>Yes</td><td>Topic query, from 1 to 200 characters.</td></tr>
+      <tr><td><code>limit</code></td><td>No</td><td>1–10 results per available platform. Default: 5.</td></tr>
+      <tr><td><code>language</code></td><td>No</td><td>Canonical BCP 47 language tag. Default: <code>en-US</code>.</td></tr>
+      <tr><td><code>country</code></td><td>No</td><td>Two-letter country code. Default: <code>US</code>.</td></tr>
+      <tr><td><code>format</code></td><td>No</td><td><code>json</code> or <code>markdown</code>. Default: <code>json</code>.</td></tr>
+    </tbody>
+  </table>
+  <p>Topic search includes X, Bluesky, Reddit, Google News, Hacker News, and YouTube where they have usable public matches. Known public X post/profile URLs and exact handles also remain available through the extraction endpoints.</p>
+
+  <h2>Current signals</h2>
+  <pre><code>curl --get 'https://api.webstractor.com/v1/social/trends' \
+  --data-urlencode 'limit=5' \
+  --data-urlencode 'format=json'</code></pre>
+  <table>
+    <thead><tr><th>Parameter</th><th>Required</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>limit</code></td><td>No</td><td>1–10 current items per available platform. Default: 5.</td></tr>
+      <tr><td><code>format</code></td><td>No</td><td><code>json</code> or <code>markdown</code>. Default: <code>json</code>.</td></tr>
+    </tbody>
+  </table>
+  <p>Trend responses include dedicated slots for X, Bluesky, Reddit, Hacker News, and daily GitHub repository momentum. A platform with no usable current public items is visibly marked unavailable; no synthetic cross-platform trend score is created.</p>
+
+  <h2>Response shape and limits</h2>
+  <p>Both endpoints return a schema-v1 <code>feed</code> with <code>source</code> <code>social-search</code> or <code>social-trends</code>. Nested results are semantic public entities and collection JSON omits Markdown <code>content</code>; request <code>format=markdown</code> for the readable grouped list.</p>
+  <ul>
+    <li>Successful results are cacheable for one hour; JSON and Markdown share the same canonical result.</li>
+    <li>Cache misses use the standard 60 requests per client per minute limit.</li>
+    <li>Each platform is independently bounded and may be absent when it has no usable public response.</li>
+    <li>Use <code>GET /v1/extract?url=…</code> for one known public social URL, including supported X profiles and posts.</li>
+  </ul>
+</DocsLayout>

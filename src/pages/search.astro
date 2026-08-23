@@ -1,0 +1,239 @@
+---
+import ObserveLayout from '../layouts/ObserveLayout.astro';
+import ObserveSearchForm from '../components/ObserveSearchForm.astro';
+
+const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 200);
+const title = query ? `Observe: ${query} — observe.social` : 'Search public signals — observe.social';
+const description = 'Search supported public social platforms by topic or inspect an exact public post or profile URL.';
+---
+
+<ObserveLayout {title} {description} path="/search/">
+  <section class="observe-results" data-observe-results data-query={query}>
+    <div class="observe-results__topline">
+      <a href="/">← Observe</a>
+      <span>Public social signals</span>
+    </div>
+    <div class="observe-results__form"><ObserveSearchForm query={query} compact /></div>
+    <div class="observe-results__status" aria-live="polite" data-results-status>
+      {query ? 'Reading public signals…' : 'Start with a topic, person, company, or exact public post URL.'}
+    </div>
+    <div class="observe-results__body" data-results-body hidden></div>
+  </section>
+</ObserveLayout>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-observe-results]');
+
+  type ResultItem = {
+    source?: string;
+    type?: string;
+    title?: string | null;
+    url?: string;
+    author?: string | null;
+    publishedAt?: string | null;
+    content?: string | null;
+    attributes?: Record<string, unknown>;
+  };
+
+  type ResultPayload = ResultItem & { items?: ResultItem[] };
+
+  const sourceLabels: Record<string, string> = {
+    bluesky: 'Bluesky',
+    reddit: 'Reddit',
+    'google-news': 'Google News',
+    'hacker-news': 'Hacker News',
+    youtube: 'YouTube',
+    x: 'X',
+    instagram: 'Instagram',
+    tiktok: 'TikTok',
+    mastodon: 'Mastodon',
+    soundcloud: 'SoundCloud',
+    spotify: 'Spotify',
+    vimeo: 'Vimeo',
+    web: 'Web',
+  };
+
+  const primaryTopicSources = ['x', 'bluesky', 'reddit', 'google-news'];
+  const unavailableSourceMessages: Record<string, string> = {
+    x: 'No public X matches are available for this topic right now.',
+    bluesky: 'No usable public matches are available for this topic right now.',
+    reddit: 'No usable public matches are available for this topic right now.',
+    'google-news': 'No usable public matches are available for this topic right now.',
+  };
+
+  function validPublicUrl(value: string) {
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' || url.protocol === 'http:';
+    } catch {
+      return false;
+    }
+  }
+
+  function relativeTime(value: string | null | undefined) {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.valueOf())) return '';
+    return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }).format(date);
+  }
+
+  function plainText(value: string | null | undefined) {
+    return (value ?? '').replace(/^#{1,6}\s+/gm, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
+  }
+
+  function card(item: ResultItem) {
+    const article = document.createElement('article');
+    article.className = 'observe-result-card';
+    const meta = document.createElement('div');
+    meta.className = 'observe-result-card__meta';
+    const source = document.createElement('span');
+    source.textContent = sourceLabels[item.source ?? ''] ?? item.source ?? 'Public source';
+    meta.appendChild(source);
+    if (item.type) {
+      const type = document.createElement('span');
+      type.textContent = item.type;
+      meta.appendChild(type);
+    }
+    article.appendChild(meta);
+
+    const title = document.createElement(item.url ? 'a' : 'h2');
+    title.className = 'observe-result-card__title';
+    title.textContent = item.title || 'Untitled public item';
+    if (title instanceof HTMLAnchorElement && item.url) {
+      title.href = item.url;
+      title.target = '_blank';
+      title.rel = 'noopener noreferrer';
+    }
+    article.appendChild(title);
+
+    const details = [item.author, relativeTime(item.publishedAt)].filter(Boolean);
+    if (details.length) {
+      const byline = document.createElement('p');
+      byline.className = 'observe-result-card__byline';
+      byline.textContent = details.join(' · ');
+      article.appendChild(byline);
+    }
+    const summary = plainText(item.content);
+    if (summary) {
+      const text = document.createElement('p');
+      text.className = 'observe-result-card__summary';
+      text.textContent = summary.length > 280 ? `${summary.slice(0, 277)}…` : summary;
+      article.appendChild(text);
+    }
+    return article;
+  }
+
+  function section(label: string, items: ResultItem[]) {
+    const section = document.createElement('section');
+    section.className = 'observe-result-group';
+    const heading = document.createElement('div');
+    heading.className = 'observe-result-group__heading';
+    const title = document.createElement('h2');
+    title.textContent = label;
+    const count = document.createElement('span');
+    count.textContent = String(items.length);
+    heading.appendChild(title);
+    heading.appendChild(count);
+    section.appendChild(heading);
+    const list = document.createElement('div');
+    list.className = 'observe-result-group__list';
+    items.forEach((item) => list.appendChild(card(item)));
+    section.appendChild(list);
+    return section;
+  }
+
+  function unavailableSection(label: string, message: string) {
+    const section = document.createElement('section');
+    section.className = 'observe-result-group observe-result-group--unavailable';
+    const heading = document.createElement('div');
+    heading.className = 'observe-result-group__heading';
+    const title = document.createElement('h2');
+    title.textContent = label;
+    heading.appendChild(title);
+    section.appendChild(heading);
+    const note = document.createElement('p');
+    note.className = 'observe-result-group__unavailable';
+    note.textContent = message;
+    section.appendChild(note);
+    return section;
+  }
+
+  async function loadResults() {
+    if (!root) return;
+    const query = root.dataset.query ?? '';
+    const status = root.querySelector<HTMLElement>('[data-results-status]');
+    const body = root.querySelector<HTMLElement>('[data-results-body]');
+    if (!status || !body || !query) return;
+
+    const byUrl = validPublicUrl(query);
+    const endpoint = new URL(byUrl ? '/api/extract' : '/api/social/search', window.location.origin);
+    endpoint.searchParams.set(byUrl ? 'url' : 'q', query);
+    if (!byUrl) endpoint.searchParams.set('limit', '5');
+    endpoint.searchParams.set('format', 'json');
+
+    try {
+      const response = await fetch(endpoint, { headers: { 'X-Webstractor-Web-Client': '1' } });
+      const payload = await response.json() as ResultPayload & { error?: { message?: string } };
+      if (!response.ok) throw new Error(payload.error?.message || 'Unable to read public signals.');
+      const results = byUrl ? [payload] : (payload.items ?? []);
+      if (!results.length) {
+        status.textContent = 'No public signals found for that query. Try a broader topic.';
+        return;
+      }
+      body.replaceChildren();
+      if (byUrl) {
+        body.appendChild(section(sourceLabels[payload.source ?? ''] ?? 'Observed item', results));
+        status.textContent = 'Exact public URL';
+      } else {
+        const grouped = new Map<string, ResultItem[]>();
+        for (const item of results) {
+          const source = item.source ?? 'other';
+          const current = grouped.get(source) ?? [];
+          current.push(item);
+          grouped.set(source, current);
+        }
+        for (const source of primaryTopicSources) {
+          const items = grouped.get(source) ?? [];
+          body.appendChild(items.length
+            ? section(sourceLabels[source] ?? source, items)
+            : unavailableSection(sourceLabels[source] ?? source, unavailableSourceMessages[source] ?? 'No usable public matches are available for this topic right now.'));
+          grouped.delete(source);
+        }
+        for (const [source, items] of grouped) body.appendChild(section(sourceLabels[source] ?? source, items));
+        status.textContent = `${results.length} public results. Sources remain separate so their context stays visible.`;
+      }
+      body.hidden = false;
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : 'Unable to read public signals.';
+    }
+  }
+
+  void loadResults();
+</script>
+
+<style is:global>
+  .observe-results { min-height: calc(100vh - 8.75rem); padding: 1.4rem clamp(1rem, 5vw, 4rem) 4rem; }
+  .observe-results__topline { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: clamp(2.2rem, 6vw, 4.5rem); color: #666; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .64rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+  .observe-results__topline a { color: #111; text-decoration: none; }
+  .observe-results__topline a:hover { text-decoration: underline; }
+  .observe-results__form { max-width: 48rem; }
+  .observe-results__status { max-width: 48rem; margin: 1.5rem 0 2rem; color: #666; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .65rem; line-height: 1.55; }
+  .observe-results__body { max-width: 54rem; border-top: 2px solid #111; }
+  .observe-result-group { border-bottom: 1px solid #111; }
+  .observe-result-group__heading { display: flex; align-items: center; justify-content: space-between; padding: .85rem 0; border-bottom: 1px solid #111; }
+  .observe-result-group__heading h2 { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .68rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+  .observe-result-group__heading span { display: grid; width: 1.35rem; height: 1.35rem; place-items: center; border: 1px solid #111; background: #c7ff3d; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .59rem; }
+  .observe-result-group__list { display: grid; }
+  .observe-result-group__unavailable { max-width: 62ch; margin: 0; padding: 1rem 0; color: #666; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .64rem; line-height: 1.55; }
+  .observe-result-card { padding: 1.25rem 0 1.3rem; border-bottom: 1px solid #ddd; }
+  .observe-result-card:last-child { border-bottom: 0; }
+  .observe-result-card__meta { display: flex; gap: .5rem; color: #666; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .58rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .observe-result-card__meta span:first-child { color: #588000; }
+  .observe-result-card__meta span + span::before { padding-right: .5rem; color: #aaa; content: '·'; }
+  .observe-result-card__title { display: block; margin-top: .42rem; color: #111; font-size: clamp(1.08rem, 2.5vw, 1.34rem); font-weight: 720; letter-spacing: -.045em; line-height: 1.12; text-decoration: none; }
+  a.observe-result-card__title:hover { text-decoration: underline; }
+  .observe-result-card__byline, .observe-result-card__summary { margin: .48rem 0 0; }
+  .observe-result-card__byline { color: #666; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .61rem; }
+  .observe-result-card__summary { max-width: 62ch; color: #454545; font-size: .92rem; line-height: 1.45; }
+  @media (max-width: 500px) { .observe-results { padding-top: 1.1rem; } .observe-results__topline span { display: none; } }
+</style>
