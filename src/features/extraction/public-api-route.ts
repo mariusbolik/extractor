@@ -5,6 +5,9 @@ export const PUBLIC_API_PREFIX = "/v1";
 const canonicalToInternal = new Map<string, string>([
   ["/v1/extract", "/api/extract"],
   ["/v1/search", "/api/search"],
+  ["/v1/social/search", "/api/social/search"],
+  ["/v1/social/trends", "/api/social/trends"],
+  ["/v1/github/trends", "/api/github/trends"],
   ["/v1/autocomplete", "/api/autocomplete"],
   ["/v1/x/search", "/api/x/search"],
   ["/v1/x/users", "/api/x/users"],
@@ -14,6 +17,7 @@ const canonicalToInternal = new Map<string, string>([
   ["/v1/places", "/api/places"],
   ["/v1/flights", "/api/flights"],
   ["/v1/flights/autocomplete", "/api/flights/autocomplete"],
+  ["/v1/hotels", "/api/hotels"],
   ["/v1/screenshot", "/api/screenshot"],
   // Retained only so existing Maps callers can migrate hosts without breaking.
   ["/v1/maps", "/api/maps"],

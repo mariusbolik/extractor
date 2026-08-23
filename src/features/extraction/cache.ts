@@ -9,13 +9,17 @@ import { canonicalApiUrlForInternal } from './public-api-route';
 
 export const API_CACHE_VERSION = '2026-08-structured-collections-v25';
 const SEARCH_CACHE_VERSION = '2026-08-direct-safe-search-v17';
+const SOCIAL_SEARCH_CACHE_VERSION = '2026-08-social-search-v3';
+const SOCIAL_TRENDS_CACHE_VERSION = '2026-08-social-trends-v1';
+const GITHUB_TRENDS_CACHE_VERSION = '2026-08-github-trends-v1';
 const AUTOCOMPLETE_CACHE_VERSION = '2026-08-autocomplete-v3';
 const X_USER_SEARCH_CACHE_VERSION = '2026-08-x-user-search-v2';
 const NEWS_CACHE_VERSION = '2026-08-hashed-id-v4';
 const IMAGE_CACHE_VERSION = '2026-08-hashed-id-v3';
 const VIDEO_CACHE_VERSION = '2026-08-hashed-id-v8';
-const PLACE_CACHE_VERSION = '2026-08-hashed-id-v4';
+const PLACE_CACHE_VERSION = '2026-08-hashed-id-v16';
 const FLIGHT_CACHE_VERSION = '2026-08-public-flights-v3';
+const HOTEL_CACHE_VERSION = '2026-08-hotel-search-v2';
 const FINANCE_CACHE_VERSION = '2026-08-content-free-json-v3';
 const FINANCE_SEARCH_CACHE_VERSION = '2026-08-hashed-id-v3';
 const FINANCE_MOVERS_CACHE_VERSION = '2026-08-hashed-id-v2';
@@ -158,6 +162,22 @@ export function apiCacheKey(request: Request): Request {
       output.set('site', site);
     }
   }
+  if (url.pathname === '/api/social/search') {
+    output.set('q', normalizedQuery(input.get('q')));
+    output.set('limit', input.get('limit') || '5');
+    output.set('language', language(input.get('language'), 'en-US'));
+    output.set('country', (input.get('country') || 'US').trim().toUpperCase());
+  }
+  if (url.pathname === '/api/social/trends') {
+    output.set('limit', input.get('limit') || '5');
+  }
+  if (url.pathname === '/api/github/trends') {
+    output.set('timeframe', (input.get('timeframe') || '1d').trim().toLowerCase());
+    output.set('limit', input.get('limit') || '10');
+    if (input.has('programmingLanguage')) {
+      output.set('programmingLanguage', normalizedQuery(input.get('programmingLanguage')).toLowerCase());
+    }
+  }
   if (url.pathname === '/api/autocomplete') {
     output.set('q', normalizedQuery(input.get('q')));
     output.set('limit', input.get('limit') || '10');
@@ -212,6 +232,16 @@ export function apiCacheKey(request: Request): Request {
     output.set('language', language(input.get('language'), 'en-US'));
     output.set('country', (input.get('country') || 'US').trim().toUpperCase());
   }
+  if (url.pathname === '/api/hotels') {
+    output.set('q', normalizedQuery(input.get('q')));
+    output.set('checkIn', input.get('checkIn')?.trim() ?? '');
+    output.set('checkOut', input.get('checkOut')?.trim() ?? '');
+    output.set('limit', input.get('limit') || '10');
+    output.set('adults', input.get('adults') || '2');
+    output.set('language', language(input.get('language'), 'en-US'));
+    output.set('country', (input.get('country') || 'US').trim().toUpperCase());
+    output.set('currency', (input.get('currency') || 'USD').trim().toUpperCase());
+  }
   if (url.pathname === '/api/flights') {
     output.set('origin', normalizedQuery(input.get('origin')));
     output.set('destination', normalizedQuery(input.get('destination')));
@@ -246,6 +276,12 @@ export function apiCacheKey(request: Request): Request {
     '__webstractor_cache',
     url.pathname === '/api/search'
       ? SEARCH_CACHE_VERSION
+      : url.pathname === '/api/social/search'
+        ? SOCIAL_SEARCH_CACHE_VERSION
+      : url.pathname === '/api/social/trends'
+        ? SOCIAL_TRENDS_CACHE_VERSION
+      : url.pathname === '/api/github/trends'
+        ? GITHUB_TRENDS_CACHE_VERSION
       : url.pathname === '/api/autocomplete'
         ? AUTOCOMPLETE_CACHE_VERSION
       : url.pathname === '/api/x/users'
@@ -258,6 +294,8 @@ export function apiCacheKey(request: Request): Request {
             ? VIDEO_CACHE_VERSION
             : url.pathname === '/api/places'
               ? PLACE_CACHE_VERSION
+            : url.pathname === '/api/hotels'
+              ? HOTEL_CACHE_VERSION
             : url.pathname === '/api/flights/autocomplete' || url.pathname === '/api/flights'
               ? FLIGHT_CACHE_VERSION
             : url.pathname === '/api/finance/movers'

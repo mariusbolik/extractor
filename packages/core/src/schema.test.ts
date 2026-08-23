@@ -108,9 +108,9 @@ describe('global extraction schema', () => {
     const result = ExtractionResponseSchema.safeParse({
       schemaVersion: 1,
       type: 'document',
-      source: 'yahoo-finance',
+      source: 'finance',
       id: 'AAPL',
-      url: 'https://finance.yahoo.com/quote/AAPL/',
+      url: 'https://api.webstractor.com/v1/finance?symbol=AAPL',
       title: 'Apple Inc. (AAPL)',
       author: null,
       publishedAt: '2026-07-31T20:00:01.000Z',

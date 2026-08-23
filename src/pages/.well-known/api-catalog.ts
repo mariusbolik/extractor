@@ -28,6 +28,21 @@ const catalog = {
           type: 'application/json',
         },
         {
+          href: `${apiOrigin}/social/search`,
+          title: 'Public social topic-search API with per-platform results',
+          type: 'application/json',
+        },
+        {
+          href: `${apiOrigin}/social/trends`,
+          title: 'Current public social signals API with per-platform results',
+          type: 'application/json',
+        },
+        {
+          href: `${apiOrigin}/github/trends`,
+          title: 'Public GitHub repository trend discovery API',
+          type: 'application/json',
+        },
+        {
           href: `${apiOrigin}/autocomplete`,
           title: 'Public search-query autocomplete API',
           type: 'application/json',
@@ -50,6 +65,11 @@ const catalog = {
         {
           href: `${apiOrigin}/videos`,
           title: 'Public video search API',
+          type: 'application/json',
+        },
+        {
+          href: `${apiOrigin}/hotels`,
+          title: 'Public hotel search API',
           type: 'application/json',
         },
         {

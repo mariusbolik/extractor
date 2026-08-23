@@ -5,8 +5,17 @@ export { autocompleteSearch, normalizeAutocompleteType, AUTOCOMPLETE_TYPES } fro
 export { searchXUsers } from './x-user-search';
 export { searchImages } from './images';
 export { normalizeVideoCreator, searchVideos } from './videos';
+export { searchSocial, socialTrends } from './social';
+export {
+  discoverGitHubTrends,
+  GITHUB_TREND_TIMEFRAMES,
+  normalizeGitHubTrendTimeframe,
+  normalizeProgrammingLanguage,
+  parseGitHubTrendingHtml,
+} from './github-trends';
 export { searchPlaces } from './places';
 export { autocompleteFlightLocations, searchFlights } from './flights';
+export { searchHotels } from './hotels';
 export { searchNews } from './news';
 export type { NewsDependencies } from './news';
 export { searchStocks } from './finance-search';
@@ -39,6 +48,10 @@ export type {
   ImageOrientation,
   ImageUsage,
   VideoSearchDependencies,
+  SocialSearchDependencies,
+  SocialTrendsDependencies,
+  GitHubTrendsDependencies,
+  GitHubTrendTimeframe,
   VideoPlatform,
   VideoSort,
   FinanceDependencies,
@@ -53,6 +66,7 @@ export type {
   PlaceSearchDependencies,
   PlaceType,
   FlightSearchDependencies,
+  HotelSearchDependencies,
   FlightSegment,
   FlightSlice,
   FlightTrip,

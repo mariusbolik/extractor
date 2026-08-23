@@ -38,12 +38,16 @@ describe('apiCacheKey', () => {
     const requests = [
       '/api/extract?url=https%3A%2F%2Fexample.com',
       '/api/search?q=clean+web+data',
+      '/api/social/search?q=clean+web+data',
+      '/api/social/trends',
+      '/api/github/trends',
       '/api/autocomplete?q=clean+web',
       '/api/news?q=AI',
       '/api/images?q=coral',
       '/api/videos?q=workers',
       '/api/flights?origin=BER&destination=JFK&departure=2026-10-15',
       '/api/flights/autocomplete?q=Berlin',
+      '/api/hotels?q=New+York&checkIn=2026-10-01&checkOut=2026-10-03',
       '/api/places?q=Berlin',
       '/api/finance?symbol=AAPL',
       '/api/finance/search?q=Apple',
@@ -150,6 +154,31 @@ describe('apiCacheKey', () => {
     expect(new URL(concise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-hashed-id-v4');
   });
 
+  it('canonicalizes social discovery controls with independent cache versions', () => {
+    const search = apiCacheKey(new Request('https://extractor.test/api/social/search?q=%20open%20%20source%20&limit=5&language=en-us&country=us&format=json&ignored=1'));
+    const concise = apiCacheKey(new Request('https://extractor.test/api/social/search?q=open+source'));
+    expect(search.url).toBe(concise.url);
+    expect(new URL(search.url).searchParams.get('__webstractor_cache')).toBe('2026-08-social-search-v3');
+    expect(new URL(search.url).searchParams.has('ignored')).toBe(false);
+
+    const trends = apiCacheKey(new Request('https://extractor.test/api/social/trends?limit=5&format=markdown&ignored=1'));
+    const defaultTrends = apiCacheKey(new Request('https://extractor.test/api/social/trends'));
+    expect(trends.url).toBe(defaultTrends.url);
+    expect(new URL(trends.url).searchParams.get('__webstractor_cache')).toBe('2026-08-social-trends-v1');
+  });
+
+  it('canonicalizes GitHub trend controls with an independent cache version', () => {
+    const concise = apiCacheKey(new Request('https://extractor.test/api/github/trends'));
+    const explicit = apiCacheKey(new Request('https://extractor.test/api/github/trends?timeframe=1d&limit=10&format=markdown&ignored=1'));
+    expect(concise.url).toBe(explicit.url);
+    expect(new URL(concise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-github-trends-v1');
+
+    const language = apiCacheKey(new Request('https://extractor.test/api/github/trends?timeframe=7d&programmingLanguage=%20TypeScript%20&limit=5'));
+    expect(new URL(language.url).searchParams.get('timeframe')).toBe('7d');
+    expect(new URL(language.url).searchParams.get('programmingLanguage')).toBe('typescript');
+    expect(language.url).not.toBe(concise.url);
+  });
+
   it('canonicalizes and independently versions autocomplete keys', () => {
     const concise = apiCacheKey(new Request('https://extractor.test/api/autocomplete?q=cloudflare'));
     const explicit = apiCacheKey(new Request('https://extractor.test/api/autocomplete?q=%20cloudflare%20&format=json&limit=10&language=en-US&country=us&ignored=1'));
@@ -197,13 +226,13 @@ describe('apiCacheKey', () => {
     const placeConcise = apiCacheKey(new Request('https://extractor.test/api/places?q=Brandenburg+Gate'));
     const placeExplicit = apiCacheKey(new Request('https://extractor.test/api/places?q=%20Brandenburg%20%20Gate%20&format=json&limit=5'));
     expect(placeConcise.url).toBe(placeExplicit.url);
-    expect(new URL(placeConcise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-hashed-id-v4');
+    expect(new URL(placeConcise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-hashed-id-v16');
 
     const mapConcise = apiCacheKey(new Request('https://extractor.test/api/maps?q=coffee+Berlin'));
     const mapExplicit = apiCacheKey(new Request('https://extractor.test/api/maps?q=%20coffee%20%20Berlin%20&format=json&limit=5&language=en&type=any&ignored=1'));
     expect(mapConcise.url).toBe(mapExplicit.url);
     expect(new URL(mapConcise.url).pathname).toBe('/api/places');
-    expect(new URL(mapConcise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-hashed-id-v4');
+    expect(new URL(mapConcise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-hashed-id-v16');
     expect(new URL(mapExplicit.url).searchParams.has('ignored')).toBe(false);
 
     const canonicalMapQuery = apiCacheKey(new Request('https://extractor.test/api/places?q=coffee+Berlin'));
@@ -218,6 +247,11 @@ describe('apiCacheKey', () => {
     const flightAutocomplete = apiCacheKey(new Request('https://extractor.test/api/flights/autocomplete?q=%20Berlin%20&language=en-US&country=us'));
     expect(new URL(flightAutocomplete.url).searchParams.get('q')).toBe('Berlin');
     expect(new URL(flightAutocomplete.url).searchParams.get('__webstractor_cache')).toBe('2026-08-public-flights-v3');
+
+    const hotelConcise = apiCacheKey(new Request('https://extractor.test/api/hotels?q=New+York&checkIn=2026-10-01&checkOut=2026-10-03'));
+    const hotelExplicit = apiCacheKey(new Request('https://extractor.test/api/hotels?q=%20New%20York%20&checkIn=2026-10-01&checkOut=2026-10-03&limit=10&adults=2&language=en-US&country=us&currency=usd&format=json&ignored=1'));
+    expect(hotelConcise.url).toBe(hotelExplicit.url);
+    expect(new URL(hotelConcise.url).searchParams.get('__webstractor_cache')).toBe('2026-08-hotel-search-v2');
   });
 
   it('removes unknown parameters while preserving effective controls', () => {

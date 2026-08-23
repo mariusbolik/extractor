@@ -27,6 +27,13 @@ export {
   searchVideos,
   searchPlaces,
   searchFlights,
+  searchHotels,
+  searchSocial,
+  socialTrends,
+  discoverGitHubTrends,
+  GITHUB_TREND_TIMEFRAMES,
+  normalizeGitHubTrendTimeframe,
+  normalizeProgrammingLanguage,
   autocompleteFlightLocations,
   searchWeb,
   searchXUsers,
@@ -71,6 +78,11 @@ export type {
   PlaceSearchDependencies,
   PlaceType,
   FlightSearchDependencies,
+  HotelSearchDependencies,
+  SocialSearchDependencies,
+  SocialTrendsDependencies,
+  GitHubTrendsDependencies,
+  GitHubTrendTimeframe,
   FlightSegment,
   FlightSlice,
   FlightTrip,
@@ -92,6 +104,8 @@ export {
   renderCanonicalResponse,
 } from './cache';
 export { runPublicExtraction, runPublicPdfExtraction } from './service';
+export { createGetXApiFetcher } from './getxapi-transport';
+export { createGitHubApiFetcher } from './github-api-transport';
 export {
   parseScreenshotOptions,
   runPublicScreenshot,
@@ -111,15 +125,17 @@ export {
   screenshotResponseForEdgeStorage,
   writeScreenshotR2,
 } from './screenshot-cache';
-export { createXGuestFetcher } from './x-guest-transport';
 export { runPublicNewsSearch } from './news-service';
 export { runPublicSearch } from './search-service';
+export { runPublicSocialSearch, runPublicSocialTrends } from './social-service';
+export { runPublicGitHubTrends } from './github-trends-service';
 export { runPublicAutocomplete } from './autocomplete-service';
 export { runPublicXUserSearch } from './x-user-search-service';
 export { runPublicImageSearch } from './image-search-service';
 export { runPublicVideoSearch } from './video-search-service';
 export { runPublicPlaceSearch } from './place-search-service';
 export { runPublicFlightAutocomplete, runPublicFlightSearch } from './flight-search-service';
+export { runPublicHotelSearch } from './hotel-search-service';
 export { runPublicMarketData } from './finance-service';
 export { runPublicStockSearch } from './finance-search-service';
 export { runPublicMarketMovers } from './finance-movers-service';

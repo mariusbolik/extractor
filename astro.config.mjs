@@ -31,6 +31,8 @@ export default defineConfig({
       TURNSTILE_SITE_KEY: envField.string({ context: 'server', access: 'public', optional: true }),
       ANONYMOUS_QUOTA_HMAC_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
       LLMBASE_SERVICE_TOKEN: envField.string({ context: 'server', access: 'secret', optional: true }),
+      GETX_API_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
+      GITHUB_ACCESS_TOKEN: envField.string({ context: 'server', access: 'secret', optional: true }),
       BILLING_ENABLED: envField.boolean({ context: 'server', access: 'public', default: false }),
     },
   },

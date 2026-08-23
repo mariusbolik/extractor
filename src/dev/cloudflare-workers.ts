@@ -157,6 +157,8 @@ export const env = {
   CONTACT_RATE_LIMITER: allowAllRateLimiter,
   CONTACT_EMAIL: unavailableEmail,
   ACCOUNT_EMAIL: unavailableEmail,
+  GETX_API_KEY: process.env.GETX_API_KEY || '',
+  GITHUB_ACCESS_TOKEN: process.env.GITHUB_ACCESS_TOKEN || '',
   // Cloudflare's documented always-pass keys keep the local visual preview
   // deterministic without loading production credentials into client code.
   TURNSTILE_SITE_KEY: '1x00000000000000000000AA',

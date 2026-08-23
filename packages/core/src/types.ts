@@ -50,10 +50,9 @@ export type ExtractionMethod =
   | 'vimeo-oembed'
   | 'wechat-html'
   | 'wikipedia-rest'
-  | 'x-oembed'
-  | 'x-guest'
+  | 'fxtwitter-api'
+  | 'getxapi'
   | 'x-user-search-json'
-  | 'react-tweet'
   | 'finance-search-json'
   | 'finance-movers-json'
   | 'yahoo-finance-chart'
@@ -67,7 +66,13 @@ export type ExtractionMethod =
   | 'video-search-json'
   | 'video-search-html'
   | 'place-search-photon'
+  | 'place-search-bing'
   | 'flight-search-json'
+  | 'hotel-search-json'
+  | 'social-search'
+  | 'social-trends'
+  | 'github-trending-html'
+  | 'github-search-json'
   | 'woocommerce-json';
 
 export interface ExtractedMedia {
@@ -120,6 +125,7 @@ export type VideoSort = 'relevance' | 'date';
 export type FinanceMoverList = 'gainers' | 'losers' | 'active';
 export type PlaceType = 'any' | 'house' | 'street' | 'locality' | 'city' | 'county' | 'state' | 'country' | 'other';
 export type NewsTimeframe = 'any' | '1h' | '1d' | '7d' | '30d';
+export type GitHubTrendTimeframe = '1d' | '7d' | '30d';
 export type FlightTrip = 'one-way' | 'round-trip';
 export type AutocompleteType = 'web' | 'shopping' | 'videos' | 'news' | 'images' | 'places' | 'travel';
 
@@ -222,6 +228,8 @@ export interface EntityAttributes {
   website?: string;
   phoneNumber?: string;
   openingHours?: string;
+  openNow?: boolean;
+  openStatus?: 'open' | 'closed';
   countryCode?: string;
   attribution?: string;
   tickerSymbol?: string;
@@ -260,6 +268,15 @@ export interface EntityAttributes {
   flightLocationId?: string;
   flightLocationType?: 'city' | 'airport' | 'station';
   flightAirportCode?: string;
+  hotelPrice?: number;
+  hotelCurrency?: string;
+  hotelPriceDisplay?: string;
+  hotelRating?: number;
+  hotelReviewCount?: number;
+  hotelStars?: number;
+  hotelCheckIn?: string;
+  hotelCheckOut?: string;
+  hotelAdults?: number;
   flightTrip?: FlightTrip;
   flightOrigin?: string;
   flightDestination?: string;
@@ -284,6 +301,15 @@ export interface EntityAttributes {
   commentCount?: number;
   outboundUrl?: string;
   karma?: number;
+  repositoryOwner?: string;
+  repositoryName?: string;
+  repositoryFullName?: string;
+  programmingLanguage?: string;
+  starCount?: number;
+  forkCount?: number;
+  starsInPeriod?: number;
+  trendRank?: number;
+  trendTimeframe?: GitHubTrendTimeframe;
 }
 
 export interface ExtractedItem {
@@ -374,10 +400,10 @@ export function toPublicExtractJsonExtractionResult(
 
 export interface ExtractionDependencies {
   fetcher?: typeof fetch;
+  /** Optional host transport that adds a server-held credential to fixed, read-only X data requests. */
+  getXApiFetcher?: typeof fetch;
   /** Optional host transport for one fixed numeric Copart lot-data request. */
   fetchCopartLot?: (lotNumber: string) => Promise<unknown>;
-  /** Optional host transport that adds a bounded anonymous X guest session to fixed GraphQL requests. */
-  xGuestFetcher?: typeof fetch;
   /** Optional host transport for the exact Google News RSS request only. */
   googleNewsFetcher?: typeof fetch;
   /** Optional high-cost renderer supplied by the hosting application. */
@@ -415,8 +441,8 @@ export interface AutocompleteDependencies {
 
 export interface XUserSearchDependencies {
   fetcher?: typeof fetch;
-  /** Fixed first-party transport that adds one anonymous X guest session. */
-  xGuestFetcher?: typeof fetch;
+  /** Optional host transport that adds a server-held credential to fixed, read-only X data requests. */
+  getXApiFetcher?: typeof fetch;
   /** Public Webstractor URL represented by the returned feed. */
   resultUrl?: string;
   /** User results are capped at twenty. */
@@ -447,6 +473,44 @@ export interface VideoSearchDependencies {
   creator?: string;
 }
 
+export interface SocialSearchDependencies {
+  fetcher?: typeof fetch;
+  /** Optional host transport that adds a server-held credential to fixed, read-only X data requests. */
+  getXApiFetcher?: typeof fetch;
+  /** Public, provider-neutral URL represented by the returned feed. */
+  resultUrl?: string;
+  /** Maximum results from each platform. */
+  limit?: number;
+  language?: string;
+  country?: string;
+}
+
+export interface SocialTrendsDependencies {
+  fetcher?: typeof fetch;
+  /** Optional host transport that adds a server-held credential to fixed, read-only X data requests. */
+  getXApiFetcher?: typeof fetch;
+  /** Optional host transport that adds a server-held credential to one fixed GitHub repository search. */
+  githubApiFetcher?: typeof fetch;
+  /** Public, provider-neutral URL represented by the returned feed. */
+  resultUrl?: string;
+  /** Maximum live signal items from each platform. */
+  limit?: number;
+}
+
+export interface GitHubTrendsDependencies {
+  fetcher?: typeof fetch;
+  /** Optional host transport for one fixed, authenticated GitHub repository-search fallback. */
+  githubApiFetcher?: typeof fetch;
+  /** Public Webstractor URL represented by the returned feed. */
+  resultUrl?: string;
+  /** Repository trend results are capped at twenty-five. */
+  limit?: number;
+  timeframe?: GitHubTrendTimeframe;
+  programmingLanguage?: string;
+  /** Injectable clock used to keep authenticated fallback fixtures deterministic. */
+  now?: Date;
+}
+
 export interface PlaceSearchDependencies {
   fetcher?: typeof fetch;
   /** Public, provider-neutral URL represented by the returned feed. */
@@ -470,6 +534,17 @@ export interface FlightSearchDependencies {
   currency?: string;
   adults?: number;
   returnDate?: string;
+}
+
+export interface HotelSearchDependencies {
+  fetcher?: typeof fetch;
+  /** Public, provider-neutral URL represented by the returned feed. */
+  resultUrl?: string;
+  limit?: number;
+  language?: string;
+  country?: string;
+  currency?: string;
+  adults?: number;
 }
 
 export interface FinanceDependencies {

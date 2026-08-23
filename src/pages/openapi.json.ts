@@ -25,8 +25,8 @@ export const GET: APIRoute = () => {
     openapi: '3.1.0',
     info: {
       title: 'Webstractor API',
-      version: '1.12.0',
-      description: 'Search the public web and public X posts and profiles, extract supported webpages and PDF documents into clean Markdown or normalized JSON, and capture bounded screenshots of public pages. Successful GET operations are cache-first, so identical requests reuse source work.',
+      version: '1.13.0',
+      description: 'Discover public web, social, GitHub repository, travel, place, and market signals; extract supported webpages and PDF documents into clean Markdown or normalized JSON; and capture bounded screenshots of public pages. Successful GET operations are cache-first, so identical requests reuse source work.',
       license: { name: 'Proprietary' },
     },
     servers: [{ url: 'https://api.webstractor.com/v1' }],
@@ -266,6 +266,95 @@ export const GET: APIRoute = () => {
             500: { description: 'The search result failed internal response validation.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             502: { description: 'The search index failed or returned an unexpected response.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             504: { description: 'The search index timed out.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+          },
+        },
+      },
+      '/social/search': {
+        get: {
+          operationId: 'searchSocialSignals',
+          summary: 'Search public social conversation by topic',
+          description: 'Returns bounded public social results grouped by platform as a schema-versioned feed or raw Markdown. The available topic-search platforms are independently queried; a platform with no usable public response is omitted. Successful results are cached for one hour.',
+          parameters: [
+            { name: 'q', in: 'query', required: true, description: 'Public social topic query.', schema: { type: 'string', minLength: 1, maxLength: 200 }, example: 'open source AI' },
+            { name: 'limit', in: 'query', required: false, description: 'Maximum ordered results per available platform.', schema: { type: 'integer', minimum: 1, maximum: 10, default: 5 } },
+            { name: 'language', in: 'query', required: false, description: 'Canonical BCP 47 search language.', schema: { type: 'string', default: 'en-US' } },
+            { name: 'country', in: 'query', required: false, description: 'Two-letter ISO search country.', schema: { type: 'string', pattern: '^[A-Za-z]{2}$', default: 'US' } },
+            { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
+          ],
+          responses: {
+            200: {
+              description: 'Social topic search completed.',
+              headers: {
+                'Cache-Control': { schema: { type: 'string' } },
+                'X-Webstractor-Cache': { description: 'Whether the versioned Worker cache served the response.', schema: { type: 'string', enum: ['HIT', 'MISS'] } },
+              },
+              content: {
+                'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } },
+                'text/markdown': { schema: { type: 'string' } },
+              },
+            },
+            400: { description: 'Missing or invalid query parameter.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            429: { description: 'The anonymous daily allowance or per-client rate limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            502: { description: 'No public social platforms produced a usable response.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            504: { description: 'Public social sources did not respond in time.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+          },
+        },
+      },
+      '/social/trends': {
+        get: {
+          operationId: 'getSocialTrends',
+          summary: 'Read current public social signals',
+          description: 'Returns bounded current public items per available platform as a schema-versioned feed or raw Markdown. It does not manufacture a cross-platform score or rank. Successful results are cached for one hour.',
+          parameters: [
+            { name: 'limit', in: 'query', required: false, description: 'Maximum current items per available platform.', schema: { type: 'integer', minimum: 1, maximum: 10, default: 5 } },
+            { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
+          ],
+          responses: {
+            200: {
+              description: 'Current public social signals completed.',
+              headers: {
+                'Cache-Control': { schema: { type: 'string' } },
+                'X-Webstractor-Cache': { description: 'Whether the versioned Worker cache served the response.', schema: { type: 'string', enum: ['HIT', 'MISS'] } },
+              },
+              content: {
+                'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } },
+                'text/markdown': { schema: { type: 'string' } },
+              },
+            },
+            400: { description: 'Invalid query parameter.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            429: { description: 'The anonymous daily allowance or per-client rate limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            502: { description: 'No public platforms produced usable current items.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            504: { description: 'Public social sources did not respond in time.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+          },
+        },
+      },
+      '/github/trends': {
+        get: {
+          operationId: 'discoverGitHubTrends',
+          summary: 'Discover trending GitHub repositories',
+          description: 'Returns current public repository momentum as a schema-versioned feed or raw Markdown. Results are ranked within the selected window, may be restricted to one programming language, and are cached for one hour.',
+          parameters: [
+            { name: 'timeframe', in: 'query', required: false, description: 'Repository momentum window.', schema: { type: 'string', enum: ['1d', '7d', '30d'], default: '1d' } },
+            { name: 'programmingLanguage', in: 'query', required: false, description: 'Optional programming-language name such as TypeScript, Python, or C++.', schema: { type: 'string', minLength: 1, maxLength: 50, pattern: '^[A-Za-z0-9 ._+#-]+$' } },
+            { name: 'limit', in: 'query', required: false, description: 'Maximum number of ranked repositories.', schema: { type: 'integer', minimum: 1, maximum: 25, default: 10 } },
+            { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
+          ],
+          responses: {
+            200: {
+              description: 'Repository trend discovery completed.',
+              headers: {
+                'Cache-Control': { schema: { type: 'string' } },
+                'X-Webstractor-Cache': { description: 'Whether the versioned Worker cache served the response.', schema: { type: 'string', enum: ['HIT', 'MISS'] } },
+              },
+              content: {
+                'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } },
+                'text/markdown': { schema: { type: 'string' } },
+              },
+            },
+            400: { description: 'Invalid timeframe, programming language, limit, or format.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            429: { description: 'The anonymous daily allowance or per-client rate limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            502: { description: 'No usable current repository trend data was available.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            504: { description: 'The public source did not respond in time.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
           },
         },
       },
@@ -572,6 +661,30 @@ export const GET: APIRoute = () => {
             404: { description: 'No public flight options or locations matched the request.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             429: { description: 'The anonymous daily allowance or standard request limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             502: { description: 'Flight search is temporarily unavailable.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+          },
+        },
+      },
+      '/hotels': {
+        get: {
+          operationId: 'searchHotels',
+          summary: 'Search public hotel listings',
+          description: 'Returns up to 20 ordered public hotel listings for a destination and stay window as a schema-versioned feed or raw Markdown. Prices use integer currency minor units. Booking links are omitted. Successful responses are cached for one hour.',
+          parameters: [
+            { name: 'q', in: 'query', required: true, description: 'Destination city, neighborhood, or hotel-area query.', schema: { type: 'string', minLength: 1, maxLength: 200 }, example: 'New York' },
+            { name: 'checkIn', in: 'query', required: true, description: 'Check-in date.', schema: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' }, example: '2026-10-01' },
+            { name: 'checkOut', in: 'query', required: true, description: 'Check-out date. Must be after check-in.', schema: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' }, example: '2026-10-03' },
+            { name: 'adults', in: 'query', required: false, description: 'Number of adult guests.', schema: { type: 'integer', minimum: 1, maximum: 9, default: 2 } },
+            { name: 'currency', in: 'query', required: false, description: 'Three-letter ISO display currency.', schema: { type: 'string', pattern: '^[A-Za-z]{3}$', default: 'USD' } },
+            { name: 'limit', in: 'query', required: false, description: 'Maximum number of ordered hotel listings.', schema: { type: 'integer', minimum: 1, maximum: 20, default: 10 } },
+            { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
+            { name: 'language', in: 'query', required: false, description: 'Canonical BCP 47 result language.', schema: { type: 'string', default: 'en-US' } },
+            { name: 'country', in: 'query', required: false, description: 'Two-letter country code.', schema: { type: 'string', pattern: '^[A-Za-z]{2}$', default: 'US' } },
+          ],
+          responses: {
+            200: { description: 'Hotel search completed.', headers: { 'Cache-Control': { schema: { type: 'string' } }, 'X-Webstractor-Cache': { description: 'Whether the versioned Worker cache served the response.', schema: { type: 'string', enum: ['HIT', 'MISS'] } } }, content: { 'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } }, 'text/markdown': { schema: { type: 'string' } } } },
+            400: { description: 'Missing or invalid query parameter.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            429: { description: 'The anonymous daily allowance or standard request limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            502: { description: 'Hotel search is temporarily unavailable.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
           },
         },
       },

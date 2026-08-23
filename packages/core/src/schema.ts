@@ -1,8 +1,8 @@
 import { z } from 'zod/v4';
 
 export const extractionSources = [
-  'web', 'pdf', 'web-search', 'autocomplete', 'image-search', 'video-search', 'place-search', 'flight-search', 'finance', 'amazon', 'app-store', 'bluesky', 'google-news', 'google-play', 'hacker-news',
-  'instagram', 'mastodon', 'reddit', 'shopify', 'wechat', 'wikipedia', 'woocommerce', 'soundcloud', 'spotify', 'tiktok', 'vimeo', 'x', 'yahoo-finance', 'youtube',
+  'web', 'pdf', 'web-search', 'social-search', 'social-trends', 'autocomplete', 'image-search', 'video-search', 'place-search', 'flight-search', 'hotel-search', 'finance', 'amazon', 'app-store', 'bluesky', 'github', 'google-news', 'google-play', 'hacker-news',
+  'instagram', 'mastodon', 'reddit', 'shopify', 'wechat', 'wikipedia', 'woocommerce', 'soundcloud', 'spotify', 'tiktok', 'vimeo', 'x', 'youtube',
 ] as const;
 
 export const entityTypes = [
@@ -99,6 +99,11 @@ const DocumentAttributesSchema = z.strictObject({
   orientation: z.enum(['landscape', 'portrait', 'square']).optional(),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
+  rating: z.number().nonnegative().optional(),
+  ratingScale: z.number().positive().optional(),
+  reviewCount: nonNegativeInteger.optional(),
+  openNow: z.boolean().optional(),
+  openStatus: z.enum(['open', 'closed']).optional(),
   address: z.string().optional(),
   street: z.string().optional(),
   houseNumber: z.string().optional(),
@@ -155,6 +160,24 @@ const DocumentAttributesSchema = z.strictObject({
   flightLocationId: z.string().optional(),
   flightLocationType: z.enum(['city', 'airport', 'station']).optional(),
   flightAirportCode: z.string().regex(/^[A-Z]{3}$/).optional(),
+  hotelPrice: nonNegativeInteger.optional(),
+  hotelCurrency: z.string().regex(/^[A-Z]{3}$/).optional(),
+  hotelPriceDisplay: z.string().optional(),
+  hotelRating: z.number().positive().max(5).optional(),
+  hotelReviewCount: nonNegativeInteger.optional(),
+  hotelStars: z.number().int().min(1).max(5).optional(),
+  hotelCheckIn: z.string().optional(),
+  hotelCheckOut: z.string().optional(),
+  hotelAdults: positiveInteger.optional(),
+  repositoryOwner: z.string().optional(),
+  repositoryName: z.string().optional(),
+  repositoryFullName: z.string().optional(),
+  programmingLanguage: z.string().optional(),
+  starCount: nonNegativeInteger.optional(),
+  forkCount: nonNegativeInteger.optional(),
+  starsInPeriod: nonNegativeInteger.optional(),
+  trendRank: positiveInteger.optional(),
+  trendTimeframe: z.enum(['1d', '7d', '30d']).optional(),
 });
 const ArticleAttributesSchema = z.strictObject({
   ...genericPageFields,
@@ -259,6 +282,11 @@ const FeedAttributesSchema = z.strictObject({
   flightAdults: positiveInteger.optional(),
   flightCurrency: z.string().regex(/^[A-Z]{3}$/).optional(),
   flightResultType: z.enum(['itinerary', 'date-price']).optional(),
+  hotelCheckIn: z.string().optional(),
+  hotelCheckOut: z.string().optional(),
+  hotelAdults: positiveInteger.optional(),
+  hotelCurrency: z.string().regex(/^[A-Z]{3}$/).optional(),
+  programmingLanguage: z.string().optional(),
 });
 
 const commonShape = {

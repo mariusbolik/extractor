@@ -23,6 +23,8 @@ interface Env {
   DODOPAYMENTS_ENVIRONMENT: string;
   ACCOUNT_EMAIL: SendEmail;
   ANONYMOUS_QUOTA_HMAC_SECRET: string;
+  GETX_API_KEY: string;
+  GITHUB_ACCESS_TOKEN: string;
 }
 
 declare namespace Cloudflare {
@@ -42,5 +44,7 @@ declare namespace Cloudflare {
     DODOPAYMENTS_ENVIRONMENT: string;
     ACCOUNT_EMAIL: SendEmail;
     ANONYMOUS_QUOTA_HMAC_SECRET: string;
+    GETX_API_KEY: string;
+    GITHUB_ACCESS_TOKEN: string;
   }
 }
