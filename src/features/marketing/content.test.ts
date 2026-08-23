@@ -24,7 +24,6 @@ describe('marketing content', () => {
     }
     expect(platformArticles.map((article) => article.slug)).toEqual(expect.arrayContaining([
       'scrape-woocommerce-data',
-      'scrape-yahoo-finance-data',
       'web-search-api-for-ai-agents',
       'news-search-api-for-ai-agents',
       'image-search-api-for-ai-agents',

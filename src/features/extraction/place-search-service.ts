@@ -25,8 +25,13 @@ export async function runPublicPlaceSearch(
     throw new ExtractionError('rate_limited', 'Request rate limit exceeded.', 429, 60);
   }
 
+  const extracted = await searchPlaces(query, options);
+  const typedFilter = options.type !== undefined && options.type !== 'any';
+  const degradedCatalog = extracted.method === 'place-search-photon'
+    && !typedFilter
+    && (extracted.items?.length ?? 0) > 0;
   return {
-    result: toPublicExtractionResult(await searchPlaces(query, options)),
-    ttl: 3_600,
+    result: toPublicExtractionResult(extracted),
+    ttl: degradedCatalog ? 120 : 3_600,
   };
 }
