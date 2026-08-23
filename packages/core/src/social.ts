@@ -1,6 +1,8 @@
 import { extractHackerNews } from './adapters/hacker-news';
+import { discoverDevTrends, searchDevArticles } from './adapters/dev';
 import { searchQuoraTopicFeed } from './adapters/quora';
 import { extractReddit } from './adapters/reddit';
+import { discoverStackOverflowTrends, searchStackOverflow } from './adapters/stack-overflow';
 import {
   fetchFxBluesky,
   fetchFxTwitter,
@@ -43,6 +45,8 @@ const SOCIAL_SEARCH_SOURCES: Array<{ label: string; source: ExtractionSource }> 
   { label: 'Google News', source: 'google-news' },
   { label: 'Hacker News', source: 'hacker-news' },
   { label: 'YouTube', source: 'youtube' },
+  { label: 'DEV', source: 'dev' },
+  { label: 'Stack Overflow', source: 'stack-overflow' },
 ];
 const SOCIAL_TREND_SOURCES: Array<{ label: string; source: ExtractionSource }> = [
   { label: 'X', source: 'x' },
@@ -50,6 +54,8 @@ const SOCIAL_TREND_SOURCES: Array<{ label: string; source: ExtractionSource }> =
   { label: 'Reddit', source: 'reddit' },
   { label: 'Hacker News', source: 'hacker-news' },
   { label: 'GitHub', source: 'github' },
+  { label: 'DEV', source: 'dev' },
+  { label: 'Stack Overflow', source: 'stack-overflow' },
 ];
 
 type JsonObject = Record<string, unknown>;
@@ -440,6 +446,8 @@ export async function searchSocial(
     searchGoogleNews(query, limit, language, country, fetcher),
     searchHackerNews(query, limit, fetcher),
     searchYouTube(query, limit, language, country, fetcher),
+    searchDevArticles(query, limit, fetcher),
+    searchStackOverflow(query, limit, dependencies.stackExchangeApiFetcher ?? fetcher),
   ]);
   let quoraItems = results[3]?.status === 'fulfilled' ? results[3].value : [];
   if (!quoraItems.length) {
@@ -580,6 +588,8 @@ export async function socialTrends(
     redditTrends(limit, fetcher),
     hackerNewsTrends(limit, fetcher),
     githubRepositoryTrends(limit, fetcher, dependencies.githubApiFetcher),
+    discoverDevTrends(limit, fetcher),
+    discoverStackOverflowTrends(limit, dependencies.stackExchangeApiFetcher ?? fetcher),
   ]);
   if (results.every((result) => result.status === 'rejected')) {
     throw new ExtractionError('upstream_error', 'No public social source could return live signals.', 502);

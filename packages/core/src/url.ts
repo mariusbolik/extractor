@@ -162,6 +162,11 @@ export function isPossibleMastodonStatusUrl(url: URL): boolean {
   return /^\/@[^/]+\/\d+\/?$/i.test(url.pathname);
 }
 
+export function isPossibleMastodonFeedUrl(url: URL): boolean {
+  return /^\/@[^/]+(?:\.rss)?\/?$/i.test(url.pathname)
+    || /^\/tags\/[^/]+(?:\.rss)?\/?$/i.test(url.pathname);
+}
+
 export function isTikTokUrl(url: URL): boolean {
   const hostname = url.hostname.toLowerCase();
   if (hostname === 'vm.tiktok.com' || hostname === 'vt.tiktok.com') return true;

@@ -11,6 +11,8 @@ import { extractProductListingFromHtml } from './product-listing';
 import { extractShopifyStorefront } from './shopify';
 import { extractWooCommerceStorefront } from './woocommerce';
 import { extractPdfBytes, isPdfBytes } from '../pdf';
+import { extractDiscourseFeedFromHtml } from './discourse';
+import { extractSubstackFeedFromHtml } from './substack';
 
 const MIN_MARKDOWN_LENGTH = 40;
 const MAX_TEMPLATE_EXPRESSION_LENGTH = 2_000;
@@ -131,6 +133,13 @@ export async function extractWebPage(
     }
 
     assertNoAccessInterstitial(page.body);
+
+    // Custom-domain publications and discussion communities can be identified
+    // from the HTML already in hand, then read through one bounded public feed.
+    const discourse = await extractDiscourseFeedFromHtml(page.body, new URL(fetchedUrl), dependencies);
+    if (discourse) return discourse;
+    const substack = await extractSubstackFeedFromHtml(page.body, new URL(fetchedUrl), dependencies);
+    if (substack) return substack;
 
     // Set eligibility before parsing: a parser failure may be recoverable only
     // when the original HTML indicates that client-side rendering is expected.

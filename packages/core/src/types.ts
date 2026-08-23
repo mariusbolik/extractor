@@ -37,6 +37,9 @@ export type ExtractionMethod =
   | 'instagram-embed'
   | 'instagram-profile'
   | 'mastodon-oembed'
+  | 'mastodon-rss'
+  | 'discourse-rss'
+  | 'substack-rss'
   | 'oembed'
   | 'wordpress-json'
   | 'reddit-rss'
@@ -73,6 +76,8 @@ export type ExtractionMethod =
   | 'social-trends'
   | 'github-trending-html'
   | 'github-search-json'
+  | 'hugging-face-json'
+  | 'github-advisories-json'
   | 'woocommerce-json';
 
 export interface ExtractedMedia {
@@ -126,6 +131,18 @@ export type FinanceMoverList = 'gainers' | 'losers' | 'active';
 export type PlaceType = 'any' | 'house' | 'street' | 'locality' | 'city' | 'county' | 'state' | 'country' | 'other';
 export type NewsTimeframe = 'any' | '1h' | '1d' | '7d' | '30d';
 export type GitHubTrendTimeframe = '1d' | '7d' | '30d';
+export type ModelCatalogType = 'model' | 'dataset' | 'space';
+export type ModelSort = 'trending' | 'downloads' | 'likes' | 'newest';
+export type SecurityTimeframe = 'any' | '1d' | '7d' | '30d';
+export type AdvisorySeverity = 'any' | 'unknown' | 'low' | 'medium' | 'high' | 'critical';
+export type AdvisoryEcosystem = 'any' | 'actions' | 'composer' | 'erlang' | 'go' | 'maven' | 'npm' | 'nuget' | 'other' | 'pip' | 'pub' | 'rubygems' | 'rust' | 'swift';
+
+export interface AffectedPackage {
+  ecosystem: string;
+  name: string;
+  vulnerableVersionRange: string;
+  firstPatchedVersion?: string;
+}
 export type FlightTrip = 'one-way' | 'round-trip';
 export type AutocompleteType = 'web' | 'shopping' | 'videos' | 'news' | 'images' | 'places' | 'travel';
 
@@ -299,6 +316,8 @@ export interface EntityAttributes {
   viewCount?: number;
   score?: number;
   commentCount?: number;
+  answerCount?: number;
+  answered?: boolean;
   outboundUrl?: string;
   karma?: number;
   repositoryOwner?: string;
@@ -310,6 +329,24 @@ export interface EntityAttributes {
   starsInPeriod?: number;
   trendRank?: number;
   trendTimeframe?: GitHubTrendTimeframe;
+  modelType?: ModelCatalogType;
+  modelId?: string;
+  pipelineTag?: string;
+  libraryName?: string;
+  sdk?: string;
+  gated?: boolean;
+  downloadCount?: number;
+  trendScore?: number;
+  advisoryId?: string;
+  cveId?: string;
+  severity?: AdvisorySeverity;
+  cvssScore?: number;
+  cvssVector?: string;
+  cweIds?: string[];
+  affectedPackages?: AffectedPackage[];
+  modelSort?: ModelSort;
+  ecosystem?: AdvisoryEcosystem;
+  identifier?: string;
 }
 
 export interface ExtractedItem {
@@ -477,6 +514,8 @@ export interface SocialSearchDependencies {
   fetcher?: typeof fetch;
   /** Optional host transport that adds a server-held credential to fixed, read-only X data requests. */
   getXApiFetcher?: typeof fetch;
+  /** Optional host transport that adds a server-held key to fixed, read-only Stack Exchange requests. */
+  stackExchangeApiFetcher?: typeof fetch;
   /** Public, provider-neutral URL represented by the returned feed. */
   resultUrl?: string;
   /** Maximum results from each platform. */
@@ -491,6 +530,8 @@ export interface SocialTrendsDependencies {
   getXApiFetcher?: typeof fetch;
   /** Optional host transport that adds a server-held credential to one fixed GitHub repository search. */
   githubApiFetcher?: typeof fetch;
+  /** Optional host transport that adds a server-held key to fixed, read-only Stack Exchange requests. */
+  stackExchangeApiFetcher?: typeof fetch;
   /** Public, provider-neutral URL represented by the returned feed. */
   resultUrl?: string;
   /** Maximum live signal items from each platform. */
@@ -508,6 +549,28 @@ export interface GitHubTrendsDependencies {
   timeframe?: GitHubTrendTimeframe;
   programmingLanguage?: string;
   /** Injectable clock used to keep authenticated fallback fixtures deterministic. */
+  now?: Date;
+}
+
+export interface ModelSearchDependencies {
+  fetcher?: typeof fetch;
+  resultUrl?: string;
+  query?: string;
+  limit?: number;
+  type?: ModelCatalogType;
+  sort?: ModelSort;
+}
+
+export interface SecurityAdvisoryDependencies {
+  fetcher?: typeof fetch;
+  /** Optional host transport for fixed, authenticated GitHub advisory requests. */
+  githubApiFetcher?: typeof fetch;
+  resultUrl?: string;
+  identifier?: string;
+  ecosystem?: AdvisoryEcosystem;
+  severity?: AdvisorySeverity;
+  timeframe?: SecurityTimeframe;
+  limit?: number;
   now?: Date;
 }
 

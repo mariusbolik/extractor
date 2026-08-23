@@ -6,6 +6,8 @@ export { searchXUsers } from './x-user-search';
 export { searchImages } from './images';
 export { normalizeVideoCreator, searchVideos } from './videos';
 export { searchSocial, socialTrends } from './social';
+export { discoverModels, MODEL_CATALOG_TYPES, MODEL_SORTS, normalizeModelQuery, normalizeModelSort, normalizeModelType } from './models';
+export { ADVISORY_ECOSYSTEMS, ADVISORY_SEVERITIES, discoverSecurityAdvisories, normalizeAdvisoryEcosystem, normalizeAdvisoryIdentifier, normalizeAdvisorySeverity, normalizeSecurityTimeframe, SECURITY_TIMEFRAMES } from './security-advisories';
 export {
   discoverGitHubTrends,
   GITHUB_TREND_TIMEFRAMES,
@@ -52,6 +54,14 @@ export type {
   SocialTrendsDependencies,
   GitHubTrendsDependencies,
   GitHubTrendTimeframe,
+  ModelCatalogType,
+  ModelSearchDependencies,
+  ModelSort,
+  AdvisoryEcosystem,
+  AdvisorySeverity,
+  SecurityAdvisoryDependencies,
+  SecurityTimeframe,
+  AffectedPackage,
   VideoPlatform,
   VideoSort,
   FinanceDependencies,

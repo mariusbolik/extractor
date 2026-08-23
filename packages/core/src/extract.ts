@@ -6,7 +6,9 @@ import { extractGoogleNews } from './adapters/google-news';
 import { extractGooglePlayApp } from './adapters/google-play';
 import { extractHackerNews } from './adapters/hacker-news';
 import { extractInstagram } from './adapters/instagram';
-import { extractMastodon } from './adapters/mastodon';
+import { extractMastodon, extractMastodonFeed } from './adapters/mastodon';
+import { extractDiscourseFeed } from './adapters/discourse';
+import { extractSubstackFeed, isSubstackPublicationUrl } from './adapters/substack';
 import { extractReddit } from './adapters/reddit';
 import { extractSoundCloud } from './adapters/soundcloud';
 import { extractSpotify } from './adapters/spotify';
@@ -19,7 +21,7 @@ import { extractTweet, extractXProfile } from './adapters/x';
 import { extractYouTube } from './adapters/youtube';
 import { ExtractionError } from './errors';
 import { toPublicExtractionResult, type ExtractionDependencies, type ExtractionResult } from './types';
-import { amazonProductAsin, amazonPublicListInfo, amazonSearchQuery, appStoreTrackId, copartLotNumber, googlePlayPackageId, isBlueskyPostUrl, isBlueskyProfileUrl, isGoogleNewsUrl, isHackerNewsUrl, isInstagramUrl, isPossibleMastodonStatusUrl, isRedditUrl, isSoundCloudUrl, isSpotifyUrl, isTikTokUrl, isVimeoUrl, isWeChatArticleUrl, isXUrl, isYouTubeUrl, validateTargetUrl, wikipediaArticleInfo, xProfileHandle } from './url';
+import { amazonProductAsin, amazonPublicListInfo, amazonSearchQuery, appStoreTrackId, copartLotNumber, googlePlayPackageId, isBlueskyPostUrl, isBlueskyProfileUrl, isGoogleNewsUrl, isHackerNewsUrl, isInstagramUrl, isPossibleMastodonFeedUrl, isPossibleMastodonStatusUrl, isRedditUrl, isSoundCloudUrl, isSpotifyUrl, isTikTokUrl, isVimeoUrl, isWeChatArticleUrl, isXUrl, isYouTubeUrl, validateTargetUrl, wikipediaArticleInfo, xProfileHandle } from './url';
 
 const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
 
@@ -52,6 +54,9 @@ export async function extractUrl(
   else if (isRedditUrl(url)) result = await extractReddit(url, dependencies);
   else if (isYouTubeUrl(url)) result = await extractYouTube(url, dependencies);
   else if (isPossibleMastodonStatusUrl(url)) result = await extractMastodon(url, dependencies) ?? await extractWebPage(url, dependencies);
+  else if (isPossibleMastodonFeedUrl(url)) result = await extractMastodonFeed(url, dependencies) ?? await extractWebPage(url, dependencies);
+  else if (isSubstackPublicationUrl(url)) result = await extractSubstackFeed(url, dependencies) ?? await extractWebPage(url, dependencies);
+  else if (/\.rss\/?$/i.test(url.pathname)) result = await extractDiscourseFeed(url, dependencies) ?? await extractWebPage(url, dependencies);
   else result = await extractWebPage(url, dependencies);
 
   // Validate every adapter result before it can power either JSON or Markdown.

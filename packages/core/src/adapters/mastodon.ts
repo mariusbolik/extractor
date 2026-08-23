@@ -3,6 +3,10 @@ import { fetchPublicPage } from '../fetch';
 import { escapeMarkdown, htmlFragmentToMarkdown } from '../markdown';
 import type { ExtractionDependencies, ExtractionResult } from '../types';
 import { fetchOembed, oembedDocument, type OembedData } from './oembed';
+import { parsePublicFeedXml } from './public-feed';
+
+const MAX_FEED_ITEMS = 20;
+const MAX_POST_LENGTH = 8_000;
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -128,4 +132,117 @@ export async function extractMastodon(
     type: 'post',
     id: statusId,
   });
+}
+
+function mastodonFeedUrl(url: URL): URL | null {
+  const path = url.pathname.replace(/\/+$/, '').replace(/\.rss$/i, '');
+  if (!/^\/@[^/]+$/i.test(path) && !/^\/tags\/[^/]+$/i.test(path)) return null;
+  const endpoint = new URL(url);
+  endpoint.pathname = `${path}.rss`;
+  endpoint.search = '';
+  endpoint.hash = '';
+  return endpoint;
+}
+
+function boundedPost(html: string, base: string): string {
+  const markdown = htmlFragmentToMarkdown(html, base);
+  if (markdown.length <= MAX_POST_LENGTH) return markdown;
+  return `${markdown.slice(0, MAX_POST_LENGTH).replace(/\s+\S*$/, '').trim()}…`;
+}
+
+/** Extract a public Mastodon account or hashtag feed without comments or rendering. */
+export async function extractMastodonFeed(
+  requestedUrl: URL,
+  dependencies: ExtractionDependencies = {},
+): Promise<ExtractionResult | null> {
+  const endpoint = mastodonFeedUrl(requestedUrl);
+  if (!endpoint) return null;
+
+  let response;
+  try {
+    response = await fetchPublicPage(
+      endpoint,
+      dependencies.fetcher ?? fetch,
+      'application/rss+xml, application/xml;q=0.9, text/xml;q=0.8',
+    );
+  } catch {
+    return null;
+  }
+  let feed;
+  try {
+    feed = parsePublicFeedXml(response.body, endpoint.toString(), MAX_FEED_ITEMS);
+  } catch {
+    // Account-shaped paths occur on unrelated sites too. Let those URLs
+    // continue through generic extraction when the response is not a feed.
+    return null;
+  }
+  if (!/^mastodon\b/i.test(feed.generator)) return null;
+
+  const account = requestedUrl.pathname.match(/^\/@([^/.]+)(?:\.rss)?\/?$/i)?.[1] ?? null;
+  const tag = requestedUrl.pathname.match(/^\/tags\/([^/.]+)(?:\.rss)?\/?$/i)?.[1] ?? null;
+  const localHandle = account ? `${account}@${requestedUrl.hostname}` : null;
+  const feedAuthor = localHandle ? `@${localHandle}` : null;
+  const items = feed.entries.map((entry) => {
+    const content = boundedPost(entry.summaryHtml || entry.contentHtml, entry.url);
+    const author = entry.author || feedAuthor;
+    return {
+      type: 'post' as const,
+      source: 'mastodon' as const,
+      id: entry.id,
+      url: entry.url,
+      title: entry.title || (author ? `Post by ${author}` : 'Mastodon post'),
+      author,
+      publishedAt: entry.publishedAt,
+      content: [
+        entry.title ? `# ${escapeMarkdown(entry.title)}` : '',
+        content,
+        `[View on Mastodon](${entry.url})`,
+      ].filter(Boolean).join('\n\n'),
+      media: entry.media,
+      attributes: {
+        ...(author?.startsWith('@') ? { handle: author } : {}),
+        ...(entry.categories.length ? { hashtags: entry.categories.map((value) => value.replace(/^#/, '')) } : {}),
+        mediaType: entry.media.length ? 'mixed' as const : 'text' as const,
+      },
+    };
+  });
+  const title = feed.title || (tag ? `#${tag} on Mastodon` : `@${localHandle}`);
+  const common = {
+    source: 'mastodon' as const,
+    id: tag ? `tag:${tag}` : localHandle,
+    url: requestedUrl.toString(),
+    title,
+    author: feedAuthor,
+    publishedAt: feed.updatedAt,
+    content: [
+      `# ${escapeMarkdown(title)}`,
+      feed.description ? escapeMarkdown(feed.description) : '',
+      ...items.map((item) => `- [${escapeMarkdown(item.title || 'Mastodon post')}](${item.url})`),
+    ].filter(Boolean).join('\n\n'),
+    media: feed.imageUrl ? [{ type: 'image' as const, url: feed.imageUrl, alt: title }] : [],
+    items,
+    method: 'mastodon-rss' as const,
+  };
+
+  if (account && localHandle) {
+    return {
+      ...common,
+      type: 'profile',
+      attributes: {
+        handle: `@${localHandle}`,
+        ...(feed.description ? { biography: feed.description } : {}),
+      },
+    };
+  }
+  return {
+    ...common,
+    type: 'feed',
+    attributes: {
+      feedType: 'hashtag',
+      ...(tag ? { query: `#${tag}` } : {}),
+      ...(feed.description ? { description: feed.description } : {}),
+      ...(feed.language ? { language: feed.language } : {}),
+      resultCount: items.length,
+    },
+  };
 }

@@ -1,8 +1,8 @@
 import { z } from 'zod/v4';
 
 export const extractionSources = [
-  'web', 'pdf', 'web-search', 'social-search', 'social-trends', 'autocomplete', 'image-search', 'video-search', 'place-search', 'flight-search', 'hotel-search', 'finance', 'amazon', 'app-store', 'bluesky', 'github', 'google-news', 'google-play', 'hacker-news',
-  'instagram', 'mastodon', 'quora', 'reddit', 'shopify', 'wechat', 'wikipedia', 'woocommerce', 'soundcloud', 'spotify', 'tiktok', 'vimeo', 'x', 'youtube',
+  'web', 'pdf', 'web-search', 'social-search', 'social-trends', 'model-search', 'security-advisories', 'autocomplete', 'image-search', 'video-search', 'place-search', 'flight-search', 'hotel-search', 'finance', 'amazon', 'app-store', 'bluesky', 'github', 'google-news', 'google-play', 'hacker-news',
+  'dev', 'discourse', 'hugging-face', 'instagram', 'mastodon', 'quora', 'reddit', 'shopify', 'stack-overflow', 'substack', 'wechat', 'wikipedia', 'woocommerce', 'soundcloud', 'spotify', 'tiktok', 'vimeo', 'x', 'youtube',
 ] as const;
 
 export const entityTypes = [
@@ -52,6 +52,13 @@ const MarketEventSchema = z.strictObject({
   numerator: z.number().positive().optional(),
   denominator: z.number().positive().optional(),
   splitRatio: z.string().optional(),
+});
+
+const AffectedPackageSchema = z.strictObject({
+  ecosystem: z.string(),
+  name: z.string(),
+  vulnerableVersionRange: z.string(),
+  firstPatchedVersion: z.string().optional(),
 });
 
 const FlightSegmentSchema = z.strictObject({
@@ -178,6 +185,22 @@ const DocumentAttributesSchema = z.strictObject({
   starsInPeriod: nonNegativeInteger.optional(),
   trendRank: positiveInteger.optional(),
   trendTimeframe: z.enum(['1d', '7d', '30d']).optional(),
+  modelType: z.enum(['model', 'dataset', 'space']).optional(),
+  modelId: z.string().optional(),
+  pipelineTag: z.string().optional(),
+  libraryName: z.string().optional(),
+  sdk: z.string().optional(),
+  gated: z.boolean().optional(),
+  downloadCount: nonNegativeInteger.optional(),
+  likeCount: nonNegativeInteger.optional(),
+  trendScore: z.number().nonnegative().optional(),
+  advisoryId: z.string().optional(),
+  cveId: z.string().optional(),
+  severity: z.enum(['unknown', 'low', 'medium', 'high', 'critical']).optional(),
+  cvssScore: z.number().nonnegative().max(10).optional(),
+  cvssVector: z.string().optional(),
+  cweIds: z.array(z.string()).optional(),
+  affectedPackages: z.array(AffectedPackageSchema).max(100).optional(),
 });
 const ArticleAttributesSchema = z.strictObject({
   ...genericPageFields,
@@ -220,6 +243,7 @@ const PostAttributesSchema = z.strictObject({
   mediaType: z.enum(['text', 'image', 'video', 'audio', 'carousel', 'mixed']).optional(),
   durationSeconds: nonNegativeInteger.optional(),
   hashtags: z.array(z.string()).optional(),
+  tags: z.array(z.string()).optional(),
   coauthors: z.array(z.string()).optional(),
   locationName: z.string().optional(),
   sponsored: z.boolean().optional(),
@@ -233,8 +257,10 @@ const PostAttributesSchema = z.strictObject({
   shareCount: nonNegativeInteger.optional(),
   quoteCount: nonNegativeInteger.optional(),
   viewCount: nonNegativeInteger.optional(),
-  score: nonNegativeInteger.optional(),
+  score: z.number().int().optional(),
   commentCount: nonNegativeInteger.optional(),
+  answerCount: nonNegativeInteger.optional(),
+  answered: z.boolean().optional(),
   outboundUrl: z.url().optional(),
 });
 const ProfileAttributesSchema = z.strictObject({
@@ -287,6 +313,11 @@ const FeedAttributesSchema = z.strictObject({
   hotelAdults: positiveInteger.optional(),
   hotelCurrency: z.string().regex(/^[A-Z]{3}$/).optional(),
   programmingLanguage: z.string().optional(),
+  modelType: z.enum(['model', 'dataset', 'space']).optional(),
+  modelSort: z.enum(['trending', 'downloads', 'likes', 'newest']).optional(),
+  ecosystem: z.string().optional(),
+  severity: z.enum(['any', 'unknown', 'low', 'medium', 'high', 'critical']).optional(),
+  identifier: z.string().optional(),
 });
 
 const commonShape = {

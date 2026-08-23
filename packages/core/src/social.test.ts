@@ -44,6 +44,34 @@ const quoraFeed = `<?xml version="1.0"?><rss version="2.0" xmlns:dc="http://purl
   <item><title>How does OpenAI train useful models?</title><link>https://www.quora.com/How-does-OpenAI-train-useful-models</link><guid>answer-789</guid><dc:creator>Quora Example</dc:creator><pubDate>Thu, 20 Aug 2026 09:00:00 GMT</pubDate><description>&lt;p&gt;A public answer about OpenAI.&lt;/p&gt;</description></item>
 </channel></rss>`;
 
+const devArticles = [{
+  id: 77,
+  title: 'OpenAI systems in production',
+  description: 'A practical public engineering discussion.',
+  url: 'https://dev.to/example/openai-systems-77',
+  published_at: '2026-08-20T08:00:00Z',
+  tag_list: ['ai', 'engineering'],
+  public_reactions_count: 14,
+  comments_count: 3,
+  user: { name: 'Example Developer', username: 'example' },
+}];
+
+const stackQuestions = {
+  items: [{
+    question_id: 123,
+    title: 'How should I stream OpenAI responses?',
+    link: 'https://stackoverflow.com/questions/123/how-should-i-stream-openai-responses',
+    creation_date: 1787212800,
+    score: 9,
+    answer_count: 2,
+    is_answered: true,
+    view_count: 400,
+    tags: ['javascript', 'openai-api'],
+    owner: { display_name: 'Example User', link: 'https://stackoverflow.com/users/1/example-user' },
+  }],
+  quota_remaining: 299,
+};
+
 const platformFallbackFeed = `<?xml version="1.0"?><rss><channel>
   <title>Public results</title><item><title>OpenAI discussion on Reddit</title><link>https://www.reddit.com/r/example/comments/abc123/openai/</link><description>Public OpenAI discussion.</description></item>
 </channel></rss>`;
@@ -79,6 +107,8 @@ function fetcherForSocial(): typeof fetch {
     if (url.hostname === 'news.google.com') return new Response(googleNewsFeed, { headers: { 'Content-Type': 'application/rss+xml' } });
     if (url.hostname === 'hn.algolia.com') return Response.json(hnSearch);
     if (url.hostname === 'www.youtube.com') return Response.json(youtubeSearch);
+    if (url.hostname === 'dev.to') return Response.json(devArticles);
+    if (url.hostname === 'api.stackexchange.com') return Response.json(stackQuestions);
     throw new Error(`Unexpected URL ${url}`);
   }) as unknown as typeof fetch;
 }
@@ -114,9 +144,9 @@ describe('social discovery', () => {
       schemaVersion: 1,
       source: 'social-search',
       type: 'feed',
-      attributes: { feedType: 'social-search', query: 'OpenAI', resultCount: 7 },
+      attributes: { feedType: 'social-search', query: 'OpenAI', resultCount: 9 },
     });
-    expect(result.items?.map((item) => item.source)).toEqual(['x', 'bluesky', 'reddit', 'quora', 'google-news', 'hacker-news', 'youtube']);
+    expect(result.items?.map((item) => item.source)).toEqual(['x', 'bluesky', 'reddit', 'quora', 'google-news', 'hacker-news', 'youtube', 'dev', 'stack-overflow']);
     expect(result.items?.[0]).toMatchObject({ type: 'post', source: 'x', url: 'https://x.com/openai/status/1970000000000000001' });
     expect(result).not.toHaveProperty('method');
     expect(getXApiFetcher).toHaveBeenCalledWith(
