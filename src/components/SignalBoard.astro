@@ -60,7 +60,7 @@ const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=$
           return (
             <section class="platform-feed" data-group={group.id} data-source={source} style={`--platform-color:${meta.color}`} aria-label={`${meta.label} signals`}>
               <header class="platform-feed__header">
-                <span class="platform-feed__identity"><span class="platform-feed__icon"><img src={favicon(meta.domain)} alt="" width="32" height="32" loading="lazy" referrerpolicy="no-referrer" /></span><span><strong>{meta.label}</strong><small>{meta.domain}</small></span></span>
+                <span class="platform-feed__identity"><span class="platform-feed__icon"><img src={favicon(meta.domain)} alt="" width="32" height="32" loading="lazy" referrerpolicy="no-referrer" /></span><span><strong>{meta.label}</strong><small>{source === 'x' ? 'Current top · by views · 24h' : meta.domain}</small></span></span>
                 <span class="platform-feed__count" data-item-count>Top 5</span>
               </header>
               <ol data-items aria-busy="true">
@@ -94,7 +94,9 @@ const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=$
   function metric(label: string, value: unknown, prefix = ''): string | null { const number = count(value); return number === null ? null : `${prefix}${compact.format(number)} ${label}`; }
   function metrics(item: Item, source: string): string[] {
     const a = item.attributes || {};
-    const values: Array<string | null> = source === 'github'
+    const values: Array<string | null> = source === 'x'
+      ? [metric('views', a.viewCount), metric('likes', a.likeCount), metric('reposts', a.repostCount), metric('replies', a.replyCount)]
+      : source === 'github'
       ? [metric('today', a.starsInPeriod, '+'), metric('stars', a.starCount), metric('forks', a.forkCount)]
       : source === 'dev'
         ? [metric('reactions', a.likeCount), metric('comments', a.commentCount), metric('views', a.viewCount)]
@@ -113,7 +115,13 @@ const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=$
   }
 
   function sourceFor(lane: string, item: Item): string { return lane === 'model' || lane === 'dataset' || lane === 'space' || lane === 'security-advisories' ? lane : item.source || lane; }
-  function itemHref(item: Item, source: string): string { return source === 'x' && item.title ? `/search/?q=${encodeURIComponent(item.title)}` : item.url || '#'; }
+  function itemHref(item: Item, source: string): string {
+    if (source === 'x') {
+      const query = item.type === 'post' && item.url ? item.url : item.title;
+      if (query) return `/search/?q=${encodeURIComponent(query)}`;
+    }
+    return item.url || '#';
+  }
   function image(src: string, className: string, alt = ''): HTMLImageElement { const img = document.createElement('img'); img.className = className; img.src = src; img.alt = alt; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.addEventListener('error', () => { img.hidden = true; }); return img; }
   function avatarUrl(value: unknown, fallback: string): string {
     if (typeof value !== 'string') return fallback;

@@ -537,6 +537,8 @@ export interface SocialTrendsDependencies {
   resultUrl?: string;
   /** Maximum live signal items from each platform. */
   limit?: number;
+  /** Injectable clock used to enforce rolling-window fixtures deterministically. */
+  now?: Date;
 }
 
 export interface GitHubTrendsDependencies {

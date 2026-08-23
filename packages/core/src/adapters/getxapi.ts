@@ -155,7 +155,12 @@ export function getXApiPostItem(value: unknown, fallbackHandle = ''): ExtractedI
   const name = text(authorData?.name);
   const author = name ? `${name} (@${handle})` : `@${handle}`;
   const canonicalUrl = publicHttpUrl(post.url) ?? postUrl(handle, id);
-  const body = text(post.text);
+  const body = text(post.text)
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#(?:39|x27);/gi, "'");
   const { media, types } = postMedia(post);
   const quoted = object(post.quoted_tweet);
   const quotedAuthor = object(quoted?.author);
@@ -173,7 +178,7 @@ export function getXApiPostItem(value: unknown, fallbackHandle = ''): ExtractedI
     source: 'x',
     id,
     url: canonicalUrl,
-    title: `Post by @${handle}`,
+    title: body ? body.replace(/\s+/g, ' ').slice(0, 180) : `Post by @${handle}`,
     author,
     publishedAt: isoDate(post.createdAt),
     content: [

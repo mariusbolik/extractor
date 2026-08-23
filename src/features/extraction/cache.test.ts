@@ -166,12 +166,12 @@ describe('apiCacheKey', () => {
     const trends = apiCacheKey(new Request('https://extractor.test/api/social/trends?limit=5&format=markdown&ignored=1'));
     const defaultTrends = apiCacheKey(new Request('https://extractor.test/api/social/trends'));
     expect(trends.url).toBe(defaultTrends.url);
-    expect(new URL(trends.url).searchParams.get('__webstractor_cache')).toBe('2026-08-social-trends-v1');
+    expect(new URL(trends.url).searchParams.get('__webstractor_cache')).toBe('2026-08-social-trends-v2');
 
     const overview = apiCacheKey(new Request('https://extractor.test/api/intelligence/overview?limit=5&format=markdown&ignored=1'));
     const defaultOverview = apiCacheKey(new Request('https://extractor.test/api/intelligence/overview'));
     expect(overview.url).toBe(defaultOverview.url);
-    expect(new URL(overview.url).searchParams.get('__webstractor_cache')).toBe('2026-08-intelligence-overview-v1');
+    expect(new URL(overview.url).searchParams.get('__webstractor_cache')).toBe('2026-08-intelligence-overview-v2');
   });
 
   it('canonicalizes GitHub trend controls with an independent cache version', () => {

@@ -186,6 +186,11 @@ try {
   assert.match(await page.locator('[data-source="github"] .feed-item__metrics').first().innerText(), /stars/, 'GitHub metrics are hidden');
   assert.match(await page.locator('[data-source="dev"] .feed-item__metrics').first().innerText(), /reactions|comments/, 'DEV metrics are hidden');
   assert.match(await page.locator('[data-source="stack-overflow"] .feed-item__metrics').first().innerText(), /score|answers|views/, 'Stack Overflow metrics are hidden');
+  assert.match(await page.locator('[data-source="x"] .platform-feed__identity small').innerText(), /by views.*24h/i, 'X lane does not explain its 24-hour view ranking');
+  const xMetricLabels = await page.locator('[data-source="x"] .feed-item__metrics').allTextContents();
+  if (xMetricLabels.length > 0) {
+    assert.equal(xMetricLabels.every((label) => /views/.test(label)), true, 'X post view counts are hidden');
+  }
   await assertNoHorizontalOverflow('desktop observe homepage');
 
   const loginResponse = await anonymousContext.request.get(`${origin}/login/?smoke=${Date.now()}`);
@@ -256,7 +261,12 @@ try {
   );
   assert.doesNotMatch(await page.locator('[data-status]').innerText(), /Refreshing current signals/i, 'Intelligence wall did not finish its first refresh');
   assert.equal(await page.locator('[data-source="github"] [data-items]').count(), 1, 'GitHub signal lane has no result container');
-  assert.match(await page.locator('[data-source="x"] [data-items] a').first().getAttribute('href') || '', /^\/search\/\?q=/, 'X trend does not open a usable Webstractor drill-down');
+  const firstXItem = page.locator('[data-source="x"] [data-items] a').first();
+  assert.match(await firstXItem.getAttribute('href') || '', /^\/search\/\?q=/, 'X signal does not open a usable Webstractor drill-down');
+  if (await page.locator('[data-source="x"] .feed-item__metrics').count() > 0) {
+    const xDrillDown = new URL(await firstXItem.getAttribute('href') || '', origin);
+    assert.match(xDrillDown.searchParams.get('q') || '', /^https:\/\/x\.com\/[^/]+\/status\/\d+$/, 'X post does not drill into its exact public URL');
+  }
   assert.equal(await page.locator('.observe-footer a[href="/docs/"]').count(), 1, 'Observe footer does not link to developer docs');
 
   const resultUrl = new URL('/search/', origin);

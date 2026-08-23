@@ -322,6 +322,38 @@ describe('social discovery', () => {
     expect(result.items?.[0]?.content).toContain('1200 public posts');
   });
 
+  it('returns the most-viewed bounded X posts from the rolling 24-hour window', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => { throw new Error('Other social sources unavailable'); });
+    const getXApiFetcher = vi.fn<typeof fetch>(async (input) => {
+      const url = new URL(String(input));
+      expect(url.pathname).toBe('/twitter/tweet/advanced_search');
+      expect(url.searchParams.get('q')).toBe('within_time:24h -filter:replies');
+      expect(url.searchParams.get('product')).toBe('Top');
+      return Response.json({ tweets: [
+        { id: '2', text: 'Second by views', createdAt: '2026-08-23T10:00:00Z', viewCount: 400, likeCount: 20, author: { userName: 'second', name: 'Second' } },
+        { id: '1', text: 'First by views', createdAt: '2026-08-23T09:00:00Z', viewCount: 900, likeCount: 10, author: { userName: 'first', name: 'First' } },
+        { id: '3', text: 'Outside the window', createdAt: '2026-08-21T09:00:00Z', viewCount: 5_000, author: { userName: 'old', name: 'Old' } },
+      ] });
+    });
+
+    const result = await socialTrends({
+      fetcher,
+      getXApiFetcher,
+      limit: 2,
+      now: new Date('2026-08-23T12:00:00Z'),
+    });
+
+    expect(result.items).toMatchObject([
+      { type: 'post', source: 'x', title: 'First by views', attributes: { viewCount: 900, likeCount: 10 } },
+      { type: 'post', source: 'x', title: 'Second by views', attributes: { viewCount: 400, likeCount: 20 } },
+    ]);
+    expect(getXApiFetcher).toHaveBeenCalledOnce();
+    expect(fetcher.mock.calls.some(([input]) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      return url.hostname === 'api.fxtwitter.com';
+    })).toBe(false);
+  });
+
   it('includes daily GitHub repository momentum as an independent signal source', async () => {
     const fetcher = vi.fn<typeof fetch>(async (input) => {
       const url = new URL(String(input));

@@ -539,6 +539,48 @@ async function xTrends(
     .slice(0, limit);
 }
 
+async function xMostViewedPosts(
+  limit: number,
+  getXApiFetcher: typeof fetch,
+  now: Date,
+): Promise<ExtractedItem[]> {
+  const endpoint = new URL('/twitter/tweet/advanced_search', 'https://api.getxapi.com');
+  endpoint.searchParams.set('q', 'within_time:24h -filter:replies');
+  endpoint.searchParams.set('product', 'Top');
+  const payload = await fetchGetXApi(`${endpoint.pathname}${endpoint.search}`, getXApiFetcher);
+  const cutoff = now.getTime() - 24 * 60 * 60 * 1_000;
+  return getXApiTweets(payload)
+    .map((post) => getXApiPostItem(post))
+    .filter((item): item is ExtractedItem => {
+      const published = item?.publishedAt ? Date.parse(item.publishedAt) : Number.NaN;
+      return item !== null
+        && typeof item.attributes.viewCount === 'number'
+        && Number.isFinite(published)
+        && published >= cutoff
+        && published <= now.getTime() + 5 * 60 * 1_000;
+    })
+    .sort((left, right) => (right.attributes.viewCount ?? 0) - (left.attributes.viewCount ?? 0))
+    .slice(0, limit);
+}
+
+async function xSignals(
+  limit: number,
+  fetcher: typeof fetch,
+  getXApiFetcher: typeof fetch | undefined,
+  now: Date,
+): Promise<ExtractedItem[]> {
+  if (getXApiFetcher) {
+    try {
+      const posts = await xMostViewedPosts(limit, getXApiFetcher, now);
+      if (posts.length) return posts;
+    } catch {
+      // Preserve the existing public-trends lane when the bounded post search
+      // is temporarily unavailable or returns no posts with view metadata.
+    }
+  }
+  return xTrends(limit, fetcher, getXApiFetcher);
+}
+
 async function blueskyTrends(limit: number, fetcher: typeof fetch): Promise<ExtractedItem[]> {
   const endpoint = new URL('https://public.api.bsky.app/xrpc/app.bsky.unspecced.getTrendingTopics');
   endpoint.searchParams.set('limit', String(limit));
@@ -582,8 +624,9 @@ export async function socialTrends(
 ): Promise<ExtractionResult> {
   const limit = normalizedLimit(dependencies.limit);
   const fetcher = dependencies.fetcher ?? fetch;
+  const now = dependencies.now ?? new Date();
   const results = await Promise.allSettled([
-    xTrends(limit, fetcher, dependencies.getXApiFetcher),
+    xSignals(limit, fetcher, dependencies.getXApiFetcher, now),
     blueskyTrends(limit, fetcher),
     redditTrends(limit, fetcher),
     hackerNewsTrends(limit, fetcher),

@@ -32,6 +32,7 @@ export async function discoverIntelligenceOverview(
       githubApiFetcher: dependencies.githubApiFetcher,
       stackExchangeApiFetcher: dependencies.stackExchangeApiFetcher,
       limit,
+      now: dependencies.now,
     }),
     discoverModels({ fetcher: dependencies.fetcher, type: 'model', sort: 'trending', limit }),
     discoverModels({ fetcher: dependencies.fetcher, type: 'dataset', sort: 'trending', limit }),
