@@ -245,7 +245,7 @@ try {
   assert.equal(await observeForm.getByRole('button', { name: /Observe/ }).count(), 1);
   assert.deepEqual(
     await page.locator('[data-signal-source]').evaluateAll((columns) => columns.map((column) => column.getAttribute('data-signal-source'))),
-    ['x', 'bluesky', 'reddit', 'hacker-news', 'github'],
+    ['x', 'bluesky', 'reddit', 'hacker-news', 'github', 'dev', 'stack-overflow'],
     'Signal board lanes changed order or lost a platform',
   );
   assert.doesNotMatch(await page.locator('[data-signal-freshness]').innerText(), /Refreshing public feeds/i, 'Signal board did not finish its first refresh');
@@ -276,12 +276,12 @@ try {
   assert.equal(serverCardResponse.status(), 200, 'MCP Server Card is unavailable');
   const serverCard = await serverCardResponse.json();
   assert.equal(serverCard.serverInfo?.name, 'webstractor.com');
-  assert.equal(serverCard.serverInfo?.version, '1.15.0');
+  assert.equal(serverCard.serverInfo?.version, '1.16.0');
   assert.equal(serverCard.transport?.endpoint, `${origin}/mcp`);
   assert.equal(serverCard.capabilities?.tools, true);
   assert.equal(serverCard.capabilities?.resources, true);
   assert.equal(serverCard.resources?.some((resource) => resource.uri === 'ui://webstractor.com/finance/price-chart-v1.html'), true);
-  assert.deepEqual(serverCard.tools?.map((tool) => tool.name), ['extract_public_url', 'search_web', 'discover_github_trends', 'get_x_profile', 'search_images', 'search_videos', 'search_places', 'search_hotels', 'search_news', 'search_stocks', 'get_market_movers', 'get_market_data']);
+  assert.deepEqual(serverCard.tools?.map((tool) => tool.name), ['extract_public_url', 'search_web', 'discover_github_trends', 'discover_models', 'discover_security_advisories', 'get_x_profile', 'search_images', 'search_videos', 'search_places', 'search_hotels', 'search_news', 'search_stocks', 'get_market_movers', 'get_market_data']);
 
   const catalogResponse = await page.request.get(`${origin}/.well-known/api-catalog`);
   assert.equal(catalogResponse.status(), 200, 'API catalog is unavailable');
@@ -294,6 +294,8 @@ try {
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/images`), true, 'API catalog does not advertise the image endpoint');
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/autocomplete`), true, 'API catalog does not advertise autocomplete');
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/github/trends`), true, 'API catalog does not advertise GitHub trends');
+  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/models`), true, 'API catalog does not advertise model discovery');
+  assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/security/advisories`), true, 'API catalog does not advertise security advisories');
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/x/search`), false, 'API catalog still advertises retired X post search');
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/x/users`), true, 'API catalog does not advertise exact X handle lookup');
   assert.equal(catalog.linkset?.[0]?.item?.some((item) => item.href === `${apiOrigin}/v1/videos`), true, 'API catalog does not advertise the video endpoint');
@@ -892,7 +894,7 @@ try {
     } : undefined,
   ));
   const tools = await mcpClient.listTools();
-  assert.deepEqual(tools.tools.map((tool) => tool.name), ['extract_public_url', 'get_x_profile', 'search_images', 'search_videos', 'search_hotels', 'search_places', 'search_web', 'discover_github_trends', 'search_news', 'search_stocks', 'get_market_movers', 'get_market_data']);
+  assert.deepEqual(tools.tools.map((tool) => tool.name), ['extract_public_url', 'get_x_profile', 'search_images', 'search_videos', 'search_hotels', 'search_places', 'search_web', 'discover_github_trends', 'discover_models', 'discover_security_advisories', 'search_news', 'search_stocks', 'get_market_movers', 'get_market_data']);
   const financeTool = tools.tools.find((tool) => tool.name === 'get_market_data');
   assert.equal(financeTool?._meta?.ui?.resourceUri, 'ui://webstractor.com/finance/price-chart-v1.html');
   const resources = await mcpClient.listResources();
@@ -923,6 +925,18 @@ try {
   assert.equal(mcpGitHubTrendsResult.structuredContent?.attributes?.feedType, 'github-trends');
   assert.equal(mcpGitHubTrendsResult.structuredContent?.attributes?.timeframe, '7d');
   assert.ok(mcpGitHubTrendsResult.structuredContent?.items?.every((item) => item.source === 'github'));
+  const mcpModelResult = await mcpClient.callTool({
+    name: 'discover_models',
+    arguments: { query: 'text generation', type: 'model', sort: 'trending', format: 'json', limit: 3 },
+  });
+  assert.notEqual(mcpModelResult.isError, true, 'MCP model discovery returned a tool error');
+  assertEntity(mcpModelResult.structuredContent, 'model-search', 'feed');
+  const mcpAdvisoryResult = await mcpClient.callTool({
+    name: 'discover_security_advisories',
+    arguments: { ecosystem: 'npm', timeframe: '30d', format: 'json', limit: 3 },
+  });
+  assert.notEqual(mcpAdvisoryResult.isError, true, 'MCP advisory discovery returned a tool error');
+  assertEntity(mcpAdvisoryResult.structuredContent, 'security-advisories', 'feed');
   const mcpXProfileResult = await mcpClient.callTool({
     name: 'get_x_profile',
     arguments: { handle: '@Cloudflare', format: 'json' },
@@ -1129,6 +1143,27 @@ try {
     source: 'mastodon',
     type: 'post',
     text: /Mastodon Flat CSS/i,
+  });
+  await submitExtraction({
+    url: 'https://mastodon.social/@Mastodon',
+    format: 'json',
+    source: 'mastodon',
+    type: 'profile',
+    text: /Mastodon/i,
+  });
+  await submitExtraction({
+    url: 'https://meta.discourse.org/latest.rss',
+    format: 'json',
+    source: 'discourse',
+    type: 'feed',
+    text: /Discourse/i,
+  });
+  await submitExtraction({
+    url: 'https://www.lennysnewsletter.com/',
+    format: 'json',
+    source: 'substack',
+    type: 'feed',
+    text: /Lenny/i,
   });
   await submitExtraction({
     url: 'https://www.tiktok.com/@scout2015/video/6718335390845095173',

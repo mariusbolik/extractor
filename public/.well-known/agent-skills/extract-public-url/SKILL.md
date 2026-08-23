@@ -41,6 +41,8 @@ Public article URLs on language Wikipedia sites can return one article with cano
 
 Public Hacker News story, profile, listing, and story-search URLs can return semantic posts, profiles, or feeds with at most 30 stories. Story results preserve discussion URLs, submitted-page URLs, scores, comment counts, dates, and self-post text when available. Do not request comment searches or expect comment bodies.
 
+Public Mastodon account and hashtag URLs can return bounded newest-first post feeds from compatible instances. Public Discourse community roots and topic-listing URLs can return bounded topic feeds, while public Substack publication roots and archives can return bounded article feeds. Discourse replies and comment bodies, Substack subscriber data and comments, and paywalled article bodies are not available.
+
 For paid cache misses, send the API key only as `Authorization: Bearer ext_live_…`. Omit the header to use the free anonymous allowance. Identical cache hits are free.
 
 ## Limits

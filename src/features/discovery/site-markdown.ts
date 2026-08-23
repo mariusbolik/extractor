@@ -42,6 +42,22 @@ curl --get '${API_ORIGIN}/github/trends' \
   --data-urlencode 'format=json'
 ~~~`;
 
+const modelSearchExample = `~~~sh
+curl --get '${API_ORIGIN}/models' \
+  --data-urlencode 'q=vision language' \
+  --data-urlencode 'type=model' \
+  --data-urlencode 'sort=trending' \
+  --data-urlencode 'format=json'
+~~~`;
+
+const securityAdvisoryExample = `~~~sh
+curl --get '${API_ORIGIN}/security/advisories' \
+  --data-urlencode 'ecosystem=npm' \
+  --data-urlencode 'severity=critical' \
+  --data-urlencode 'timeframe=7d' \
+  --data-urlencode 'format=json'
+~~~`;
+
 const newsExample = `~~~sh
 curl --get '${API_ORIGIN}/news' \\
   --data-urlencode 'q=AI infrastructure' \\
@@ -202,6 +218,8 @@ ${apiExample}
 - [Web search](${ORIGIN}/docs/search/): Discover relevant public pages through one GET request.
 - [Social signals](${ORIGIN}/docs/social/): Search public social conversation and inspect current per-platform signals.
 - [GitHub trends](${ORIGIN}/docs/github/): Discover repositories gaining stars by window and programming language.
+- [Model discovery](${ORIGIN}/docs/models/): Discover public models, datasets, and hosted apps by topic and ranking.
+- [Security advisories](${ORIGIN}/docs/security/): Monitor reviewed vulnerabilities by ecosystem, severity, and publication window.
 - [Autocomplete](${ORIGIN}/docs/autocomplete/): Complete partial search input and continue with a ranked web search.
 - [X profiles and posts](${ORIGIN}/docs/x/): Extract exact public URLs or resolve one exact handle.
 - [News search](${ORIGIN}/docs/news/): Find current public coverage as a normalized article feed.
@@ -232,6 +250,8 @@ ${apiExample}
 - [Web search](${ORIGIN}/docs/search/)
 - [Social signals](${ORIGIN}/docs/social/)
 - [GitHub trends](${ORIGIN}/docs/github/)
+- [Model discovery](${ORIGIN}/docs/models/)
+- [Security advisories](${ORIGIN}/docs/security/)
 - [Autocomplete](${ORIGIN}/docs/autocomplete/)
 - [X profiles and posts](${ORIGIN}/docs/x/)
 - [News search](${ORIGIN}/docs/news/)
@@ -310,14 +330,14 @@ Use \`GET ${API_ORIGIN}/social/search\` for bounded public topic discovery and \
 - \`language\` and \`country\`: optional locale controls.
 - \`format\`: \`json\` (default) or \`markdown\`.
 
-Public topic search includes X, Bluesky, Reddit, Google News, Hacker News, and YouTube where they return usable matches. Known X post/profile URLs and exact handles remain available through the extraction endpoints.
+Public topic search includes X, Bluesky, Reddit, Quora, Google News, Hacker News, YouTube, DEV, and Stack Overflow where they return usable matches. Known X post/profile URLs and exact handles remain available through the extraction endpoints.
 
 ## GET /v1/social/trends
 
 - \`limit\`: optional 1–10 current items per available platform; default 5.
 - \`format\`: \`json\` (default) or \`markdown\`.
 
-Available current items from X, Bluesky, Reddit, Hacker News, and GitHub are returned by platform. An unavailable platform is omitted, and the service never creates a synthetic cross-platform trend score.
+Available current items from X, Bluesky, Reddit, Hacker News, GitHub, DEV, and Stack Overflow are returned by platform. An unavailable platform is omitted, and the service never creates a synthetic cross-platform trend score.
 `,
   '/docs/github/': `# webstractor.com GitHub repository trends
 
@@ -331,6 +351,35 @@ Call \`GET ${API_ORIGIN}/github/trends\` to discover public repositories with cu
 ${githubTrendsExample}
 
 JSON uses schema version 1 with a \`github-trends\` feed containing ranked repository documents. Items can expose repository owner and name, programming language, total stars, forks, stars in the selected period, rank, and timeframe. Successful requests are cached for one hour. The hosted MCP server exposes the same cache through \`discover_github_trends\`.
+`,
+  '/docs/models/': `# webstractor.com model discovery
+
+Call \`GET ${API_ORIGIN}/models\` to discover public models, datasets, and hosted apps.
+
+- \`q\`: optional topic, task, model family, or organization query.
+- \`type\`: \`model|dataset|space\`; default \`model\`.
+- \`sort\`: \`trending|downloads|likes|newest\`; default \`trending\`.
+- \`limit\`: 1–20; default 10.
+- \`format\`: \`json\` or \`markdown\`.
+
+${modelSearchExample}
+
+Results retain the selected live catalog ranking and available download, like, task, library, tag, creation, and modification fields. Private entries and model files are not requested. Successful results are cached for one hour and shared with the \`discover_models\` MCP tool.
+`,
+  '/docs/security/': `# webstractor.com security advisory intelligence
+
+Call \`GET ${API_ORIGIN}/security/advisories\` to discover reviewed, non-withdrawn public software advisories.
+
+- \`identifier\`: optional complete CVE or GHSA identifier.
+- \`ecosystem\`: optional package ecosystem; default \`any\`.
+- \`severity\`: \`any|unknown|low|medium|high|critical\`.
+- \`timeframe\`: \`any|1d|7d|30d\`; default \`7d\`.
+- \`limit\`: 1–50; default 20.
+- \`format\`: \`json\` or \`markdown\`.
+
+${securityAdvisoryExample}
+
+Items expose available CVE, GHSA, CVSS, CWE, affected-package, vulnerable-version, and first-patched-version fields. This monitoring feed is not a vulnerability scan. Successful results are cached for one hour and shared with \`discover_security_advisories\`.
 `,
   '/docs/autocomplete/': `# webstractor.com search autocomplete
 
@@ -522,6 +571,19 @@ See [Hacker News extraction capabilities](${ORIGIN}/hacker-news/).
 - \`limit\`: optional integer from 1 to 25.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 
+## Tool: discover_models
+
+- \`query\`: optional topic, task, model family, or organization.
+- \`type\`: \`model|dataset|space\`.
+- \`sort\`: \`trending|downloads|likes|newest\`.
+- \`limit\`: optional integer from 1 to 20.
+
+## Tool: discover_security_advisories
+
+- \`identifier\`: optional complete CVE or GHSA identifier.
+- \`ecosystem\`, \`severity\`, and \`timeframe\`: optional advisory filters.
+- \`limit\`: optional integer from 1 to 50.
+
 ## Tool: get_x_profile
 
 - \`handle\`: required exact public X handle, with or without @.
@@ -599,6 +661,14 @@ Use search for discovery, then extract selected result URLs for full content. Ma
 ## GET /v1/screenshot
 
 - \`url\`: required absolute public HTTP or HTTPS URL, up to 2,048 characters.
+
+## GET /v1/models
+
+- Optional \`q\`, \`type=model|dataset|space\`, \`sort=trending|downloads|likes|newest\`, and \`limit=1..20\`.
+
+## GET /v1/security/advisories
+
+- Optional complete CVE or GHSA \`identifier\`, package \`ecosystem\`, \`severity\`, \`timeframe=any|1d|7d|30d\`, and \`limit=1..50\`.
 - \`width\`: optional integer from 320 to 1,920; default 1,440.
 - \`height\`: optional integer from 240 to 1,080; default 900.
 - \`fullPage\`: optional boolean; default false, with a 10,000-pixel vertical limit.
@@ -730,7 +800,11 @@ Submit normal public browser URLs to \`GET ${API_ORIGIN}/extract\`.
 - [Hacker News](${ORIGIN}/hacker-news/): public stories, profiles, listings, and story-search pages. Feeds contain at most 30 story posts; comment bodies and comment searches are excluded.
 - Google Play: public app detail pages containing an Android package ID. Results are software product entities.
 - Instagram: public post, reel, and profile pages with exposed carousel media, profile details, and recent posts when available.
-- Mastodon: public status pages on compatible instances.
+- Mastodon: public statuses, account feeds, and hashtag feeds on compatible instances.
+- Discourse: public community roots and topic listings; reply feeds and comment bodies are excluded.
+- Substack: public publication roots and archives; paywalled bodies and subscriber data are excluded.
+- Hugging Face catalog discovery: use \`GET ${API_ORIGIN}/models\` for public models, datasets, and Spaces.
+- GitHub Advisory Database: use \`GET ${API_ORIGIN}/security/advisories\` for reviewed, non-withdrawn advisories.
 - Shopify: public product pages, collections, and storefront homepages. Submit the normal storefront URL; catalog feeds contain up to 50 products.
 - WeChat Official Accounts: exact public shared article URLs with exposed title, account name, article text, and inline image references.
 - Wikipedia: public article URLs from language sites with canonical title, article content, available revision time, and license information.

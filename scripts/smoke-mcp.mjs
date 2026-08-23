@@ -22,6 +22,8 @@ try {
   const videoTool = tools.tools.find((tool) => tool.name === 'search_videos');
   const placeTool = tools.tools.find((tool) => tool.name === 'search_places');
   const githubTrendsTool = tools.tools.find((tool) => tool.name === 'discover_github_trends');
+  const modelTool = tools.tools.find((tool) => tool.name === 'discover_models');
+  const advisoryTool = tools.tools.find((tool) => tool.name === 'discover_security_advisories');
   assert.ok(financeTool, 'get_market_data is missing');
   assert.ok(stockTool, 'search_stocks is missing');
   assert.ok(moverTool, 'get_market_movers is missing');
@@ -30,10 +32,12 @@ try {
   assert.ok(videoTool, 'search_videos is missing');
   assert.ok(placeTool, 'search_places is missing');
   assert.ok(githubTrendsTool, 'discover_github_trends is missing');
+  assert.ok(modelTool, 'discover_models is missing');
+  assert.ok(advisoryTool, 'discover_security_advisories is missing');
   assert.equal(tools.tools.some((tool) => tool.name === 'search_maps'), false, 'deprecated search_maps is still exposed');
   assert.deepEqual(tools.tools.map((tool) => tool.name), [
     'extract_public_url', 'get_x_profile', 'search_images', 'search_videos', 'search_hotels', 'search_places', 'search_web',
-    'discover_github_trends', 'search_news', 'search_stocks', 'get_market_movers', 'get_market_data',
+    'discover_github_trends', 'discover_models', 'discover_security_advisories', 'search_news', 'search_stocks', 'get_market_movers', 'get_market_data',
   ]);
   assert.equal(financeTool._meta?.ui?.resourceUri, 'ui://webstractor.com/finance/price-chart-v1.html');
   assert.equal(financeTool._meta?.['ui/resourceUri'], 'ui://webstractor.com/finance/price-chart-v1.html');
@@ -79,6 +83,22 @@ try {
   assert.equal(githubTrendsResult.structuredContent?.attributes?.feedType, 'github-trends');
   assert.equal(githubTrendsResult.structuredContent?.attributes?.timeframe, '7d');
   assert.ok(githubTrendsResult.structuredContent?.items?.every((item) => item.source === 'github'));
+
+  const modelResult = await client.callTool({
+    name: 'discover_models',
+    arguments: { query: 'text generation', type: 'model', sort: 'trending', limit: 3, format: 'json' },
+  });
+  assert.notEqual(modelResult.isError, true, 'discover_models returned an error');
+  assert.equal(modelResult.structuredContent?.source, 'model-search');
+  assert.ok(modelResult.structuredContent?.items?.every((item) => item.source === 'hugging-face'));
+
+  const advisoryResult = await client.callTool({
+    name: 'discover_security_advisories',
+    arguments: { ecosystem: 'npm', timeframe: '30d', limit: 3, format: 'json' },
+  });
+  assert.notEqual(advisoryResult.isError, true, 'discover_security_advisories returned an error');
+  assert.equal(advisoryResult.structuredContent?.source, 'security-advisories');
+  assert.ok(advisoryResult.structuredContent?.items?.every((item) => item.source === 'github'));
 
   const xProfileResult = await client.callTool({
     name: 'get_x_profile',

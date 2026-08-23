@@ -5,6 +5,8 @@ const platforms = [
   ['reddit', 'Reddit'],
   ['hacker-news', 'Hacker News'],
   ['github', 'GitHub'],
+  ['dev', 'DEV'],
+  ['stack-overflow', 'Stack Overflow'],
 ] as const;
 ---
 
@@ -59,6 +61,8 @@ const platforms = [
     reddit: 'Reddit',
     'hacker-news': 'Hacker News',
     github: 'GitHub',
+    dev: 'DEV',
+    'stack-overflow': 'Stack Overflow',
   };
 
   function plural(value: number, word: string) {
@@ -178,10 +182,11 @@ const platforms = [
     line-height: 1.5;
   }
 
-  .signal-board__grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .signal-board__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
   .signal-column { min-width: 0; min-height: 15.5rem; border-right: 1px solid #111; }
-  .signal-column:last-child { border-right: 0; }
+  .signal-column:nth-child(4n) { border-right: 0; }
+  .signal-column:nth-child(n+5) { border-top: 1px solid #111; }
   .signal-column__topline { display: flex; align-items: center; justify-content: space-between; padding: .8rem 1rem; border-bottom: 1px solid #111; }
   .signal-column__topline h3 { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
   .signal-column__topline span { color: #75a700; }
@@ -197,6 +202,7 @@ const platforms = [
   @media (max-width: 800px) {
     .signal-board__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .signal-column:nth-child(2n) { border-right: 0; }
+    .signal-column:nth-child(n+3) { border-top: 1px solid #111; }
     .signal-column { border-bottom: 1px solid #111; }
     .signal-column:last-child { grid-column: 1 / -1; border-bottom: 0; }
   }

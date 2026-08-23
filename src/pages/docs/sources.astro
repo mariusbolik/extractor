@@ -35,7 +35,7 @@ https://bsky.app/profile/bsky.app/post/3mqcp5qjdfs26</code></pre>
   <p>Replies and parent threads are not included. Profile feeds may omit complete embedded and quoted content.</p>
 
   <h2>Social topic discovery</h2>
-  <p><a href="/docs/social/"><code>GET /v1/social/search</code></a> discovers bounded public topic matches from X, Bluesky, Reddit, Quora, Google News, Hacker News, and YouTube when available. <code>GET /v1/social/trends</code> returns current public items from X, Bluesky, Reddit, Hacker News, and GitHub when available. Results remain separated by platform; an unavailable platform stays visibly marked rather than being estimated.</p>
+  <p><a href="/docs/social/"><code>GET /v1/social/search</code></a> discovers bounded public topic matches from X, Bluesky, Reddit, Quora, Google News, Hacker News, YouTube, DEV, and Stack Overflow when available. <code>GET /v1/social/trends</code> returns current public items from X, Bluesky, Reddit, Hacker News, GitHub, DEV, and Stack Overflow when available. Results remain separated by platform.</p>
   <p>Use <a href="/docs/github/"><code>GET /v1/github/trends</code></a> for filterable repository momentum across one-day, seven-day, and thirty-day windows.</p>
   <p>Use <code>GET /v1/extract?url=…</code> for an exact supported public post or profile URL. X remains exact URL/handle-only; keyword search and broad profile discovery are not available.</p>
 
@@ -64,9 +64,20 @@ https://www.instagram.com/p/DbbY9pdm6Q2/</code></pre>
   <p>Private or login-only content, stories, comments, transcripts, and media downloads are not supported.</p>
 
   <h2>Mastodon</h2>
-  <p>Public status URLs on compatible Mastodon instances return one post entity containing the author, date, content warning, media descriptions, and source link when available.</p>
-  <pre><code>https://mastodon.social/@trwnh/99664077509711321</code></pre>
-  <p>Private statuses, timelines, complete threads, replies, and media downloads are not supported.</p>
+  <p>Public status URLs return one post. Public account and hashtag URLs return a profile or feed with up to 20 recent public posts.</p>
+  <pre><code>https://mastodon.social/@Mastodon
+https://mastodon.social/tags/fediverse
+https://mastodon.social/@trwnh/99664077509711321</code></pre>
+  <p>Private statuses, complete threads, replies, and media downloads are not supported.</p>
+
+  <h2>Discourse and Substack</h2>
+  <p>Public Discourse community roots and topic-listing pages return bounded topic feeds. Public Substack publication roots and archives return bounded article feeds.</p>
+  <pre><code>https://meta.discourse.org/latest
+https://example.substack.com/</code></pre>
+  <p>Discourse reply feeds and comment bodies are not extracted. Substack paywalled bodies, subscriber data, comments, and account content are not available.</p>
+
+  <h2>Model and security catalogs</h2>
+  <p>Use <a href="/docs/models/"><code>GET /v1/models</code></a> for public Hugging Face model, dataset, and Space discovery. Use <a href="/docs/security/"><code>GET /v1/security/advisories</code></a> for reviewed entries from the GitHub Advisory Database.</p>
 
   <h2>Shopify</h2>
   <ul>

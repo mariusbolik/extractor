@@ -43,6 +43,16 @@ const catalog = {
           type: 'application/json',
         },
         {
+          href: `${apiOrigin}/models`,
+          title: 'Public model, dataset, and hosted-app discovery API',
+          type: 'application/json',
+        },
+        {
+          href: `${apiOrigin}/security/advisories`,
+          title: 'Reviewed public software security advisory API',
+          type: 'application/json',
+        },
+        {
           href: `${apiOrigin}/autocomplete`,
           title: 'Public search-query autocomplete API',
           type: 'application/json',

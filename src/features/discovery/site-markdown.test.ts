@@ -15,6 +15,8 @@ describe('agent-readable site Markdown', () => {
       '/docs/search/',
       '/docs/social/',
       '/docs/github/',
+      '/docs/models/',
+      '/docs/security/',
       '/docs/autocomplete/',
       '/docs/news/',
       '/docs/images/',
@@ -41,7 +43,7 @@ describe('agent-readable site Markdown', () => {
     ]) {
       const markdown = getSiteMarkdown(path);
       expect(markdown).toMatch(/^# /);
-      expect(markdown).toMatch(/\/(?:v1\/(?:extract|search|social\/search|social\/trends|github\/trends|autocomplete|news|images|videos|flights|hotels|places|screenshot|finance)|mcp)/);
+      expect(markdown).toMatch(/\/(?:v1\/(?:extract|search|social\/search|social\/trends|github\/trends|models|security\/advisories|autocomplete|news|images|videos|flights|hotels|places|screenshot|finance)|mcp)/);
     }
   });
 
@@ -73,6 +75,8 @@ describe('agent-readable site Markdown', () => {
       '../../pages/docs/search.astro',
       '../../pages/docs/social.astro',
       '../../pages/docs/github.astro',
+      '../../pages/docs/models.astro',
+      '../../pages/docs/security.astro',
       '../../pages/docs/autocomplete.astro',
       '../../pages/docs/news.astro',
       '../../pages/docs/images.astro',
@@ -94,6 +98,8 @@ describe('agent-readable site Markdown', () => {
       '/docs/search/',
       '/docs/social/',
       '/docs/github/',
+      '/docs/models/',
+      '/docs/security/',
       '/docs/autocomplete/',
       '/docs/news/',
       '/docs/images/',

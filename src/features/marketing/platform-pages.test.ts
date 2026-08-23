@@ -9,8 +9,13 @@ describe('platform landing page content', () => {
     expect(new Set(platformPageList.map((page) => page.title)).size).toBe(platformPageList.length);
 
     for (const page of platformPageList) {
-      expect(page.title).toMatch(/\bFree\b/);
-      expect(page.headline).toMatch(/Scraper - Extract/);
+      if (page.slug === 'mastodon') {
+        expect(page.title).toMatch(/Monitoring/);
+        expect(page.headline).toMatch(/^Monitor/);
+      } else {
+        expect(page.title).toMatch(/\bFree\b/);
+        expect(page.headline).toMatch(/Scraper - Extract/);
+      }
       expect(page.description.length).toBeGreaterThan(90);
       expect(page.keywords.some((keyword) => /scraper api/i.test(keyword))).toBe(true);
       expect(page.capabilities.length).toBeGreaterThan(0);

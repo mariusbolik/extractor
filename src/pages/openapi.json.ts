@@ -25,8 +25,8 @@ export const GET: APIRoute = () => {
     openapi: '3.1.0',
     info: {
       title: 'Webstractor API',
-      version: '1.13.0',
-      description: 'Discover public web, social, GitHub repository, travel, place, and market signals; extract supported webpages and PDF documents into clean Markdown or normalized JSON; and capture bounded screenshots of public pages. Successful GET operations are cache-first, so identical requests reuse source work.',
+      version: '1.14.0',
+      description: 'Discover public web, social, repository, model, vulnerability, travel, place, and market signals; extract supported webpages and feeds into clean Markdown or normalized JSON; and capture bounded screenshots of public pages.',
       license: { name: 'Proprietary' },
     },
     servers: [{ url: 'https://api.webstractor.com/v1' }],
@@ -273,7 +273,7 @@ export const GET: APIRoute = () => {
         get: {
           operationId: 'searchSocialSignals',
           summary: 'Search public social conversation by topic',
-          description: 'Returns bounded public social results from X, Bluesky, Reddit, Quora, Google News, Hacker News, and YouTube, grouped by platform as a schema-versioned feed or raw Markdown. The available topic-search platforms are independently queried; a platform with no usable public response is omitted. Successful results are cached for one hour.',
+          description: 'Returns bounded public social results from X, Bluesky, Reddit, Quora, Google News, Hacker News, YouTube, DEV, and Stack Overflow, grouped by platform as a schema-versioned feed or raw Markdown. A platform with no usable public response is omitted. Successful results are cached for one hour.',
           parameters: [
             { name: 'q', in: 'query', required: true, description: 'Public social topic query.', schema: { type: 'string', minLength: 1, maxLength: 200 }, example: 'open source AI' },
             { name: 'limit', in: 'query', required: false, description: 'Maximum ordered results per available platform.', schema: { type: 'integer', minimum: 1, maximum: 10, default: 5 } },
@@ -355,6 +355,49 @@ export const GET: APIRoute = () => {
             429: { description: 'The anonymous daily allowance or per-client rate limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             502: { description: 'No usable current repository trend data was available.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             504: { description: 'The public source did not respond in time.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+          },
+        },
+      },
+      '/models': {
+        get: {
+          operationId: 'discoverModels',
+          summary: 'Discover public models, datasets, and hosted apps',
+          description: 'Returns one selected public catalog ranking as a schema-versioned feed or raw Markdown. Successful results are cached for one hour.',
+          parameters: [
+            { name: 'q', in: 'query', required: false, description: 'Optional topic, task, model family, or organization query.', schema: { type: 'string', minLength: 1, maxLength: 200 } },
+            { name: 'type', in: 'query', required: false, description: 'Catalog entity type.', schema: { type: 'string', enum: ['model', 'dataset', 'space'], default: 'model' } },
+            { name: 'sort', in: 'query', required: false, description: 'Catalog ranking.', schema: { type: 'string', enum: ['trending', 'downloads', 'likes', 'newest'], default: 'trending' } },
+            { name: 'limit', in: 'query', required: false, description: 'Maximum number of catalog entries.', schema: { type: 'integer', minimum: 1, maximum: 20, default: 10 } },
+            { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
+          ],
+          responses: {
+            200: { description: 'Model discovery completed.', headers: { 'X-Webstractor-Cache': { schema: { type: 'string', enum: ['HIT', 'MISS'] } } }, content: { 'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } }, 'text/markdown': { schema: { type: 'string' } } } },
+            400: { description: 'Invalid query, type, sort, limit, or format.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            404: { description: 'No matching public catalog entries were found.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            429: { description: 'The anonymous daily allowance or per-client rate limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            502: { description: 'The public model catalog is temporarily unavailable.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+          },
+        },
+      },
+      '/security/advisories': {
+        get: {
+          operationId: 'discoverSecurityAdvisories',
+          summary: 'Discover reviewed public security advisories',
+          description: 'Returns reviewed, non-withdrawn software security advisories with affected-package and vulnerability metadata. Successful results are cached for one hour.',
+          parameters: [
+            { name: 'identifier', in: 'query', required: false, description: 'One complete CVE or GHSA identifier.', schema: { type: 'string', pattern: '^(?:CVE-\\d{4}-\\d{4,}|GHSA-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4})$' } },
+            { name: 'ecosystem', in: 'query', required: false, description: 'Package ecosystem.', schema: { type: 'string', enum: ['any', 'actions', 'composer', 'erlang', 'go', 'maven', 'npm', 'nuget', 'other', 'pip', 'pub', 'rubygems', 'rust', 'swift'], default: 'any' } },
+            { name: 'severity', in: 'query', required: false, description: 'Advisory severity.', schema: { type: 'string', enum: ['any', 'unknown', 'low', 'medium', 'high', 'critical'], default: 'any' } },
+            { name: 'timeframe', in: 'query', required: false, description: 'Publication window.', schema: { type: 'string', enum: ['any', '1d', '7d', '30d'], default: '7d' } },
+            { name: 'limit', in: 'query', required: false, description: 'Maximum number of advisories.', schema: { type: 'integer', minimum: 1, maximum: 50, default: 20 } },
+            { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
+          ],
+          responses: {
+            200: { description: 'Security advisory discovery completed.', headers: { 'X-Webstractor-Cache': { schema: { type: 'string', enum: ['HIT', 'MISS'] } } }, content: { 'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } }, 'text/markdown': { schema: { type: 'string' } } } },
+            400: { description: 'Invalid identifier, ecosystem, severity, timeframe, limit, or format.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            404: { description: 'No matching reviewed advisories were found.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            429: { description: 'The anonymous daily allowance or per-client rate limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            502: { description: 'Security advisory data is temporarily unavailable.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
           },
         },
       },

@@ -4,8 +4,8 @@ export const prerender = true;
 
 const endpoint = 'https://webstractor.com/mcp';
 const card = {
-  serverInfo: { name: 'webstractor.com', version: '1.15.0' },
-  description: 'Discover trending GitHub repositories; search webpages, current news, public images, public videos, places, hotels, stocks, and market movers; resolve exact public X handles; or extract supported public URLs as clean Markdown or normalized JSON. Finance results support requested quote currencies and include an MCP Apps price chart for compatible chats.',
+  serverInfo: { name: 'webstractor.com', version: '1.16.0' },
+  description: 'Discover trending repositories, models, datasets, hosted apps, and reviewed security advisories; search public web and vertical data; or extract supported public pages and feeds as Markdown or normalized JSON.',
   transport: {
     type: 'streamable-http',
     endpoint,
@@ -36,6 +36,16 @@ const card = {
       name: 'discover_github_trends',
       description: 'Discover public repositories with current star momentum by window and optional programming language.',
       inputs: ['timeframe', 'programmingLanguage', 'limit', 'format'],
+    },
+    {
+      name: 'discover_models',
+      description: 'Discover public models, datasets, and hosted apps by topic and catalog ranking.',
+      inputs: ['query', 'type', 'sort', 'limit', 'format'],
+    },
+    {
+      name: 'discover_security_advisories',
+      description: 'Discover reviewed software advisories by identifier, ecosystem, severity, and publication window.',
+      inputs: ['identifier', 'ecosystem', 'severity', 'timeframe', 'limit', 'format'],
     },
     {
       name: 'get_x_profile',

@@ -6,21 +6,28 @@
       "type": "skill-md",
       "description": "Extract a public webpage or supported platform page as clean Markdown or normalized JSON using webstractor.com.",
       "url": "/.well-known/agent-skills/extract-public-url/SKILL.md",
-      "digest": "sha256:7549d913ed6158f01cf50a985043d894ebc44384390e8416d149b3f29137def2"
+      "digest": "sha256:a7681d1f08f2222f97bc807857eb856d42e4925f6af98d6ad89ac9db1aff6748"
     },
     {
       "name": "search-web",
       "type": "skill-md",
       "description": "Search public webpages, news, images, videos, places, and market data as Markdown or normalized JSON using webstractor.com.",
       "url": "/.well-known/agent-skills/search-web/SKILL.md",
-      "digest": "sha256:c199f6e220214a36dc85b069d19c75addb11f753ff4d09f09def62a52c893e89"
+      "digest": "sha256:ed72099a38317eefde146ae0092961861293902bac8a513d6d48a981f8630e96"
     },
     {
       "name": "search-videos",
       "type": "skill-md",
       "description": "Search public video pages as typed JSON or readable Markdown using webstractor.com.",
       "url": "/.well-known/agent-skills/search-videos/SKILL.md",
-      "digest": "sha256:d99a58f8ae380653532fd2ac7446928692236780b3e2daec4b4051f6c8a0696a"
+      "digest": "sha256:ecb681e63619a50fc3bd7a576a04f11c35421cacc7130719414222d82c4e1b87"
+    },
+    {
+      "name": "discover-public-intelligence",
+      "type": "skill-md",
+      "description": "Discover public repository momentum, model and dataset activity, and reviewed software security advisories using webstractor.com.",
+      "url": "/.well-known/agent-skills/discover-public-intelligence/SKILL.md",
+      "digest": "sha256:ddae3c12c93337b17be2efe69fcd9b9b16f42b8cb7340c1f16337626c6f4ba44"
     }
   ]
 }

@@ -1,0 +1,41 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+
+export const prerender = true;
+const title = 'Security advisory intelligence API — Webstractor';
+const description = 'Discover reviewed public software security advisories by ecosystem, severity, publication window, CVE, or GHSA identifier.';
+---
+
+<DocsLayout {title} {description} path="/docs/security/">
+  <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Vulnerability intelligence</p>
+  <h1>Monitor reviewed software advisories.</h1>
+  <p>Use <code>GET /v1/security/advisories</code> for recent reviewed advisories or one exact CVE or GHSA identifier. Results expose affected packages and patched versions when the public record includes them.</p>
+
+  <pre><code>curl --get 'https://api.webstractor.com/v1/security/advisories' \
+  --data-urlencode 'ecosystem=npm' \
+  --data-urlencode 'severity=critical' \
+  --data-urlencode 'timeframe=7d' \
+  --data-urlencode 'limit=20' \
+  --data-urlencode 'format=json'</code></pre>
+
+  <h2>Parameters</h2>
+  <table>
+    <thead><tr><th>Parameter</th><th>Required</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>identifier</code></td><td>No</td><td>One complete <code>CVE-…</code> or <code>GHSA-…</code> identifier.</td></tr>
+      <tr><td><code>ecosystem</code></td><td>No</td><td><code>any</code>, <code>actions</code>, <code>composer</code>, <code>erlang</code>, <code>go</code>, <code>maven</code>, <code>npm</code>, <code>nuget</code>, <code>other</code>, <code>pip</code>, <code>pub</code>, <code>rubygems</code>, <code>rust</code>, or <code>swift</code>.</td></tr>
+      <tr><td><code>severity</code></td><td>No</td><td><code>any</code>, <code>unknown</code>, <code>low</code>, <code>medium</code>, <code>high</code>, or <code>critical</code>.</td></tr>
+      <tr><td><code>timeframe</code></td><td>No</td><td><code>any</code>, <code>1d</code>, <code>7d</code>, or <code>30d</code>. Default: <code>7d</code>.</td></tr>
+      <tr><td><code>limit</code></td><td>No</td><td>1–50 advisories. Default: 20.</td></tr>
+      <tr><td><code>format</code></td><td>No</td><td><code>json</code> or <code>markdown</code>. Default: <code>json</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Response shape and freshness</h2>
+  <p>JSON returns a schema-v1 <code>security-advisories</code> feed. Each advisory is a <code>document</code> with its GHSA and available CVE ID, severity, current CVSS score and vector, CWE IDs, affected ecosystems and packages, vulnerable version ranges, and first patched versions.</p>
+  <ul>
+    <li>Withdrawn and unreviewed advisories are excluded.</li>
+    <li>This is monitoring data, not a vulnerability scan or a guarantee that a system is safe.</li>
+    <li>Successful results are cached for one hour and shared with the <code>discover_security_advisories</code> MCP tool.</li>
+  </ul>
+</DocsLayout>

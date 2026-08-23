@@ -26,7 +26,7 @@ const description = 'Connect an MCP client to webstractor.com for webpage, news,
 
   <h2>Tools</h2>
   <h3><code>extract_public_url</code></h3>
-  <p>Extract one ordinary public page URL, including supported Hacker News stories, profiles, listings, and story searches, public Wikipedia articles, and exact public WeChat Official Account articles. The tool is read-only and accepts:</p>
+  <p>Extract one ordinary public page or feed URL, including Mastodon accounts and hashtags, Discourse listings, Substack publications, Hacker News, Wikipedia, and exact public WeChat Official Account articles. The tool is read-only and accepts:</p>
   <table>
     <thead><tr><th>Input</th><th>Required</th><th>Description</th></tr></thead>
     <tbody>
@@ -53,6 +53,12 @@ const description = 'Connect an MCP client to webstractor.com for webpage, news,
 
   <h3><code>discover_github_trends</code></h3>
   <p>Discover public GitHub repositories with current star momentum. Select <code>timeframe=1d|7d|30d</code>, an optional <code>programmingLanguage</code>, a limit from 1 to 25, and JSON or Markdown. The tool shares the <a href="/docs/github/">GitHub trends API</a> cache and returns ranked repository metrics as schema-v1 structured content.</p>
+
+  <h3><code>discover_models</code></h3>
+  <p>Discover public models, datasets, or hosted apps with optional topic filtering and <code>trending|downloads|likes|newest</code> ranking. The tool shares the <a href="/docs/models/">model discovery API</a> cache and returns schema-v1 catalog metrics.</p>
+
+  <h3><code>discover_security_advisories</code></h3>
+  <p>Discover reviewed public software advisories by ecosystem, severity, publication window, or one exact CVE or GHSA identifier. The tool shares the <a href="/docs/security/">security advisory API</a> cache and exposes affected version ranges and patched versions when available.</p>
 
   <h3><code>get_x_profile</code></h3>
   <p>Resolve one exact public X handle, with or without <code>@</code>. Results include the canonical profile link and available profile metadata. Use <code>extract_public_url</code> with an exact X profile URL when recent profile posts are needed.</p>

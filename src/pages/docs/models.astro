@@ -1,0 +1,42 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+
+export const prerender = true;
+const title = 'Model discovery API — Webstractor';
+const description = 'Discover trending public models, datasets, and hosted apps with download, like, task, and recency metadata.';
+---
+
+<DocsLayout {title} {description} path="/docs/models/">
+  <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Model intelligence</p>
+  <h1>Find model projects gaining attention.</h1>
+  <p>Use <code>GET /v1/models</code> to discover public models, datasets, and hosted apps. A request makes one bounded catalog lookup and preserves the requested ranking.</p>
+
+  <pre><code>curl --get 'https://api.webstractor.com/v1/models' \
+  --data-urlencode 'q=vision language' \
+  --data-urlencode 'type=model' \
+  --data-urlencode 'sort=trending' \
+  --data-urlencode 'limit=10' \
+  --data-urlencode 'format=json'</code></pre>
+
+  <h2>Parameters</h2>
+  <table>
+    <thead><tr><th>Parameter</th><th>Required</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>q</code></td><td>No</td><td>Topic, task, model family, or organization query, up to 200 characters. Omit it for catalog-wide discovery.</td></tr>
+      <tr><td><code>type</code></td><td>No</td><td><code>model</code>, <code>dataset</code>, or <code>space</code>. Default: <code>model</code>.</td></tr>
+      <tr><td><code>sort</code></td><td>No</td><td><code>trending</code>, <code>downloads</code>, <code>likes</code>, or <code>newest</code>. Default: <code>trending</code>.</td></tr>
+      <tr><td><code>limit</code></td><td>No</td><td>1–20 entries. Default: 10.</td></tr>
+      <tr><td><code>format</code></td><td>No</td><td><code>json</code> or <code>markdown</code>. Default: <code>json</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Response shape</h2>
+  <p>JSON returns a schema-v1 <code>model-search</code> feed. Items are public <code>document</code> entities with a canonical page URL and available <code>modelType</code>, <code>modelId</code>, <code>pipelineTag</code>, tags, library or SDK, downloads, likes, trend score, creation time, and modification time.</p>
+
+  <h2>Monitoring boundaries</h2>
+  <ul>
+    <li>Private catalog entries are excluded. Model files, inference, account data, and gated downloads are not requested.</li>
+    <li>Results reflect the selected live catalog ranking; Webstractor does not create a composite popularity score.</li>
+    <li>Successful results are cached for one hour and share one entry across JSON, Markdown, HTTP, and the <code>discover_models</code> MCP tool.</li>
+  </ul>
+</DocsLayout>

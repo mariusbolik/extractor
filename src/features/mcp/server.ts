@@ -13,11 +13,13 @@ import {
   runPublicImageSearch,
   runPublicMarketData,
   runPublicMarketMovers,
+  runPublicModelSearch,
   runPublicNewsSearch,
   runPublicHotelSearch,
   runPublicGitHubTrends,
   runPublicPlaceSearch,
   runPublicSearch,
+  runPublicSecurityAdvisories,
   runPublicStockSearch,
   runPublicVideoSearch,
   runPublicXUserSearch,
@@ -157,6 +159,44 @@ function githubTrendsApiRequestFor(
   return new Request(url, { method: 'GET' });
 }
 
+function modelSearchApiRequestFor(
+  requestInfo: Request | undefined,
+  _format: 'json' | 'markdown',
+  type: 'model' | 'dataset' | 'space',
+  sort: 'trending' | 'downloads' | 'likes' | 'newest',
+  limit: number,
+  query?: string,
+): Request {
+  const origin = requestInfo ? new URL(requestInfo.url).origin : PRODUCTION_ORIGIN;
+  const url = new URL('/api/models', origin);
+  url.searchParams.set('format', 'json');
+  url.searchParams.set('type', type);
+  url.searchParams.set('sort', sort);
+  url.searchParams.set('limit', String(limit));
+  if (query) url.searchParams.set('q', query);
+  return new Request(url, { method: 'GET' });
+}
+
+function securityAdvisoriesApiRequestFor(
+  requestInfo: Request | undefined,
+  _format: 'json' | 'markdown',
+  ecosystem: 'any' | 'actions' | 'composer' | 'erlang' | 'go' | 'maven' | 'npm' | 'nuget' | 'other' | 'pip' | 'pub' | 'rubygems' | 'rust' | 'swift',
+  severity: 'any' | 'unknown' | 'low' | 'medium' | 'high' | 'critical',
+  timeframe: 'any' | '1d' | '7d' | '30d',
+  limit: number,
+  identifier?: string,
+): Request {
+  const origin = requestInfo ? new URL(requestInfo.url).origin : PRODUCTION_ORIGIN;
+  const url = new URL('/api/security/advisories', origin);
+  url.searchParams.set('format', 'json');
+  url.searchParams.set('ecosystem', ecosystem);
+  url.searchParams.set('severity', severity);
+  url.searchParams.set('timeframe', timeframe);
+  url.searchParams.set('limit', String(limit));
+  if (identifier) url.searchParams.set('identifier', identifier);
+  return new Request(url, { method: 'GET' });
+}
+
 function toolRepresentation(
   result: PublicExtractionResult,
   path: string,
@@ -283,9 +323,9 @@ async function placeSearchToolResult(
  */
 function createExtractorMcpServer(context: McpRequestContext): McpServer {
   const server = new McpServer(
-    { name: 'webstractor.com', version: '1.15.0' },
+    { name: 'webstractor.com', version: '1.16.0' },
     {
-      instructions: 'Use extract_public_url when a user names a known public URL or domain and asks to read, extract, summarize, analyze, or retrieve its current content. It supports Hacker News stories, profiles, listings, and story-search URLs; exact public X profile and post URLs; public Wikipedia article URLs; and exact public WeChat Official Account article URLs as well as other supported public pages. Pass a requested page topic, such as pricing, in focus. Use search_web for public webpage discovery and pass site when discovery must stay on one hostname. Use discover_github_trends for rising public repositories, selecting a time window and optional programming language. Use get_x_profile only when the user supplies an exact X handle. Use search_news for current coverage, search_images for openly licensed images, and search_videos for public videos; for a named creator’s latest upload, pass creator, sort=date, and limit=1. Use search_places for named places, addresses, businesses, landmarks, and local categories; pass optional coordinates for nearby-result bias. Use search_hotels for public hotel listings with a destination and stay dates. Use search_stocks when a company or crypto asset name must be resolved to a market symbol, selecting the matching instrument family. Use get_market_movers for daily gainers, losers, and most-active equity rankings. Use get_market_data for current market snapshots with bounded history. When a user requests a currency such as EUR, pass it as quote to get_market_data; do not make a second currency-pair call. get_market_data returns typed schema-v1 data and offers an inline price chart in MCP Apps-capable chats. Extract promising webpage result URLs when full content is needed. Prefer Markdown for reading and JSON for typed fields. Never send credentials or private URLs, and do not use these tools to bypass access controls.',
+      instructions: 'Use extract_public_url when a user names a known public URL or public feed and asks to read, extract, summarize, analyze, or monitor its current content. It supports Mastodon accounts and hashtags, Discourse listings, Substack publications, Hacker News, exact public X profile and post URLs, Wikipedia, WeChat, and other supported public pages. Pass a requested page topic, such as pricing, in focus. Use search_web for webpage discovery. Use discover_github_trends for rising repositories, discover_models for public model, dataset, and app momentum, and discover_security_advisories for reviewed vulnerability intelligence. Use get_x_profile only for an exact X handle. Use the vertical news, image, video, place, hotel, and finance tools for their matching entities. Extract promising webpage result URLs when full content is needed. Prefer Markdown for reading and JSON for typed fields. Never send credentials or private URLs, and do not use these tools to bypass access controls.',
     },
   );
 
@@ -687,6 +727,105 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
         ));
         const representation = toolRepresentation(trends.result, '/api/github/trends', format);
         await cache.put(cacheKey, canonicalResultResponse(trends.result, trends.ttl));
+        return {
+          content: [{ type: 'text' as const, text: representation.text }],
+          ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+        };
+      } catch (error) {
+        return mcpError(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    'discover_models',
+    {
+      title: 'Discover public models and datasets',
+      description: 'Discover current public models, datasets, or hosted apps. Use trending order for emerging projects, or rank by downloads, likes, or recency; add a topic query when the user names a domain or capability.',
+      inputSchema: z.object({
+        query: z.string().trim().min(1).max(200).optional().describe('Optional topic, model family, task, organization, or capability query.'),
+        type: z.enum(['model', 'dataset', 'space']).default('model').describe('Catalog entity to discover.'),
+        sort: z.enum(['trending', 'downloads', 'likes', 'newest']).default('trending').describe('Ranking applied by the public catalog.'),
+        limit: z.number().int().min(1).max(20).default(10).describe('Maximum number of catalog entries.'),
+        format: z.enum(['markdown', 'json']).default('json').describe('JSON for typed catalog metrics or Markdown for a readable list.'),
+      }),
+      outputSchema: PublicJsonExtractionResponseSchema,
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    async ({ query, type, sort, limit, format }) => {
+      try {
+        const apiRequest = modelSearchApiRequestFor(context.requestInfo, format, type, sort, limit, query);
+        const cache = (caches as CacheStorage & { default: Cache }).default;
+        const cacheKey = apiCacheKey(apiRequest);
+        const cached = await cache.match(cacheKey);
+        if (cached) {
+          const representation = await cachedToolRepresentation(cached, '/api/models', format);
+          return {
+            content: [{ type: 'text' as const, text: representation.text }],
+            ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+          };
+        }
+        const models = await meteredMcpMiss(context, () => runPublicModelSearch(
+          clientKeyFor(context.requestInfo),
+          env,
+          { query, type, sort, limit, resultUrl: apiRequest.url },
+        ));
+        const representation = toolRepresentation(models.result, '/api/models', format);
+        await cache.put(cacheKey, canonicalResultResponse(models.result, models.ttl));
+        return {
+          content: [{ type: 'text' as const, text: representation.text }],
+          ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+        };
+      } catch (error) {
+        return mcpError(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    'discover_security_advisories',
+    {
+      title: 'Discover security advisories',
+      description: 'Discover reviewed public software security advisories. Filter by ecosystem, severity, publication window, or one exact CVE or GHSA identifier. Results include affected version ranges and patched versions when available.',
+      inputSchema: z.object({
+        identifier: z.string().trim().toUpperCase().regex(/^(?:CVE-\d{4}-\d{4,}|GHSA-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})$/).optional().describe('Optional complete CVE or GHSA identifier.'),
+        ecosystem: z.enum(['any', 'actions', 'composer', 'erlang', 'go', 'maven', 'npm', 'nuget', 'other', 'pip', 'pub', 'rubygems', 'rust', 'swift']).default('any').describe('Package ecosystem filter.'),
+        severity: z.enum(['any', 'unknown', 'low', 'medium', 'high', 'critical']).default('any').describe('Advisory severity filter.'),
+        timeframe: z.enum(['any', '1d', '7d', '30d']).default('7d').describe('Publication window.'),
+        limit: z.number().int().min(1).max(50).default(20).describe('Maximum number of advisories.'),
+        format: z.enum(['markdown', 'json']).default('json').describe('JSON for affected-package and CVSS fields or Markdown for a readable briefing.'),
+      }),
+      outputSchema: PublicJsonExtractionResponseSchema,
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    async ({ identifier, ecosystem, severity, timeframe, limit, format }) => {
+      try {
+        const apiRequest = securityAdvisoriesApiRequestFor(
+          context.requestInfo,
+          format,
+          ecosystem,
+          severity,
+          timeframe,
+          limit,
+          identifier,
+        );
+        const cache = (caches as CacheStorage & { default: Cache }).default;
+        const cacheKey = apiCacheKey(apiRequest);
+        const cached = await cache.match(cacheKey);
+        if (cached) {
+          const representation = await cachedToolRepresentation(cached, '/api/security/advisories', format);
+          return {
+            content: [{ type: 'text' as const, text: representation.text }],
+            ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+          };
+        }
+        const advisories = await meteredMcpMiss(context, () => runPublicSecurityAdvisories(
+          clientKeyFor(context.requestInfo),
+          env,
+          { identifier, ecosystem, severity, timeframe, limit, resultUrl: apiRequest.url },
+        ));
+        const representation = toolRepresentation(advisories.result, '/api/security/advisories', format);
+        await cache.put(cacheKey, canonicalResultResponse(advisories.result, advisories.ttl));
         return {
           content: [{ type: 'text' as const, text: representation.text }],
           ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),

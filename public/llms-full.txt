@@ -12,7 +12,7 @@ Connect an MCP-compatible client to the stateless Streamable HTTP endpoint:
 
 `https://webstractor.com/mcp`
 
-The server exposes twelve read-only tools: `extract_public_url`, `search_web`, `discover_github_trends`, `get_x_profile`, `search_news`, `search_images`, `search_videos`, `search_places`, `search_hotels`, `search_stocks`, `get_market_movers`, and `get_market_data`. MCP and GET requests share their corresponding cache entries, anonymous allowance, prepaid metering, and rate limits. MCP clients may forward the optional Bearer key. `search_web` can restrict discovery to one hostname. `discover_github_trends` returns ranked repository momentum by window and optional programming language. `extract_public_url` accepts exact public X profile and post URLs, while `get_x_profile` resolves one exact handle. `search_videos` accepts an exact creator constraint. `search_places` handles addresses, businesses, landmarks, and local categories with optional coordinate bias. `search_hotels` returns public hotel listings for a destination and stay dates. `search_stocks` keeps its stable name while resolving equity or crypto asset names into market symbols. `get_market_movers` returns daily gainers, losers, or most-active equities. `get_market_data` accepts an optional quote currency, returns the public schema-v1 entity as structured content, and links a bundled line-chart resource for MCP Apps-capable chats. Other clients receive the same ordinary JSON or Markdown fallback, and the chart does not make a separate market-data request.
+The server exposes fourteen read-only tools: `extract_public_url`, `search_web`, `discover_github_trends`, `discover_models`, `discover_security_advisories`, `get_x_profile`, `search_news`, `search_images`, `search_videos`, `search_places`, `search_hotels`, `search_stocks`, `get_market_movers`, and `get_market_data`. MCP and GET requests share their corresponding cache entries, anonymous allowance, prepaid metering, and rate limits. Model discovery preserves public catalog rankings; security discovery returns reviewed advisories with affected-package metadata. Other tools retain their documented public-search, extraction, place, travel, and finance behavior.
 
 ## Extraction endpoint
 
@@ -93,7 +93,7 @@ Search JSON is a schema-v1 `web-search` feed. Its ordered `document` items conta
 - `limit` — Optional integer from 1 to 10 current items per available platform. Default: 5.
 - `format` — Optional. Use `json` (default) or `markdown`.
 
-Both endpoints return schema-v1 `social-search` or `social-trends` feeds. Topic search includes available public matches from X, Bluesky, Reddit, Quora, Google News, Hacker News, and YouTube. Quora coverage is topic discovery only and excludes authenticated or personalized content. Current signals have dedicated X, Bluesky, Reddit, Hacker News, and GitHub slots. Platforms are independently represented and never merged into a synthetic trend score. Known X post/profile URLs and exact handles remain available through the extraction endpoints.
+Both endpoints return schema-v1 `social-search` or `social-trends` feeds. Topic search includes available public matches from X, Bluesky, Reddit, Quora, Google News, Hacker News, YouTube, DEV, and Stack Overflow. Current signals add DEV and Stack Overflow to the X, Bluesky, Reddit, Hacker News, and GitHub lanes. Platforms are independently represented and never merged into a synthetic trend score.
 
 ```sh
 curl --get 'https://api.webstractor.com/v1/social/search' \
@@ -120,6 +120,29 @@ curl --get 'https://api.webstractor.com/v1/github/trends' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'format=json'
 ```
+
+## Model discovery endpoint
+
+`GET /v1/models`
+
+- `q` — Optional topic, task, model family, or organization query.
+- `type` — Optional `model`, `dataset`, or `space`. Default: `model`.
+- `sort` — Optional `trending`, `downloads`, `likes`, or `newest`. Default: `trending`.
+- `limit` — Optional integer from 1 to 20. Default: 10.
+
+Results include public catalog URLs and available task, tag, library, SDK, download, like, trend, creation, and modification fields. Private entries and files are not requested. MCP clients can call `discover_models`.
+
+## Security advisory endpoint
+
+`GET /v1/security/advisories`
+
+- `identifier` — Optional complete CVE or GHSA identifier.
+- `ecosystem` — Optional package ecosystem. Default: `any`.
+- `severity` — Optional `any`, `unknown`, `low`, `medium`, `high`, or `critical`.
+- `timeframe` — Optional `any`, `1d`, `7d`, or `30d`. Default: `7d`.
+- `limit` — Optional integer from 1 to 50. Default: 20.
+
+Results contain reviewed, non-withdrawn advisories with available CVSS, CWE, affected-package, vulnerable-version, and first-patched-version data. This is monitoring data, not a vulnerability scan. MCP clients can call `discover_security_advisories`.
 
 ## Autocomplete endpoint
 
@@ -363,9 +386,13 @@ Public Instagram post and reel pages return one post entity with exposed carouse
 
 ### Mastodon
 
-Public status pages on compatible instances return one post entity with text, author, date, content warning, and media descriptions when available. Private statuses, timelines, complete threads, and media downloads are unsupported.
+Public status pages return one post. Public account and hashtag URLs return bounded profile or feed results with recent posts. Private statuses, complete threads, replies, and media downloads are unsupported.
 
 Example: `https://mastodon.social/@trwnh/99664077509711321`
+
+### Discourse and Substack
+
+Public Discourse community roots and topic-listing pages return bounded topic feeds without reply or comment extraction. Public Substack publication roots and archives return bounded article feeds without paywalled bodies, subscriber data, or comments.
 
 ### Reddit
 
@@ -469,6 +496,8 @@ When a source blocks extraction or returns an upstream failure, the error messag
 - Developer docs: `https://webstractor.com/docs/`
 - Web search docs: `https://webstractor.com/docs/search/`
 - Social signal docs: `https://webstractor.com/docs/social/`
+- Model discovery docs: `https://webstractor.com/docs/models/`
+- Security advisory docs: `https://webstractor.com/docs/security/`
 - Autocomplete docs: `https://webstractor.com/docs/autocomplete/`
 - X profile and post docs: `https://webstractor.com/docs/x/`
 - News search docs: `https://webstractor.com/docs/news/`

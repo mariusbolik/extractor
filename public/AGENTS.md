@@ -30,9 +30,15 @@ For current coverage, call `GET https://api.webstractor.com/v1/news` with a requ
 
 For public X data, submit an exact profile or post URL to `GET https://api.webstractor.com/v1/extract`. Profile extraction returns available metadata plus up to 20 recent public posts in newest-first order.
 
-For cross-platform social monitoring across X, Bluesky, Reddit, Quora, Google News, Hacker News, and YouTube, call `GET https://api.webstractor.com/v1/social/search` with a required topic `q`, optional `limit`, language, country, and format. Quora coverage is public topic discovery only. Call `GET https://api.webstractor.com/v1/social/trends` for current per-platform signals. Results stay separated by source and do not invent a synthetic trend score.
+For cross-platform social monitoring across X, Bluesky, Reddit, Quora, Google News, Hacker News, YouTube, DEV, and Stack Overflow, call `GET https://api.webstractor.com/v1/social/search` with a required topic `q`, optional `limit`, language, country, and format. Quora coverage is public topic discovery only. Call `GET https://api.webstractor.com/v1/social/trends` for current per-platform signals from X, Bluesky, Reddit, Hacker News, GitHub, DEV, and Stack Overflow. Results stay separated by source and do not invent a synthetic trend score.
 
 For rising public repositories, call `GET https://api.webstractor.com/v1/github/trends` with `timeframe=1d|7d|30d`, an optional `programmingLanguage`, `limit=1..25`, and `format=json|markdown`. JSON returns a schema-v1 `github-trends` feed with ranked repository identity, language, star, fork, and period-momentum fields when available. MCP clients can call `discover_github_trends`.
+
+For public model, dataset, and Space discovery, call `GET https://api.webstractor.com/v1/models` with an optional `q`, `type=model|dataset|space`, `sort=trending|downloads|likes|newest`, `limit=1..20`, and `format=json|markdown`. MCP clients can call `discover_models`. Results contain public catalog metadata only; model files and private entries are not requested.
+
+For reviewed software vulnerability monitoring, call `GET https://api.webstractor.com/v1/security/advisories` with an optional exact CVE or GHSA `identifier`, ecosystem, severity, publication timeframe, limit, and format. MCP clients can call `discover_security_advisories`. Results are monitoring data, not a vulnerability scan.
+
+Public Mastodon account and hashtag URLs, Discourse community roots and topic listings, and Substack publication roots and archives can be submitted to `GET https://api.webstractor.com/v1/extract`. Results are bounded public feeds. Discourse replies and comment bodies, Substack subscriber data and comments, and paywalled bodies are excluded.
 
 To resolve one exact X handle, call `GET https://api.webstractor.com/v1/x/users` with `q=@handle` and `format=json|markdown`. MCP clients can call `get_x_profile`. Broad profile discovery is not supported; unavailable counts are omitted.
 

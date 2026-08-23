@@ -8,7 +8,7 @@ const STATIC_PATHS = [
   '/',
   '/flights/',
   '/search/',
-  '/docs/', '/docs/quickstart/', '/docs/search/', '/docs/social/', '/docs/autocomplete/', '/docs/x/', '/docs/github/', '/docs/news/', '/docs/images/', '/docs/videos/', '/docs/flights/', '/docs/hotels/', '/docs/places/', '/docs/screenshots/', '/docs/finance/', '/docs/mcp/', '/docs/api/', '/docs/authentication/', '/docs/billing/', '/docs/schema/', '/docs/sources/', '/docs/limits/', '/docs/limitations/',
+  '/docs/', '/docs/quickstart/', '/docs/search/', '/docs/social/', '/docs/autocomplete/', '/docs/x/', '/docs/github/', '/docs/models/', '/docs/security/', '/docs/news/', '/docs/images/', '/docs/videos/', '/docs/flights/', '/docs/hotels/', '/docs/places/', '/docs/screenshots/', '/docs/finance/', '/docs/mcp/', '/docs/api/', '/docs/authentication/', '/docs/billing/', '/docs/schema/', '/docs/sources/', '/docs/limits/', '/docs/limitations/',
   '/pricing/', '/contact/', '/alternatives/', '/blog/',
 ];
 

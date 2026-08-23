@@ -26,7 +26,7 @@ const description = 'Search public social conversation by topic and inspect curr
       <tr><td><code>format</code></td><td>No</td><td><code>json</code> or <code>markdown</code>. Default: <code>json</code>.</td></tr>
     </tbody>
   </table>
-  <p>Topic search includes X, Bluesky, Reddit, Quora, Google News, Hacker News, and YouTube where they have usable public matches. Quora coverage is topic discovery only and excludes authenticated or personalized content. Known public X post/profile URLs and exact handles also remain available through the extraction endpoints.</p>
+  <p>Topic search includes X, Bluesky, Reddit, Quora, Google News, Hacker News, YouTube, DEV, and Stack Overflow where they have usable public matches. Quora coverage is topic discovery only and excludes authenticated or personalized content. Stack Overflow questions retain answer counts separately from comments. Known public URLs and exact X handles remain available through extraction endpoints.</p>
 
   <h2>Current signals</h2>
   <pre><code>curl --get 'https://api.webstractor.com/v1/social/trends' \
@@ -39,7 +39,7 @@ const description = 'Search public social conversation by topic and inspect curr
       <tr><td><code>format</code></td><td>No</td><td><code>json</code> or <code>markdown</code>. Default: <code>json</code>.</td></tr>
     </tbody>
   </table>
-  <p>Trend responses include dedicated slots for X, Bluesky, Reddit, Hacker News, and daily GitHub repository momentum. A platform with no usable current public items is visibly marked unavailable; no synthetic cross-platform trend score is created.</p>
+  <p>Trend responses include dedicated slots for X, Bluesky, Reddit, Hacker News, daily GitHub repository momentum, DEV’s current article ranking, and Stack Overflow’s hot-question ranking. A platform with no usable current public items is omitted; no synthetic cross-platform trend score is created.</p>
 
   <h2>Response shape and limits</h2>
   <p>Both endpoints return a schema-v1 <code>feed</code> with <code>source</code> <code>social-search</code> or <code>social-trends</code>. Nested results are semantic public entities and collection JSON omits Markdown <code>content</code>; request <code>format=markdown</code> for the readable grouped list.</p>
