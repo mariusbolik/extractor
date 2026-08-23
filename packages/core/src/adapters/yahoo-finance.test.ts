@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { toPublicExtractionResult } from '../types';
-import { extractYahooFinanceQuote, financeInterval, getMarketData, normalizeFinanceQuoteCurrency, normalizeFinanceSymbol } from './yahoo-finance';
+import { financeInterval, getMarketData, normalizeFinanceQuoteCurrency, normalizeFinanceSymbol } from './yahoo-finance';
 
 const chartFixture = {
   chart: {
@@ -37,53 +37,7 @@ const chartFixture = {
   },
 };
 
-describe('extractYahooFinanceQuote', () => {
-  it('returns a bounded market snapshot and recent daily history', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify(chartFixture), {
-      headers: { 'Content-Type': 'application/json' },
-    }));
-    const fetcher = fetchMock as unknown as typeof fetch;
-
-    const result = await extractYahooFinanceQuote(
-      new URL('https://finance.yahoo.com/quote/AAPL/history/'),
-      { fetcher },
-    );
-    const publicResult = toPublicExtractionResult(result);
-
-    expect(result).toMatchObject({
-      type: 'document',
-      source: 'yahoo-finance',
-      id: 'AAPL',
-      url: 'https://finance.yahoo.com/quote/AAPL/',
-      title: 'Apple Inc. (AAPL)',
-      method: 'yahoo-finance-chart',
-      attributes: {
-        tickerSymbol: 'AAPL',
-        exchange: 'NasdaqGS',
-        currency: 'USD',
-        instrumentType: 'EQUITY',
-        marketPrice: 219.86,
-        previousClose: 219.86,
-        dayHigh: 221.89,
-        dayLow: 219.23,
-        volume: 48_215_000,
-        timezone: 'America/New_York',
-      },
-    });
-    expect(result.attributes.history).toHaveLength(3);
-    expect(result.content).toContain('## Recent daily prices');
-    expect(result.content).toContain('| Date | Open | High | Low | Close | Adjusted close | Volume |');
-    expect(publicResult).toMatchObject({ schemaVersion: 1, source: 'yahoo-finance' });
-    expect(publicResult).not.toHaveProperty('method');
-
-    const [requestUrl, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
-    expect(requestUrl.hostname).toBe('query1.finance.yahoo.com');
-    expect(requestUrl.pathname).toBe('/v8/finance/chart/AAPL');
-    expect(requestUrl.searchParams.get('interval')).toBe('1d');
-    expect(requestUrl.searchParams.get('range')).toBe('1mo');
-    expect(init.method).toBe('GET');
-    expect(new Headers(init.headers).get('accept')).toBe('application/json');
-  });
+describe('market data', () => {
 
   it.each([
     ['1d', '5m'], ['5d', '15m'], ['1mo', '1d'], ['3mo', '1d'],
@@ -228,22 +182,6 @@ describe('extractYahooFinanceQuote', () => {
     });
     expect(result.attributes.history).toHaveLength(512);
     expect(result.attributes.history?.[0]?.close).toBe(9);
-  });
-
-  it('returns a precise not-found error instead of launching a browser', async () => {
-    const fetcher = vi.fn(async () => new Response(JSON.stringify({
-      chart: { result: null, error: { code: 'Not Found', description: 'No data found, symbol may be delisted' } },
-    }), { headers: { 'Content-Type': 'application/json' } })) as unknown as typeof fetch;
-
-    await expect(extractYahooFinanceQuote(
-      new URL('https://finance.yahoo.com/quote/UNKNOWN123/'),
-      { fetcher },
-    )).rejects.toMatchObject({
-      code: 'not_found',
-      status: 404,
-      message: expect.stringContaining('No data found'),
-    });
-    expect(fetcher).toHaveBeenCalledOnce();
   });
 
   it('keeps provider-neutral finance errors free of retrieval details', async () => {

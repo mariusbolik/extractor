@@ -5,7 +5,7 @@ export interface SupportedPlatform {
   capabilities: string[];
   href: string;
   icon?: string;
-  brandIcon?: 'amazon' | 'instagram' | 'woocommerce' | 'yahoo';
+  brandIcon?: 'amazon' | 'instagram' | 'woocommerce';
 }
 
 export const supportedPlatforms: SupportedPlatform[] = [
@@ -24,7 +24,6 @@ export const supportedPlatforms: SupportedPlatform[] = [
   { name: 'TikTok', detail: 'Posts + profiles', description: 'Turn public videos, photo posts, and creator profiles into clean Markdown and JSON.', capabilities: ['Video Posts', 'Photo Posts', 'Profiles'], href: '/tiktok/', icon: 'logos:tiktok-icon' },
   { name: 'Vimeo', detail: 'Public videos', description: 'Extract public Vimeo video metadata, descriptions, authors, dates, and duration.', capabilities: ['Public Videos', 'Creator Metadata'], href: '/vimeo/', icon: 'logos:vimeo-icon' },
   { name: 'X', detail: 'Profiles + posts', description: 'Turn public X or Twitter profiles and status URLs into stable Markdown and JSON.', capabilities: ['Profiles', 'Recent Profile Posts', 'Public Posts'], href: '/x/', icon: 'logos:x' },
-  { name: 'Yahoo Finance', detail: 'Quotes + history', description: 'Turn public market pages into a snapshot with recent daily price history.', capabilities: ['Market Snapshot', 'Recent OHLCV History'], href: '/yahoo-finance/', brandIcon: 'yahoo' },
   { name: 'YouTube', detail: 'Videos + channels', description: 'Extract public video metadata, channels, and playlists into a consistent format.', capabilities: ['Videos', 'Channels', 'Playlists'], href: '/youtube/', icon: 'logos:youtube-icon' },
   { name: 'Hacker News', detail: 'Stories + profiles + feeds', description: 'Extract public stories, profiles, listings, and story-search pages with scores and source links.', capabilities: ['Stories', 'Profiles', 'Listings', 'Story Search'], href: '/hacker-news/', icon: 'logos:ycombinator' },
 ];

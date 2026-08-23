@@ -4,7 +4,6 @@ import { escapeMarkdown } from '../markdown';
 import { normalizeChoice } from '../options';
 import type {
   EntityAttributes,
-  ExtractionDependencies,
   ExtractionResult,
   FinanceDependencies,
   FinanceInterval,
@@ -12,7 +11,6 @@ import type {
   MarketEvent,
   MarketHistoryPoint,
 } from '../types';
-import { yahooFinanceSymbol } from '../url';
 
 type JsonObject = Record<string, unknown>;
 
@@ -393,24 +391,15 @@ function markdownContent(
   return summary;
 }
 
-/**
- * Convert an ordinary Yahoo Finance quote URL into a bounded market snapshot.
- * The fixed one-month, daily range supplies a useful recent trend while keeping
- * upstream work, response size, and edge-cache churn predictable. Recognized
- * URLs never use Browser Rendering: a market-data failure should be explicit,
- * not replaced with an expensive rendering attempt.
- */
 async function extractMarketData(
   rawSymbol: string,
-  dependencies: FinanceDependencies & { source?: 'finance' | 'yahoo-finance' } = {},
+  dependencies: FinanceDependencies = {},
 ): Promise<ExtractionResult> {
   const symbol = normalizeFinanceSymbol(rawSymbol);
   const timeframe = normalizeFinanceTimeframe(dependencies.timeframe);
   const quoteCurrency = normalizeFinanceQuoteCurrency(dependencies.quoteCurrency);
   const interval = financeInterval(timeframe);
-  const publicSourceName = dependencies.source === 'yahoo-finance' ? 'Yahoo Finance' : 'Market data';
-
-  const result = await fetchChartResult(symbol, timeframe, interval, dependencies.fetcher, publicSourceName);
+  const result = await fetchChartResult(symbol, timeframe, interval, dependencies.fetcher, 'Market data');
 
   const meta = objectValue(result.meta) ?? {};
   const history = historyFromChart(result);
@@ -432,9 +421,7 @@ async function extractMarketData(
   const publishedAt = isoFromUnix(meta.regularMarketTime);
   const name = textValue(meta.longName) ?? textValue(meta.shortName) ?? symbol;
   const title = `${name} (${symbol})`;
-  const defaultResultUrl = dependencies.source === 'yahoo-finance'
-    ? new URL(`/quote/${encodeURIComponent(symbol)}/`, 'https://finance.yahoo.com').toString()
-    : `https://api.webstractor.com/v1/finance?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}&format=json${quoteCurrency ? `&quote=${quoteCurrency}` : ''}`;
+  const defaultResultUrl = `https://api.webstractor.com/v1/finance?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}&format=json${quoteCurrency ? `&quote=${quoteCurrency}` : ''}`;
   let canonicalUrl = defaultResultUrl;
   if (dependencies.resultUrl) {
     try {
@@ -485,7 +472,7 @@ async function extractMarketData(
 
   return {
     type: 'document',
-    source: dependencies.source ?? 'finance',
+    source: 'finance',
     id: symbol,
     url: canonicalUrl,
     title,
@@ -503,19 +490,4 @@ export async function getMarketData(
   dependencies: FinanceDependencies = {},
 ): Promise<ExtractionResult> {
   return extractMarketData(rawSymbol, dependencies);
-}
-
-export async function extractYahooFinanceQuote(
-  url: URL,
-  dependencies: ExtractionDependencies = {},
-): Promise<ExtractionResult> {
-  const symbol = yahooFinanceSymbol(url);
-  if (!symbol) {
-    throw new ExtractionError('invalid_url', 'Use a public Yahoo Finance quote or price-history URL.', 400);
-  }
-  return extractMarketData(symbol, {
-    fetcher: dependencies.fetcher,
-    timeframe: '1mo',
-    source: 'yahoo-finance',
-  });
 }

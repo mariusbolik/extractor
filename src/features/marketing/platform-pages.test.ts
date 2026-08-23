@@ -4,7 +4,7 @@ import { platformFaq, platformPageList, platformPageSchema, platformPages } from
 
 describe('platform landing page content', () => {
   it('keeps every route unique, search-focused, and immediately testable', () => {
-    expect(platformPageList).toHaveLength(18);
+    expect(platformPageList).toHaveLength(17);
     expect(new Set(platformPageList.map((page) => page.slug)).size).toBe(platformPageList.length);
     expect(new Set(platformPageList.map((page) => page.title)).size).toBe(platformPageList.length);
 

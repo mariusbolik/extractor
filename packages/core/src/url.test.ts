@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ExtractionError } from './errors';
-import { amazonProductAsin, amazonPublicListInfo, amazonSearchQuery, appStoreTrackId, copartLotNumber, googlePlayPackageId, isBlueskyProfileUrl, isGoogleNewsUrl, isHackerNewsUrl, isInstagramUrl, isPossibleMastodonStatusUrl, isRedditUrl, isSoundCloudUrl, isSpotifyUrl, isTikTokUrl, isVimeoUrl, isWeChatArticleUrl, isXUrl, isYouTubeUrl, validateTargetUrl, wikipediaArticleInfo, xProfileHandle, yahooFinanceSymbol } from './url';
+import { amazonProductAsin, amazonPublicListInfo, amazonSearchQuery, appStoreTrackId, copartLotNumber, googlePlayPackageId, isBlueskyProfileUrl, isGoogleNewsUrl, isHackerNewsUrl, isInstagramUrl, isPossibleMastodonStatusUrl, isRedditUrl, isSoundCloudUrl, isSpotifyUrl, isTikTokUrl, isVimeoUrl, isWeChatArticleUrl, isXUrl, isYouTubeUrl, validateTargetUrl, wikipediaArticleInfo, xProfileHandle } from './url';
 
 describe('validateTargetUrl', () => {
   it('accepts and normalizes public HTTP URLs', () => {
@@ -96,11 +96,6 @@ describe('source URL detection', () => {
     expect(googlePlayPackageId(new URL('https://play.google.com/store/apps/details?id=com.openai.chatgpt'))).toBe('com.openai.chatgpt');
     expect(googlePlayPackageId(new URL('https://play.google.com/store/games?id=com.openai.chatgpt'))).toBeNull();
     expect(googlePlayPackageId(new URL('https://play.google.com.example.org/store/apps/details?id=com.openai.chatgpt'))).toBeNull();
-    expect(yahooFinanceSymbol(new URL('https://finance.yahoo.com/quote/AAPL/'))).toBe('AAPL');
-    expect(yahooFinanceSymbol(new URL('https://uk.finance.yahoo.com/quote/%5EGSPC/history/'))).toBe('^GSPC');
-    expect(yahooFinanceSymbol(new URL('https://finance.yahoo.com/quote/BTC-USD/'))).toBe('BTC-USD');
-    expect(yahooFinanceSymbol(new URL('https://finance.yahoo.com/markets/stocks/'))).toBeNull();
-    expect(yahooFinanceSymbol(new URL('https://finance.yahoo.com.example.org/quote/AAPL/'))).toBeNull();
     expect(copartLotNumber(new URL('https://www.copart.com/lot/52547036/example'))).toBe('52547036');
     expect(copartLotNumber(new URL('https://www.copart.com/search/52547036'))).toBeNull();
     expect(copartLotNumber(new URL('https://copart.com.example.org/lot/52547036/example'))).toBeNull();

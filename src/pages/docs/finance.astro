@@ -75,5 +75,4 @@ const description = 'Search equity or crypto symbols and retrieve market snapsho
   --data-urlencode 'limit=10' \
   --data-urlencode 'format=json'</code></pre>
   <p><code>list</code> accepts <code>gainers</code> (default), <code>losers</code>, or <code>active</code>. JSON returns a schema-v1 <code>market-movers</code> feed with already-ranked equity documents and available symbol, exchange, currency, price, daily change, daily percentage change, volume, ranges, market state, and timestamp fields. Results may be delayed, are cached for up to five minutes, and a successful uncached request costs one credit.</p>
-  <p>Ordinary public Yahoo Finance quote and price-history URLs remain supported by <a href="/docs/api/"><code>/v1/extract</code></a> and keep their one-month daily-history default.</p>
 </DocsLayout>

@@ -14,7 +14,7 @@ export interface PlatformPageConfig {
   description: string;
   outcome: string;
   icon?: string;
-  brandIcon?: 'amazon' | 'instagram' | 'woocommerce' | 'yahoo';
+  brandIcon?: 'amazon' | 'instagram' | 'woocommerce';
   capabilities: PlatformCapability[];
   includes: string[];
   limitations: string[];
@@ -249,20 +249,6 @@ export const platformPageList: PlatformPageConfig[] = [
     includes: ['Public x.com and legacy twitter.com profile or status URLs', 'Exact handle lookup', 'Up to 20 recent profile posts in newest-first order', 'Raw Markdown and normalized JSON'],
     limitations: ['No keyword post search or broad profile discovery', 'No private, deleted, login-only, or age-gated content', 'Profile timelines are bounded views rather than complete archives', 'Complete threads, reply trees, and media downloads are not included'],
     keywords: commonKeywords('X Twitter profile post'), related: ['bluesky', 'mastodon', 'reddit'],
-  },
-  {
-    slug: 'yahoo-finance', platform: 'Yahoo Finance', eyebrow: 'Yahoo Finance extraction API',
-    title: 'Free Yahoo Finance Stock Scraper API | Webstractor',
-    headline: 'Yahoo Finance Scraper - Extract Stock Market Data',
-    description: 'Get a market snapshot and configurable price history by symbol, while ordinary public Yahoo Finance quote URLs remain supported by the generic extractor.',
-    outcome: 'One normalized market document in the native or requested quote currency with bounded OHLCV history.', brandIcon: 'yahoo',
-    capabilities: [
-      { name: 'Market snapshot', description: 'Symbol, exchange, currency, latest available price, change, trading ranges, volume, and market time.', output: 'document', exampleUrl: 'https://finance.yahoo.com/quote/AAPL/' },
-      { name: 'Configurable price history', description: 'Choose from one day through maximum history with an automatically selected interval and at most 512 OHLCV points.', output: 'document', exampleUrl: 'https://finance.yahoo.com/quote/MSFT/history/' },
-    ],
-    includes: ['Company-name stock search, symbol-based finance requests, and ordinary public Yahoo Finance quote URLs', 'Stocks, ETFs, indices, currencies, and crypto symbols', 'Native or requested quote-currency values and configurable OHLCV history', 'Markdown and schema-versioned JSON'],
-    limitations: ['No live streaming, order books, portfolios, trades, or investment recommendations', 'Market data may be delayed, incomplete, adjusted, or unavailable for some symbols', 'Results are cached for five minutes and should be verified at the source before financial decisions'],
-    keywords: [...commonKeywords('Yahoo Finance'), 'free stock market data API', 'stock price to JSON'], related: ['google-news', 'amazon', 'reddit'],
   },
   {
     slug: 'youtube', platform: 'YouTube', eyebrow: 'YouTube extraction API',

@@ -138,28 +138,6 @@ export function isHackerNewsUrl(url: URL): boolean {
   ].includes(path);
 }
 
-export function yahooFinanceSymbol(url: URL): string | null {
-  const hostname = url.hostname.toLowerCase();
-  if (hostname !== 'finance.yahoo.com' && !/^[a-z]{2}(?:-[a-z]{2})?\.finance\.yahoo\.com$/.test(hostname)) {
-    return null;
-  }
-
-  // Only intercept quote and history pages whose meaning maps cleanly to the
-  // market snapshot returned by this adapter. Other Yahoo Finance pages remain
-  // ordinary webpages instead of returning surprising data for a different tab.
-  const encodedSymbol = url.pathname.match(/^\/quote\/([^/]+)(?:\/history)?\/?$/i)?.[1];
-  if (!encodedSymbol) return null;
-
-  let symbol: string;
-  try {
-    symbol = decodeURIComponent(encodedSymbol).trim().toUpperCase();
-  } catch {
-    return null;
-  }
-
-  return /^[A-Z0-9.^=-]{1,32}$/.test(symbol) ? symbol : null;
-}
-
 export function isVimeoUrl(url: URL): boolean {
   const hostname = url.hostname.toLowerCase();
   if (!['vimeo.com', 'www.vimeo.com', 'player.vimeo.com'].includes(hostname)) return false;

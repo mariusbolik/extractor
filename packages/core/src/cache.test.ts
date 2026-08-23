@@ -8,6 +8,5 @@ describe('extraction cache policy', () => {
     expect(extractionTtl({ type: 'product', source: 'amazon' })).toBe(3_600);
     expect(extractionTtl({ type: 'article', source: 'web' })).toBe(2_592_000);
     expect(extractionTtl({ type: 'article', source: 'wechat' })).toBe(2_592_000);
-    expect(extractionTtl({ type: 'document', source: 'yahoo-finance' })).toBe(300);
   });
 });
