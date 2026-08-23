@@ -1,27 +1,37 @@
 ---
+const sourceMeta = {
+  x: { label: 'X', domain: 'x.com', color: '#111111' },
+  bluesky: { label: 'Bluesky', domain: 'bsky.app', color: '#1185FE' },
+  reddit: { label: 'Reddit', domain: 'reddit.com', color: '#FF4500' },
+  'hacker-news': { label: 'Hacker News', domain: 'news.ycombinator.com', color: '#FF6600' },
+  github: { label: 'GitHub', domain: 'github.com', color: '#24292F' },
+  dev: { label: 'DEV', domain: 'dev.to', color: '#0A0A0A' },
+  'stack-overflow': { label: 'Stack Overflow', domain: 'stackoverflow.com', color: '#F48024' },
+  model: { label: 'Models', domain: 'huggingface.co', color: '#FFBD00' },
+  dataset: { label: 'Datasets', domain: 'huggingface.co', color: '#FFBD00' },
+  space: { label: 'Spaces', domain: 'huggingface.co', color: '#FFBD00' },
+  'security-advisories': { label: 'Security advisories', domain: 'github.com', color: '#CF222E' },
+} as const;
+
 const groups = [
   {
-    id: 'conversation',
-    eyebrow: 'Current conversation',
-    title: 'What people are talking about',
-    description: 'Each row keeps its source ranking intact. Select an X topic to inspect public matches without relying on an X search page.',
-    lanes: [['x', 'X'], ['bluesky', 'Bluesky'], ['reddit', 'Reddit'], ['hacker-news', 'Hacker News'], ['github', 'GitHub'], ['dev', 'DEV'], ['stack-overflow', 'Stack Overflow']],
+    id: 'conversation', label: 'Current conversation', title: 'What people are talking about',
+    description: 'Five current signals per source. Metrics keep their platform-native meaning.',
+    sources: ['x', 'bluesky', 'reddit', 'hacker-news', 'github', 'dev', 'stack-overflow'],
   },
   {
-    id: 'models',
-    eyebrow: 'Model momentum',
-    title: 'What builders are using now',
-    description: 'Trending models, datasets, and Spaces remain separate so downloads and likes keep their original meaning.',
-    lanes: [['model', 'Models'], ['dataset', 'Datasets'], ['space', 'Spaces']],
+    id: 'models', label: 'Model momentum', title: 'What builders are using now',
+    description: 'Models, datasets, and Spaces ranked independently by their public catalogs.',
+    sources: ['model', 'dataset', 'space'],
   },
   {
-    id: 'security',
-    eyebrow: 'Security watch',
-    title: 'Reviewed advisories from the last seven days',
-    description: 'Recent reviewed advisories with severity and affected-package context when available.',
-    lanes: [['security-advisories', 'Advisories']],
+    id: 'security', label: 'Security watch', title: 'Reviewed advisories from the last seven days',
+    description: 'Severity, CVSS, identifiers, and affected packages stay visible at a glance.',
+    sources: ['security-advisories'],
   },
 ] as const;
+
+const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
 ---
 
 <section class="intelligence-desk" id="now" aria-labelledby="intelligence-title" data-intelligence-wall>
@@ -29,183 +39,177 @@ const groups = [
     <div>
       <p class="intelligence-intro__eyebrow"><span aria-hidden="true"></span> Live public intelligence</p>
       <h1 id="intelligence-title">What’s happening, <em>in public.</em></h1>
-      <p class="intelligence-intro__lede">Scan the public conversation, model ecosystem, and security landscape without mixing sources into a made-up score.</p>
+      <p class="intelligence-intro__lede">Scan familiar public feeds in one place. Sources stay separate, while the likes, upvotes, comments, stars, and risk signals that give each item meaning stay visible.</p>
     </div>
-    <div class="intelligence-status">
-      <span data-status aria-live="polite">Loading current signals…</span>
-      <button type="button" data-refresh>Refresh data</button>
-    </div>
+    <div class="intelligence-status"><span data-status aria-live="polite">Loading current signals…</span><button type="button" data-refresh>Refresh data</button></div>
   </div>
 
   <nav class="intelligence-nav" aria-label="Jump to an intelligence section">
-    <span>Jump to</span>
-    {groups.map((group) => <a href={`#${group.id}`}>{group.eyebrow}</a>)}
+    <span>Jump to</span>{groups.map((group) => <a href={`#${group.id}`}>{group.label}</a>)}
   </nav>
 
   {groups.map((group) => (
     <section class="signal-group" id={group.id} aria-labelledby={`${group.id}-title`}>
       <header class="signal-group__header">
-        <p>{group.eyebrow}</p>
-        <h2 id={`${group.id}-title`}>{group.title}</h2>
+        <div><p>{group.label}</p><h2 id={`${group.id}-title`}>{group.title}</h2></div>
         <span>{group.description}</span>
       </header>
-      <div class="signal-group__lanes">
-        {group.lanes.map(([source, label]) => (
-          <section class="signal-lane" data-group={group.id} data-source={source} aria-label={`${label} signals`}>
-            <header><h3>{label}</h3><span>Top 5</span></header>
-            <ol data-items aria-busy="true">
-              {Array.from({ length: 5 }, (_, index) => (
-                <li class="signal-skeleton"><b>#{index + 1}</b><i></i><i></i></li>
-              ))}
-            </ol>
-          </section>
-        ))}
+      <div class:list={['platform-feeds', { 'platform-feeds--single': group.sources.length === 1 }]}>
+        {group.sources.map((source) => {
+          const meta = sourceMeta[source];
+          return (
+            <section class="platform-feed" data-group={group.id} data-source={source} style={`--platform-color:${meta.color}`} aria-label={`${meta.label} signals`}>
+              <header class="platform-feed__header">
+                <span class="platform-feed__identity"><span class="platform-feed__icon"><img src={favicon(meta.domain)} alt="" width="32" height="32" loading="lazy" referrerpolicy="no-referrer" /></span><span><strong>{meta.label}</strong><small>{meta.domain}</small></span></span>
+                <span class="platform-feed__count" data-item-count>Top 5</span>
+              </header>
+              <ol data-items aria-busy="true">
+                {Array.from({ length: 5 }, (_, index) => <li class="feed-skeleton"><i></i><span><b></b><b></b></span><em>#{index + 1}</em></li>)}
+              </ol>
+            </section>
+          );
+        })}
       </div>
     </section>
   ))}
 </section>
 
 <script>
-  type Item = { source?: string; title?: string | null; url?: string; author?: string | null; publishedAt?: string | null; attributes?: Record<string, unknown> };
+  type Media = { type?: string; url?: string; alt?: string };
+  type Item = { source?: string; type?: string; title?: string | null; url?: string; author?: string | null; publishedAt?: string | null; media?: Media[]; attributes?: Record<string, unknown> };
   type Feed = { source?: string; attributes?: Record<string, unknown>; items?: Item[] };
   type Overview = { publishedAt?: string | null; items?: Feed[] };
 
   const wall = document.querySelector<HTMLElement>('[data-intelligence-wall]');
+  const meta: Record<string, { label: string; domain: string }> = {
+    x: { label: 'X', domain: 'x.com' }, bluesky: { label: 'Bluesky', domain: 'bsky.app' }, reddit: { label: 'Reddit', domain: 'reddit.com' },
+    'hacker-news': { label: 'Hacker News', domain: 'news.ycombinator.com' }, github: { label: 'GitHub', domain: 'github.com' }, dev: { label: 'DEV', domain: 'dev.to' },
+    'stack-overflow': { label: 'Stack Overflow', domain: 'stackoverflow.com' }, model: { label: 'Models', domain: 'huggingface.co' }, dataset: { label: 'Datasets', domain: 'huggingface.co' },
+    space: { label: 'Spaces', domain: 'huggingface.co' }, 'security-advisories': { label: 'Security advisories', domain: 'github.com' },
+  };
+  const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
+  const faviconUrl = (domain: string) => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
 
-  function itemDetails(item: Item): string {
-    const attributes = item.attributes || {};
-    const metrics = [
-      ['starsInPeriod', 'stars'], ['starCount', 'stars'], ['downloadCount', 'downloads'],
-      ['likeCount', 'likes'], ['reactionCount', 'reactions'], ['commentCount', 'comments'],
-      ['answerCount', 'answers'], ['score', 'score'], ['severity', 'severity'],
-    ] as const;
-    const available = metrics.flatMap(([key, label]) => attributes[key] === undefined
-      ? []
-      : [`${typeof attributes[key] === 'number' ? Number(attributes[key]).toLocaleString() : attributes[key]} ${label}`]);
-    const affected = Array.isArray(attributes.affectedPackages) && attributes.affectedPackages.length
-      ? `${attributes.affectedPackages.length} affected package${attributes.affectedPackages.length === 1 ? '' : 's'}`
-      : '';
-    return [item.author, ...available.slice(0, 2), affected].filter(Boolean).join(' · ');
+  function count(value: unknown): number | null { return typeof value === 'number' && Number.isFinite(value) ? value : null; }
+  function metric(label: string, value: unknown, prefix = ''): string | null { const number = count(value); return number === null ? null : `${prefix}${compact.format(number)} ${label}`; }
+  function metrics(item: Item, source: string): string[] {
+    const a = item.attributes || {};
+    const values: Array<string | null> = source === 'github'
+      ? [metric('today', a.starsInPeriod, '+'), metric('stars', a.starCount), metric('forks', a.forkCount)]
+      : source === 'dev'
+        ? [metric('reactions', a.likeCount), metric('comments', a.commentCount), metric('views', a.viewCount)]
+        : source === 'hacker-news'
+          ? [metric('points', a.score), metric('comments', a.commentCount)]
+          : source === 'stack-overflow'
+            ? [metric('score', a.score), metric('answers', a.answerCount), metric('views', a.viewCount)]
+            : source === 'reddit'
+              ? [metric('upvotes', a.score), metric('comments', a.commentCount)]
+              : source === 'model' || source === 'dataset' || source === 'space'
+                ? [metric('downloads', a.downloadCount), metric('likes', a.likeCount), metric('trend', a.trendScore)]
+                : source === 'security-advisories'
+                  ? [typeof a.severity === 'string' ? `${a.severity} severity` : null, count(a.cvssScore) === null ? null : `CVSS ${a.cvssScore}`, Array.isArray(a.affectedPackages) ? `${a.affectedPackages.length} affected` : null]
+                  : [metric('likes', a.likeCount), metric('reposts', a.repostCount), metric('replies', a.replyCount)];
+    return values.filter((value): value is string => Boolean(value));
   }
 
-  function itemHref(item: Item, source: string): string {
-    if (source === 'x' && item.title) return `/search/?q=${encodeURIComponent(item.title)}`;
-    return item.url || '#';
+  function sourceFor(lane: string, item: Item): string { return lane === 'model' || lane === 'dataset' || lane === 'space' || lane === 'security-advisories' ? lane : item.source || lane; }
+  function itemHref(item: Item, source: string): string { return source === 'x' && item.title ? `/search/?q=${encodeURIComponent(item.title)}` : item.url || '#'; }
+  function image(src: string, className: string, alt = ''): HTMLImageElement { const img = document.createElement('img'); img.className = className; img.src = src; img.alt = alt; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.addEventListener('error', () => { img.hidden = true; }); return img; }
+  function avatarUrl(value: unknown, fallback: string): string {
+    if (typeof value !== 'string') return fallback;
+    try {
+      const url = new URL(value);
+      // Stack-hosted profile images currently reject cross-origin embedding.
+      // Use the platform mark there so one avatar cannot create browser errors.
+      return url.hostname === 'i.sstatic.net' ? fallback : url.toString();
+    } catch { return fallback; }
   }
 
-  function signalItem(item: Item, rank: number, source: string): HTMLLIElement {
-    const row = document.createElement('li');
-    const number = document.createElement('b');
-    number.textContent = `#${rank + 1}`;
-    row.appendChild(number);
-    const link = document.createElement('a');
-    link.href = itemHref(item, source);
-    link.textContent = item.title || 'Untitled public signal';
-    if (source !== 'x') { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
-    row.appendChild(link);
-    const details = itemDetails(item);
-    if (details) { const meta = document.createElement('span'); meta.textContent = details; row.appendChild(meta); }
-    return row;
+  function signalItem(item: Item, rank: number, lane: string): HTMLLIElement {
+    const source = sourceFor(lane, item); const sourceData = meta[source] || meta[lane]; const a = item.attributes || {};
+    const row = document.createElement('li'); row.className = 'feed-item';
+    const top = document.createElement('div'); top.className = 'feed-item__top';
+    const fallbackAvatar = faviconUrl(sourceData?.domain || 'webstractor.com');
+    top.appendChild(image(avatarUrl(a.authorImageUrl, fallbackAvatar), 'feed-item__avatar', ''));
+    const identity = document.createElement('span'); identity.className = 'feed-item__identity';
+    const author = document.createElement('strong'); author.textContent = item.author || sourceData?.label || 'Public source'; identity.appendChild(author);
+    const context = document.createElement('small'); context.textContent = item.type === 'document' && (source === 'x' || source === 'bluesky') ? 'Trending topic' : `#${rank + 1} on ${sourceData?.label || source}`; identity.appendChild(context);
+    top.appendChild(identity); const rankNode = document.createElement('b'); rankNode.className = 'feed-item__rank'; rankNode.textContent = `#${rank + 1}`; top.appendChild(rankNode); row.appendChild(top);
+
+    const body = document.createElement('div'); body.className = 'feed-item__body';
+    const link = document.createElement('a'); link.className = 'feed-item__title'; link.href = itemHref(item, source); link.textContent = item.title || 'Untitled public signal'; if (source !== 'x') { link.target = '_blank'; link.rel = 'noopener noreferrer'; } body.appendChild(link);
+    const description = typeof a.description === 'string' ? a.description : '';
+    if (description) { const text = document.createElement('p'); text.textContent = description; body.appendChild(text); }
+    const preview = item.media?.find((media) => media.type === 'image' && media.url);
+    if (preview?.url) body.appendChild(image(preview.url, 'feed-item__preview', preview.alt || ''));
+    const tags = Array.isArray(a.tags) ? a.tags.filter((tag): tag is string => typeof tag === 'string').slice(0, 3) : [];
+    if (tags.length) { const list = document.createElement('div'); list.className = 'feed-item__tags'; for (const tag of tags) { const chip = document.createElement('span'); chip.textContent = tag; list.appendChild(chip); } body.appendChild(list); }
+    row.appendChild(body);
+
+    const values = metrics(item, source);
+    const footer = document.createElement('div'); footer.className = 'feed-item__metrics';
+    if (values.length) for (const value of values) { const node = document.createElement('span'); node.textContent = value; footer.appendChild(node); }
+    else { const node = document.createElement('span'); node.textContent = description || 'Current public signal'; footer.appendChild(node); }
+    row.appendChild(footer); return row;
   }
 
-  function unavailable(): HTMLLIElement {
-    const row = document.createElement('li');
-    row.className = 'signal-empty';
-    row.innerHTML = '<strong>No current items</strong><span>This source is temporarily unavailable. Refresh again shortly.</span>';
-    return row;
-  }
+  function unavailable(): HTMLLIElement { const row = document.createElement('li'); row.className = 'feed-empty'; row.innerHTML = '<strong>No current items</strong><span>This source is temporarily unavailable.</span>'; return row; }
 
   async function loadOverview(): Promise<void> {
-    if (!wall) return;
-    const status = wall.querySelector<HTMLElement>('[data-status]');
-    const button = wall.querySelector<HTMLButtonElement>('[data-refresh]');
-    if (!status || !button) return;
-    button.disabled = true;
-    status.textContent = 'Refreshing current signals…';
+    if (!wall) return; const status = wall.querySelector<HTMLElement>('[data-status]'); const button = wall.querySelector<HTMLButtonElement>('[data-refresh]'); if (!status || !button) return;
+    button.disabled = true; status.textContent = 'Refreshing current signals…';
     try {
-      const response = await fetch('/api/intelligence/overview?limit=5&format=json', { headers: { 'X-Webstractor-Web-Client': '1' } });
-      if (!response.ok) throw new Error('Overview unavailable');
-      const overview = await response.json() as Overview;
-      const children = overview.items || [];
-      const social = children.find((feed) => feed.source === 'social-trends');
-      const models = children.filter((feed) => feed.source === 'model-search');
-      const security = children.find((feed) => feed.source === 'security-advisories');
-
+      const response = await fetch('/api/intelligence/overview?limit=5&format=json', { headers: { 'X-Webstractor-Web-Client': '1' } }); if (!response.ok) throw new Error();
+      const overview = await response.json() as Overview; const children = overview.items || []; const social = children.find((feed) => feed.source === 'social-trends'); const models = children.filter((feed) => feed.source === 'model-search'); const security = children.find((feed) => feed.source === 'security-advisories');
       for (const lane of wall.querySelectorAll<HTMLElement>('[data-source]')) {
-        const list = lane.querySelector<HTMLOListElement>('[data-items]');
-        if (!list) continue;
-        const source = lane.dataset.source || '';
-        let items: Item[] = [];
-        if (lane.dataset.group === 'conversation') items = (social?.items || []).filter((item) => item.source === source);
-        else if (lane.dataset.group === 'models') items = models.find((feed) => feed.attributes?.modelType === source)?.items || [];
-        else items = security?.items || [];
-        list.replaceChildren(...(items.length ? items.map((item, rank) => signalItem(item, rank, source)) : [unavailable()]));
-        list.setAttribute('aria-busy', 'false');
+        const list = lane.querySelector<HTMLOListElement>('[data-items]'); if (!list) continue; const source = lane.dataset.source || ''; let items: Item[] = [];
+        if (lane.dataset.group === 'conversation') items = (social?.items || []).filter((item) => item.source === source); else if (lane.dataset.group === 'models') items = models.find((feed) => feed.attributes?.modelType === source)?.items || []; else items = security?.items || [];
+        list.replaceChildren(...(items.length ? items.map((item, rank) => signalItem(item, rank, source)) : [unavailable()])); list.setAttribute('aria-busy', 'false');
+        const countNode = lane.querySelector<HTMLElement>('[data-item-count]'); if (countNode) countNode.textContent = items.length ? `${items.length} current` : 'Unavailable';
       }
-
-      const updated = overview.publishedAt ? new Date(overview.publishedAt) : null;
-      status.textContent = updated && !Number.isNaN(updated.valueOf())
-        ? `Updated ${updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-        : 'Current public signals';
-    } catch {
-      status.textContent = 'Current signals unavailable';
-      wall.querySelectorAll<HTMLOListElement>('[data-items]').forEach((list) => {
-        list.replaceChildren(unavailable());
-        list.setAttribute('aria-busy', 'false');
-      });
-    } finally { button.disabled = false; }
+      const updated = overview.publishedAt ? new Date(overview.publishedAt) : null; status.textContent = updated && !Number.isNaN(updated.valueOf()) ? `Updated ${updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Current public signals';
+    } catch { status.textContent = 'Current signals unavailable'; wall.querySelectorAll<HTMLOListElement>('[data-items]').forEach((list) => { list.replaceChildren(unavailable()); list.setAttribute('aria-busy', 'false'); }); }
+    finally { button.disabled = false; }
   }
-
-  wall?.querySelector<HTMLButtonElement>('[data-refresh]')?.addEventListener('click', () => void loadOverview());
-  void loadOverview();
+  wall?.querySelector<HTMLButtonElement>('[data-refresh]')?.addEventListener('click', () => void loadOverview()); void loadOverview();
 </script>
 
 <style is:global>
-  .intelligence-desk { border-top: 1px solid #111; }
-  .intelligence-intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 2rem; padding: clamp(2.5rem, 7vw, 5.25rem) clamp(1rem, 3vw, 2rem) 2rem; border-bottom: 1px solid #111; }
+  .intelligence-desk { border-top: 1px solid #111; background: #fff; }
+  .intelligence-intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 2rem; padding: clamp(2.5rem, 7vw, 5rem) clamp(1rem, 3vw, 2rem) 2rem; border-bottom: 1px solid #111; }
   .intelligence-intro__eyebrow { display: flex; align-items: center; gap: .55rem; margin: 0 0 1rem; color: #588000; font: 700 .65rem "JetBrains Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
   .intelligence-intro__eyebrow span { width: .7rem; height: .7rem; border: 1px solid #111; background: #c7ff3d; }
   .intelligence-intro h1 { max-width: 14ch; margin: 0; font-size: clamp(2.8rem, 6.5vw, 6rem); line-height: .92; letter-spacing: -.075em; }
   .intelligence-intro h1 em { color: #75a700; font: 400 1.1em "Instrument Serif", serif; }
-  .intelligence-intro__lede { max-width: 47rem; margin: 1.25rem 0 0; color: #555; font-size: clamp(.95rem, 1.8vw, 1.15rem); line-height: 1.48; }
+  .intelligence-intro__lede { max-width: 50rem; margin: 1.25rem 0 0; color: #555; font-size: clamp(.95rem, 1.8vw, 1.12rem); line-height: 1.48; }
   .intelligence-status { display: flex; align-items: center; gap: .75rem; color: #666; font: 600 .62rem "JetBrains Mono", monospace; white-space: nowrap; }
   .intelligence-status button { padding: .58rem .75rem; border: 1px solid #111; border-right-width: 3px; border-bottom-width: 3px; border-radius: 0; background: #fff; color: #111; font: 700 .61rem "JetBrains Mono", monospace; text-transform: uppercase; }
-  .intelligence-status button:hover, .intelligence-status button:focus-visible { background: #c7ff3d; }
-  .intelligence-status button:active { transform: translate(2px, 2px); border-right-width: 1px; border-bottom-width: 1px; }
-  .intelligence-status button:disabled { cursor: wait; opacity: .55; }
+  .intelligence-status button:hover, .intelligence-status button:focus-visible { background: #c7ff3d; }.intelligence-status button:disabled { opacity: .55; }
   .intelligence-nav { display: flex; align-items: center; gap: 1.2rem; overflow-x: auto; padding: .75rem clamp(1rem, 3vw, 2rem); border-bottom: 1px solid #111; font: 700 .62rem "JetBrains Mono", monospace; white-space: nowrap; text-transform: uppercase; }
-  .intelligence-nav span { color: #777; }
-  .intelligence-nav a { color: #111; text-decoration-thickness: 1px; text-underline-offset: .2rem; }
-  .signal-group { scroll-margin-top: 5.25rem; border-bottom: 2px solid #111; }
-  .signal-group__header { display: grid; grid-template-columns: 11rem minmax(12rem, 1fr) minmax(15rem, 32rem); align-items: start; gap: 1.5rem; padding: 1.4rem clamp(1rem, 3vw, 2rem); border-bottom: 1px solid #111; background: #f7f7f7; }
-  .signal-group__header p { margin: .15rem 0 0; color: #588000; font: 700 .63rem "JetBrains Mono", monospace; letter-spacing: .07em; text-transform: uppercase; }
-  .signal-group__header h2 { margin: 0; font-size: clamp(1.15rem, 2vw, 1.55rem); letter-spacing: -.045em; line-height: 1.05; }
-  .signal-group__header > span { color: #666; font-size: .82rem; line-height: 1.45; }
-  .signal-lane { display: grid; grid-template-columns: 11rem minmax(0, 1fr); min-width: 0; border-bottom: 1px solid #111; }
-  .signal-lane:last-child { border-bottom: 0; }
-  .signal-lane > header { display: flex; flex-direction: column; justify-content: space-between; min-height: 7.75rem; padding: 1rem clamp(1rem, 2vw, 1.3rem); border-right: 1px solid #111; }
-  .signal-lane h3 { margin: 0; font-size: .98rem; letter-spacing: -.035em; }
-  .signal-lane > header span { color: #777; font: 600 .56rem "JetBrains Mono", monospace; text-transform: uppercase; }
-  .signal-lane ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); min-width: 0; margin: 0; padding: 0; list-style: none; }
-  .signal-lane li { display: flex; flex-direction: column; min-width: 0; min-height: 7.75rem; padding: .9rem; border-right: 1px solid #ddd; }
-  .signal-lane li:last-child { border-right: 0; }
-  .signal-lane li > b { margin-bottom: .55rem; color: #75a700; font: 700 .59rem "JetBrains Mono", monospace; }
-  .signal-lane li > a { display: -webkit-box; overflow: hidden; color: #111; font-size: .84rem; font-weight: 700; line-height: 1.22; letter-spacing: -.018em; text-decoration: none; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  .signal-lane li > a:hover, .signal-lane li > a:focus-visible { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15rem; }
-  .signal-lane li > span { display: -webkit-box; overflow: hidden; margin-top: auto; padding-top: .65rem; color: #666; font: .56rem/1.45 "JetBrains Mono", monospace; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  .signal-skeleton i { height: .55rem; margin: .25rem 0; background: #ddd; }
-  .signal-skeleton i:last-child { width: 62%; }
-  .signal-empty { justify-content: center; color: #666; font: .63rem/1.4 "JetBrains Mono", monospace; }
-  .signal-empty strong { color: #111; font-size: .68rem; }
-
-  @media (max-width: 760px) {
-    .intelligence-intro { grid-template-columns: 1fr; align-items: start; gap: 1.3rem; }
-    .intelligence-status { justify-content: space-between; }
-    .signal-group__header { grid-template-columns: 1fr; gap: .5rem; }
-    .signal-group__header > span { max-width: 40rem; }
-    .signal-lane { display: block; }
-    .signal-lane > header { flex-direction: row; min-height: auto; padding: .8rem 1rem; border-right: 0; border-bottom: 1px solid #111; }
-    .signal-lane ol { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
-    .signal-lane li { flex: 0 0 min(76vw, 19rem); min-height: 8rem; scroll-snap-align: start; border-right-color: #111; }
-  }
+  .intelligence-nav span { color: #777; }.intelligence-nav a { color: #111; text-underline-offset: .2rem; }
+  .signal-group { scroll-margin-top: 5.25rem; padding-bottom: clamp(2rem, 5vw, 4rem); border-bottom: 2px solid #111; }
+  .signal-group__header { display: flex; align-items: end; justify-content: space-between; gap: 2rem; padding: 1.6rem clamp(1rem, 3vw, 2rem) 1.3rem; }
+  .signal-group__header p { margin: 0 0 .35rem; color: #588000; font: 700 .63rem "JetBrains Mono", monospace; letter-spacing: .07em; text-transform: uppercase; }
+  .signal-group__header h2 { margin: 0; font-size: clamp(1.4rem, 3vw, 2.2rem); letter-spacing: -.05em; }
+  .signal-group__header > span { max-width: 34rem; color: #666; font-size: .84rem; line-height: 1.45; }
+  .platform-feeds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; padding: 0 clamp(1rem, 3vw, 2rem); }
+  .platform-feeds--single { grid-template-columns: minmax(0, 1fr); }
+  .platform-feed { min-width: 0; border: 1px solid #111; border-top: 5px solid var(--platform-color); background: #fff; }
+  .platform-feed__header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1rem; border-bottom: 1px solid #111; }
+  .platform-feed__identity { display: flex; align-items: center; min-width: 0; gap: .7rem; }.platform-feed__identity > span:last-child { display: grid; min-width: 0; }
+  .platform-feed__icon { display: grid; flex: 0 0 2rem; width: 2rem; height: 2rem; place-items: center; border: 1px solid #ddd; background: #fff; }.platform-feed__icon img { width: 1.35rem; height: 1.35rem; object-fit: contain; }
+  .platform-feed__identity strong { font-size: .9rem; letter-spacing: -.025em; }.platform-feed__identity small, .platform-feed__count { color: #777; font: .55rem "JetBrains Mono", monospace; }.platform-feed__count { white-space: nowrap; text-transform: uppercase; }
+  .platform-feed ol { margin: 0; padding: 0; list-style: none; }
+  .feed-item { padding: 1rem; border-bottom: 1px solid #ddd; }.feed-item:last-child { border-bottom: 0; }
+  .feed-item__top { display: flex; align-items: center; gap: .65rem; }.feed-item__avatar { flex: 0 0 2rem; width: 2rem; height: 2rem; border: 1px solid #ddd; border-radius: 50%; background: #fff; object-fit: cover; }
+  .feed-item__identity { display: grid; min-width: 0; }.feed-item__identity strong { overflow: hidden; font-size: .71rem; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }.feed-item__identity small { color: #777; font: .54rem "JetBrains Mono", monospace; }
+  .feed-item__rank { margin-left: auto; color: var(--platform-color); font: 700 .61rem "JetBrains Mono", monospace; }
+  .feed-item__body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .55rem; margin-top: .7rem; }.feed-item__title { grid-column: 1; color: #111; font-size: .93rem; font-weight: 700; line-height: 1.25; letter-spacing: -.024em; text-decoration: none; }.feed-item__title:hover { text-decoration: underline; text-underline-offset: .15rem; }
+  .feed-item__body p { grid-column: 1; display: -webkit-box; overflow: hidden; margin: 0; color: #666; font-size: .72rem; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }.feed-item__preview { grid-column: 2; grid-row: 1 / span 3; width: 4.5rem; height: 4.5rem; border: 1px solid #ddd; object-fit: cover; }
+  .feed-item__tags { display: flex; grid-column: 1; gap: .3rem; overflow: hidden; }.feed-item__tags span { padding: .15rem .3rem; border: 1px solid #ddd; color: #666; font: .5rem "JetBrains Mono", monospace; white-space: nowrap; }
+  .feed-item__metrics { display: flex; flex-wrap: wrap; gap: .35rem .8rem; min-width: 0; margin-top: .75rem; padding-top: .65rem; border-top: 1px solid #eee; color: #555; font: 600 .56rem "JetBrains Mono", monospace; }.feed-item__metrics span { min-width: 0; overflow-wrap: anywhere; }.feed-item__metrics span:first-child { color: var(--platform-color); }
+  .feed-empty { display: grid; min-height: 7rem; align-content: center; gap: .3rem; padding: 1rem; color: #777; font: .62rem "JetBrains Mono", monospace; }.feed-empty strong { color: #111; }
+  .feed-skeleton { display: grid; grid-template-columns: 2rem 1fr auto; gap: .65rem; min-height: 7rem; align-items: start; padding: 1rem; border-bottom: 1px solid #ddd; }.feed-skeleton > i { width: 2rem; height: 2rem; border-radius: 50%; background: #ddd; }.feed-skeleton > span { display: grid; gap: .4rem; }.feed-skeleton b { height: .55rem; background: #ddd; }.feed-skeleton b:last-child { width: 65%; }.feed-skeleton em { color: #aaa; font: .58rem "JetBrains Mono", monospace; }
+  @media (max-width: 980px) { .platform-feeds { grid-template-columns: repeat(2, minmax(0, 1fr)); }.platform-feeds--single { grid-template-columns: 1fr; } }
+  @media (max-width: 680px) { .intelligence-intro { grid-template-columns: 1fr; gap: 1.25rem; }.intelligence-status { justify-content: space-between; }.signal-group__header { align-items: start; flex-direction: column; gap: .55rem; }.platform-feeds { grid-template-columns: 1fr; }.feed-item { padding: 1rem .9rem; } }
 </style>

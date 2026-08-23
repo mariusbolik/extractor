@@ -180,7 +180,12 @@ try {
   assert.equal(await page.locator('[data-source]').count(), 11, 'Homepage does not preserve all eleven intelligence lanes');
   assert.equal(await page.locator('.signal-group').count(), 3, 'Homepage does not separate conversation, models, and security');
   assert.equal(await page.locator('[data-source="github"]').count(), 1, 'Homepage GitHub signal lane is missing');
-  assert.equal(await page.locator('[data-source="x"] ol').evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length), 5, 'Desktop signal lane does not use five ranked cells');
+  const desktopFeedPositions = await page.locator('[data-source="model"] .feed-item').evaluateAll((items) => items.slice(0, 2).map((item) => item.getBoundingClientRect().top));
+  assert.ok(desktopFeedPositions.length === 2 && desktopFeedPositions[1] > desktopFeedPositions[0], 'Desktop feed items are not stacked vertically');
+  assert.equal(await page.locator('.platform-feed__icon img').first().evaluate((image) => image.naturalWidth > 0), true, 'Platform favicon did not load');
+  assert.match(await page.locator('[data-source="github"] .feed-item__metrics').first().innerText(), /stars/, 'GitHub metrics are hidden');
+  assert.match(await page.locator('[data-source="dev"] .feed-item__metrics').first().innerText(), /reactions|comments/, 'DEV metrics are hidden');
+  assert.match(await page.locator('[data-source="stack-overflow"] .feed-item__metrics').first().innerText(), /score|answers|views/, 'Stack Overflow metrics are hidden');
   await assertNoHorizontalOverflow('desktop observe homepage');
 
   const loginResponse = await anonymousContext.request.get(`${origin}/login/?smoke=${Date.now()}`);
@@ -1558,12 +1563,8 @@ try {
   await page.goto(`${origin}/`, { waitUntil: 'networkidle' });
   assert.equal(await page.locator('main h1').first().innerText(), 'What’s happening, in public.', 'Mobile homepage headline is incorrect');
   await assertNoHorizontalOverflow('mobile observe homepage');
-  const mobileSignalLane = await page.locator('[data-source="x"] ol').evaluate((element) => ({
-    overflow: getComputedStyle(element).overflowX,
-    snap: getComputedStyle(element).scrollSnapType,
-  }));
-  assert.equal(mobileSignalLane.overflow, 'auto', 'Mobile signal lane is not horizontally scrollable');
-  assert.match(mobileSignalLane.snap, /x/, 'Mobile signal lane does not use horizontal scroll snapping');
+  const mobileFeedPositions = await page.locator('[data-source="model"] .feed-item').evaluateAll((items) => items.slice(0, 2).map((item) => item.getBoundingClientRect().top));
+  assert.ok(mobileFeedPositions.length === 2 && mobileFeedPositions[1] > mobileFeedPositions[0], 'Mobile feed items are not stacked vertically');
   assert.equal(await page.locator('[data-source="github"]').isVisible(), true, 'GitHub signal lane is hidden on mobile');
   assert.deepEqual(await page.locator('.observe-nav a').allTextContents(), ['Now', 'Models', 'Security', 'API']);
 

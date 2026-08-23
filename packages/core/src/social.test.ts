@@ -268,7 +268,7 @@ describe('social discovery', () => {
     expect(ExtractionResponseSchema.parse(result)).toEqual(result);
     expect(result).toMatchObject({ schemaVersion: 1, source: 'social-trends', type: 'feed', attributes: { feedType: 'social-trends', resultCount: 4 } });
     expect(result.items?.map((item) => item.source)).toEqual(['x', 'bluesky', 'reddit', 'hacker-news']);
-    expect(result.items?.[0]).toMatchObject({ title: 'OpenAI', url: 'https://x.com/search?q=OpenAI&src=typed_query' });
+    expect(result.items?.[0]).toMatchObject({ title: 'OpenAI', url: 'https://x.com/search?q=OpenAI&src=typed_query', attributes: { description: 'Technology · Trending' } });
     expect(result).not.toHaveProperty('method');
   });
 

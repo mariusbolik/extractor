@@ -508,7 +508,7 @@ function topicItem(source: 'x' | 'bluesky', value: unknown, index: number): Extr
       context ? escapeMarkdown(context) : '',
       `[Open on ${source === 'x' ? 'X' : 'Bluesky'}](${url})`,
     ].filter(Boolean).join('\n\n'),
-    media: [], attributes: {},
+    media: [], attributes: context ? { description: context } : {},
   };
 }
 
