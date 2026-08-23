@@ -26,7 +26,7 @@ const description = 'Search public social conversation by topic and inspect curr
       <tr><td><code>format</code></td><td>No</td><td><code>json</code> or <code>markdown</code>. Default: <code>json</code>.</td></tr>
     </tbody>
   </table>
-  <p>Topic search includes X, Bluesky, Reddit, Google News, Hacker News, and YouTube where they have usable public matches. Known public X post/profile URLs and exact handles also remain available through the extraction endpoints.</p>
+  <p>Topic search includes X, Bluesky, Reddit, Quora, Google News, Hacker News, and YouTube where they have usable public matches. Quora coverage is topic discovery only and excludes authenticated or personalized content. Known public X post/profile URLs and exact handles also remain available through the extraction endpoints.</p>
 
   <h2>Current signals</h2>
   <pre><code>curl --get 'https://api.webstractor.com/v1/social/trends' \

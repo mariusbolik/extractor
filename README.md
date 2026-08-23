@@ -6,7 +6,7 @@ A public, cache-first social monitoring and web-intelligence API with a hosted M
 
 - Generic public webpages, articles, product details, and repeated product listings.
 - Public PDF URLs plus bounded PDF file uploads with embedded text.
-- Public social topic discovery and current per-platform signals without a synthetic cross-platform score.
+- Public social topic discovery across X, Bluesky, Reddit, Quora, Google News, Hacker News, and YouTube without a synthetic cross-platform score.
 - Public Amazon products, search results, storefronts, Idea Lists, and shared Wish Lists from supported country stores.
 - Public Bluesky profile feeds and individual posts.
 - Public GitHub repository momentum by daily, weekly, or monthly window.

@@ -273,7 +273,7 @@ export const GET: APIRoute = () => {
         get: {
           operationId: 'searchSocialSignals',
           summary: 'Search public social conversation by topic',
-          description: 'Returns bounded public social results grouped by platform as a schema-versioned feed or raw Markdown. The available topic-search platforms are independently queried; a platform with no usable public response is omitted. Successful results are cached for one hour.',
+          description: 'Returns bounded public social results from X, Bluesky, Reddit, Quora, Google News, Hacker News, and YouTube, grouped by platform as a schema-versioned feed or raw Markdown. The available topic-search platforms are independently queried; a platform with no usable public response is omitted. Successful results are cached for one hour.',
           parameters: [
             { name: 'q', in: 'query', required: true, description: 'Public social topic query.', schema: { type: 'string', minLength: 1, maxLength: 200 }, example: 'open source AI' },
             { name: 'limit', in: 'query', required: false, description: 'Maximum ordered results per available platform.', schema: { type: 'integer', minimum: 1, maximum: 10, default: 5 } },

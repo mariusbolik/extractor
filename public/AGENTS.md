@@ -30,7 +30,7 @@ For current coverage, call `GET https://api.webstractor.com/v1/news` with a requ
 
 For public X data, submit an exact profile or post URL to `GET https://api.webstractor.com/v1/extract`. Profile extraction returns available metadata plus up to 20 recent public posts in newest-first order.
 
-For cross-platform social monitoring, call `GET https://api.webstractor.com/v1/social/search` with a required topic `q`, optional `limit`, language, country, and format. Call `GET https://api.webstractor.com/v1/social/trends` for current per-platform signals. Results stay separated by source and do not invent a synthetic trend score.
+For cross-platform social monitoring across X, Bluesky, Reddit, Quora, Google News, Hacker News, and YouTube, call `GET https://api.webstractor.com/v1/social/search` with a required topic `q`, optional `limit`, language, country, and format. Quora coverage is public topic discovery only. Call `GET https://api.webstractor.com/v1/social/trends` for current per-platform signals. Results stay separated by source and do not invent a synthetic trend score.
 
 For rising public repositories, call `GET https://api.webstractor.com/v1/github/trends` with `timeframe=1d|7d|30d`, an optional `programmingLanguage`, `limit=1..25`, and `format=json|markdown`. JSON returns a schema-v1 `github-trends` feed with ranked repository identity, language, star, fork, and period-momentum fields when available. MCP clients can call `discover_github_trends`.
 

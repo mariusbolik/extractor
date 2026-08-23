@@ -93,7 +93,7 @@ Search JSON is a schema-v1 `web-search` feed. Its ordered `document` items conta
 - `limit` — Optional integer from 1 to 10 current items per available platform. Default: 5.
 - `format` — Optional. Use `json` (default) or `markdown`.
 
-Both endpoints return schema-v1 `social-search` or `social-trends` feeds. Topic search includes available public matches from X, Bluesky, Reddit, Google News, Hacker News, and YouTube. Current signals have dedicated X, Bluesky, Reddit, Hacker News, and GitHub slots. Platforms are independently represented and never merged into a synthetic trend score. Known X post/profile URLs and exact handles remain available through the extraction endpoints.
+Both endpoints return schema-v1 `social-search` or `social-trends` feeds. Topic search includes available public matches from X, Bluesky, Reddit, Quora, Google News, Hacker News, and YouTube. Quora coverage is topic discovery only and excludes authenticated or personalized content. Current signals have dedicated X, Bluesky, Reddit, Hacker News, and GitHub slots. Platforms are independently represented and never merged into a synthetic trend score. Known X post/profile URLs and exact handles remain available through the extraction endpoints.
 
 ```sh
 curl --get 'https://api.webstractor.com/v1/social/search' \
