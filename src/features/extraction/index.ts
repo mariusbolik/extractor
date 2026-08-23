@@ -39,6 +39,7 @@ export {
   ADVISORY_ECOSYSTEMS,
   ADVISORY_SEVERITIES,
   discoverSecurityAdvisories,
+  discoverIntelligenceOverview,
   normalizeAdvisoryEcosystem,
   normalizeAdvisoryIdentifier,
   normalizeAdvisorySeverity,
@@ -104,6 +105,7 @@ export type {
   AdvisorySeverity,
   SecurityAdvisoryDependencies,
   SecurityTimeframe,
+  IntelligenceOverviewDependencies,
   FlightSegment,
   FlightSlice,
   FlightTrip,
@@ -152,6 +154,7 @@ export { runPublicSocialSearch, runPublicSocialTrends } from './social-service';
 export { runPublicGitHubTrends } from './github-trends-service';
 export { runPublicModelSearch } from './model-search-service';
 export { runPublicSecurityAdvisories } from './security-advisory-service';
+export { runPublicIntelligenceOverview } from './intelligence-overview-service';
 export { runPublicAutocomplete } from './autocomplete-service';
 export { runPublicXUserSearch } from './x-user-search-service';
 export { runPublicImageSearch } from './image-search-service';

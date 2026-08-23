@@ -7,6 +7,7 @@ const canonicalToInternal = new Map<string, string>([
   ["/v1/search", "/api/search"],
   ["/v1/social/search", "/api/social/search"],
   ["/v1/social/trends", "/api/social/trends"],
+  ["/v1/intelligence/overview", "/api/intelligence/overview"],
   ["/v1/github/trends", "/api/github/trends"],
   ["/v1/models", "/api/models"],
   ["/v1/security/advisories", "/api/security/advisories"],

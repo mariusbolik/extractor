@@ -11,6 +11,7 @@ export const API_CACHE_VERSION = '2026-08-structured-collections-v26';
 const SEARCH_CACHE_VERSION = '2026-08-direct-safe-search-v17';
 const SOCIAL_SEARCH_CACHE_VERSION = '2026-08-social-search-v3';
 const SOCIAL_TRENDS_CACHE_VERSION = '2026-08-social-trends-v1';
+const INTELLIGENCE_OVERVIEW_CACHE_VERSION = '2026-08-intelligence-overview-v1';
 const GITHUB_TRENDS_CACHE_VERSION = '2026-08-github-trends-v1';
 const MODEL_SEARCH_CACHE_VERSION = '2026-08-model-search-v1';
 const SECURITY_ADVISORIES_CACHE_VERSION = '2026-08-security-advisories-v1';
@@ -173,6 +174,9 @@ export function apiCacheKey(request: Request): Request {
   if (url.pathname === '/api/social/trends') {
     output.set('limit', input.get('limit') || '5');
   }
+  if (url.pathname === '/api/intelligence/overview') {
+    output.set('limit', input.get('limit') || '5');
+  }
   if (url.pathname === '/api/github/trends') {
     output.set('timeframe', (input.get('timeframe') || '1d').trim().toLowerCase());
     output.set('limit', input.get('limit') || '10');
@@ -296,6 +300,8 @@ export function apiCacheKey(request: Request): Request {
         ? SOCIAL_SEARCH_CACHE_VERSION
       : url.pathname === '/api/social/trends'
         ? SOCIAL_TRENDS_CACHE_VERSION
+        : url.pathname === '/api/intelligence/overview'
+          ? INTELLIGENCE_OVERVIEW_CACHE_VERSION
       : url.pathname === '/api/github/trends'
         ? GITHUB_TRENDS_CACHE_VERSION
       : url.pathname === '/api/models'
