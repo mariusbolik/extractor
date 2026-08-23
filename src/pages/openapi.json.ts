@@ -358,6 +358,23 @@ export const GET: APIRoute = () => {
           },
         },
       },
+      '/intelligence/overview': {
+        get: {
+          operationId: 'getIntelligenceOverview',
+          summary: 'Read the current public intelligence overview',
+          description: 'Returns available source-separated conversation, model momentum, and reviewed advisory feeds in stable order. Successful responses are cached for one hour.',
+          parameters: [
+            { name: 'limit', in: 'query', required: false, description: 'Maximum entries retained in each child feed.', schema: { type: 'integer', minimum: 1, maximum: 5, default: 5 } },
+            { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
+          ],
+          responses: {
+            200: { description: 'Overview discovery completed; temporarily unavailable child feeds may be omitted.', headers: { 'X-Webstractor-Cache': { schema: { type: 'string', enum: ['HIT', 'MISS'] } } }, content: { 'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } }, 'text/markdown': { schema: { type: 'string' } } } },
+            400: { description: 'Invalid limit or format.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            429: { description: 'The anonymous daily allowance or per-client rate limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            502: { description: 'No current public intelligence group was available.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+          },
+        },
+      },
       '/models': {
         get: {
           operationId: 'discoverModels',
