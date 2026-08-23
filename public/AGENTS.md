@@ -28,7 +28,11 @@ For partial query input, call `GET https://api.webstractor.com/v1/autocomplete` 
 
 For current coverage, call `GET https://api.webstractor.com/v1/news` with a required `q`, optional locale, `timeframe=any|1h|1d|7d|30d`, limit, and format. MCP clients can call `search_news`.
 
-For public X data, submit an exact profile or post URL to `GET https://api.webstractor.com/v1/extract`. Profile extraction returns available metadata plus up to 20 recent public posts in newest-first order. Keyword post search is not supported.
+For public X data, submit an exact profile or post URL to `GET https://api.webstractor.com/v1/extract`. Profile extraction returns available metadata plus up to 20 recent public posts in newest-first order.
+
+For cross-platform social monitoring, call `GET https://api.webstractor.com/v1/social/search` with a required topic `q`, optional `limit`, language, country, and format. Call `GET https://api.webstractor.com/v1/social/trends` for current per-platform signals. Results stay separated by source and do not invent a synthetic trend score.
+
+For rising public repositories, call `GET https://api.webstractor.com/v1/github/trends` with `timeframe=1d|7d|30d`, an optional `programmingLanguage`, `limit=1..25`, and `format=json|markdown`. JSON returns a schema-v1 `github-trends` feed with ranked repository identity, language, star, fork, and period-momentum fields when available. MCP clients can call `discover_github_trends`.
 
 To resolve one exact X handle, call `GET https://api.webstractor.com/v1/x/users` with `q=@handle` and `format=json|markdown`. MCP clients can call `get_x_profile`. Broad profile discovery is not supported; unavailable counts are omitted.
 
@@ -38,7 +42,9 @@ For public videos, call `GET https://api.webstractor.com/v1/videos` with a requi
 
 For public flight options, call `GET https://api.webstractor.com/v1/flights` with required `origin`, `destination`, and `departure=YYYY-MM-DD`; optional `return=YYYY-MM-DD` returns paired outbound and return slices. `adults` is 1–9, `currency` is a three-letter ISO currency, and `limit` is 1–30. Call `GET https://api.webstractor.com/v1/flights/autocomplete?q=<partial location>` for airport, city, station, or IATA-code matching. JSON returns a schema-v1 `flight-search` feed. Item prices are integer minor-unit `flightPrice` values; use `flightPriceDisplay` for display. Prices and availability can change.
 
-For addresses, businesses, landmarks, and local-category discovery, call `GET https://api.webstractor.com/v1/places` with a required `q`, optional language, country filter, paired lat/lon bias, type, limit, and format. MCP clients can call `search_places`. This is submitted lookup, not autocomplete. Results use a schema-v1 `place-search` feed with coordinates, normalized address data, categories, and canonical map links. Website, phone, and opening-hours fields appear only when available; ratings and reviews are not invented.
+For public hotel listings, call `GET https://api.webstractor.com/v1/hotels` with required `q`, `checkIn=YYYY-MM-DD`, and `checkOut=YYYY-MM-DD`. `adults` is 1–9 (default 2), `currency` is a three-letter ISO currency, and `limit` is 1–20. MCP clients can call `search_hotels`. JSON returns a schema-v1 `hotel-search` feed. Item prices are integer minor-unit `hotelPrice` values; use `hotelPriceDisplay` for display. Ratings appear only when available. Prices and availability can change. This is not a booking API.
+
+For addresses, businesses, landmarks, and local-category discovery, call `GET https://api.webstractor.com/v1/places` with a required `q`, optional language, country filter, paired lat/lon bias, type, limit, and format. MCP clients can call `search_places`. This is submitted lookup, not autocomplete. Results use a schema-v1 `place-search` feed with coordinates, normalized address data, categories, images, ratings, open/closed status, and canonical map links. Website, phone, hours, and rating fields appear only when available; ratings and reviews are not invented.
 
 For market data, call `GET https://api.webstractor.com/v1/finance` with a required `symbol`, optional timeframe, optional three-letter `quote` currency, and format. MCP clients can call `get_market_data`. When a user requests EUR or another currency, pass it as `quote` in that same call instead of retrieving a currency pair separately. The tool returns schema-v1 structured content and MCP Apps-capable chats can render its bundled inline line chart; other clients keep the ordinary JSON or Markdown fallback. Without `quote`, values remain in the instrument listing currency. Converted responses retain listing-currency and exchange-rate metadata; history is bounded and data may be delayed.
 
@@ -54,4 +60,4 @@ Apple App Store and Google Play app detail URLs return `product` entities with `
 
 Supported public commerce pages can return one `product` with seller, SKU, GTIN, variants, stock, images, and specifications, or a `feed` of repeated product cards. Amazon additionally accepts exact public storefront, Idea List, and shared Wish List URLs. TikTok creator profiles can contain up to ten recent post items. No source authentication, cookies, or caller-supplied provider credentials are used.
 
-Yahoo Finance quote and price-history URLs still return `document` entities through generic extraction with a one-month daily-history default. Use `/v1/finance` for configurable history and optional quote-currency conversion. Market prices are decimal values in the response `currency`, data may be delayed, and results may be cached for five minutes.
+Use `/v1/finance` for configurable market-data history and optional quote-currency conversion. Market prices are decimal values in the response `currency`, data may be delayed, and results may be cached for five minutes.

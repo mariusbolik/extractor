@@ -34,6 +34,14 @@ curl --get '${API_ORIGIN}/x/users' \
   --data-urlencode 'format=json'
 ~~~`;
 
+const githubTrendsExample = `~~~sh
+curl --get '${API_ORIGIN}/github/trends' \
+  --data-urlencode 'timeframe=7d' \
+  --data-urlencode 'programmingLanguage=TypeScript' \
+  --data-urlencode 'limit=10' \
+  --data-urlencode 'format=json'
+~~~`;
+
 const newsExample = `~~~sh
 curl --get '${API_ORIGIN}/news' \\
   --data-urlencode 'q=AI infrastructure' \\
@@ -52,6 +60,14 @@ const videoExample = `~~~sh
 curl --get '${API_ORIGIN}/videos' \\
   --data-urlencode 'q=Cloudflare Workers tutorial' \\
   --data-urlencode 'limit=10' \\
+  --data-urlencode 'format=json'
+~~~`;
+
+const hotelExample = `~~~sh
+curl --get '${API_ORIGIN}/hotels' \\
+  --data-urlencode 'q=New York' \\
+  --data-urlencode 'checkIn=2026-10-01' \\
+  --data-urlencode 'checkOut=2026-10-03' \\
   --data-urlencode 'format=json'
 ~~~`;
 
@@ -176,7 +192,6 @@ ${apiExample}
 - [TikTok](${ORIGIN}/tiktok/): Public video and photo posts, short links, and creator profiles.
 - [Vimeo](${ORIGIN}/vimeo/): Public video metadata.
 - [X](${ORIGIN}/x/): Public profiles with recent posts and individual status URLs.
-- [Yahoo Finance](${ORIGIN}/yahoo-finance/): Public quote and price-history pages with market snapshots and recent daily prices.
 - [YouTube](${ORIGIN}/youtube/): Public videos, channels, and playlists.
 - Web pages: Public HTTP and HTTPS content, product-detail, and product-listing pages.
 
@@ -185,12 +200,15 @@ ${apiExample}
 - [Developer documentation](${ORIGIN}/docs/)
 - [Flight search playground](${ORIGIN}/flights/): Try a one-way or round-trip flight request in the browser.
 - [Web search](${ORIGIN}/docs/search/): Discover relevant public pages through one GET request.
+- [Social signals](${ORIGIN}/docs/social/): Search public social conversation and inspect current per-platform signals.
+- [GitHub trends](${ORIGIN}/docs/github/): Discover repositories gaining stars by window and programming language.
 - [Autocomplete](${ORIGIN}/docs/autocomplete/): Complete partial search input and continue with a ranked web search.
 - [X profiles and posts](${ORIGIN}/docs/x/): Extract exact public URLs or resolve one exact handle.
 - [News search](${ORIGIN}/docs/news/): Find current public coverage as a normalized article feed.
 - [Image search](${ORIGIN}/docs/images/): Find openly licensed images with source and license metadata.
 - [Video search](${ORIGIN}/docs/videos/): Find public video pages with available creator, duration, date, description, and thumbnail metadata.
 - [Flight search](${ORIGIN}/docs/flights/): Search public one-way and round-trip options with normalized itinerary, price, and carrier details.
+- [Hotel search](${ORIGIN}/docs/hotels/): Search public hotel listings for a destination and stay dates.
 - [Places](${ORIGIN}/docs/places/): Resolve addresses, businesses, landmarks, and local categories with normalized coordinates.
 - [Website screenshots](${ORIGIN}/docs/screenshots/): Capture bounded WebP or PNG images of public pages with 30-day reuse.
 - [Finance](${ORIGIN}/docs/finance/): Search stock symbols and retrieve native or converted snapshots with configurable, bounded history.
@@ -212,12 +230,15 @@ ${apiExample}
 
 - [Quickstart](${ORIGIN}/docs/quickstart/)
 - [Web search](${ORIGIN}/docs/search/)
+- [Social signals](${ORIGIN}/docs/social/)
+- [GitHub trends](${ORIGIN}/docs/github/)
 - [Autocomplete](${ORIGIN}/docs/autocomplete/)
 - [X profiles and posts](${ORIGIN}/docs/x/)
 - [News search](${ORIGIN}/docs/news/)
 - [Image search](${ORIGIN}/docs/images/)
 - [Video search](${ORIGIN}/docs/videos/)
 - [Flight search](${ORIGIN}/docs/flights/)
+- [Hotel search](${ORIGIN}/docs/hotels/)
 - [Place search](${ORIGIN}/docs/places/)
 - [Website screenshots](${ORIGIN}/docs/screenshots/)
 - [Finance](${ORIGIN}/docs/finance/)
@@ -277,6 +298,39 @@ Call \`GET ${API_ORIGIN}/search\` to discover public pages when no exact URL is 
 ${searchExample}
 
 JSON uses schema version 1 with a \`web-search\` feed containing ordered \`document\` items. Each item has a title, URL, and short snippet. Safe search remains strict. Call \`GET ${API_ORIGIN}/extract\` on selected URLs for full page content.
+`,
+  '/docs/social/': `# observe.social social signals API
+
+Use \`GET ${API_ORIGIN}/social/search\` for bounded public topic discovery and \`GET ${API_ORIGIN}/social/trends\` for current per-platform public signals. Both return a schema-v1 feed or raw Markdown and cache successful results for one hour.
+
+## GET /v1/social/search
+
+- \`q\`: required social topic query, up to 200 characters.
+- \`limit\`: optional 1–10 results per available platform; default 5.
+- \`language\` and \`country\`: optional locale controls.
+- \`format\`: \`json\` (default) or \`markdown\`.
+
+Public topic search includes X, Bluesky, Reddit, Google News, Hacker News, and YouTube where they return usable matches. Known X post/profile URLs and exact handles remain available through the extraction endpoints.
+
+## GET /v1/social/trends
+
+- \`limit\`: optional 1–10 current items per available platform; default 5.
+- \`format\`: \`json\` (default) or \`markdown\`.
+
+Available current items from X, Bluesky, Reddit, Hacker News, and GitHub are returned by platform. An unavailable platform is omitted, and the service never creates a synthetic cross-platform trend score.
+`,
+  '/docs/github/': `# webstractor.com GitHub repository trends
+
+Call \`GET ${API_ORIGIN}/github/trends\` to discover public repositories with current star momentum.
+
+- \`timeframe\`: optional \`1d|7d|30d\`; default \`1d\`.
+- \`programmingLanguage\`: optional language such as TypeScript, Python, C++, or Jupyter Notebook.
+- \`limit\`: optional integer from 1 to 25; default 10.
+- \`format\`: optional \`json\` (default) or \`markdown\`.
+
+${githubTrendsExample}
+
+JSON uses schema version 1 with a \`github-trends\` feed containing ranked repository documents. Items can expose repository owner and name, programming language, total stars, forks, stars in the selected period, rank, and timeframe. Successful requests are cached for one hour. The hosted MCP server exposes the same cache through \`discover_github_trends\`.
 `,
   '/docs/autocomplete/': `# webstractor.com search autocomplete
 
@@ -365,6 +419,22 @@ Use \`GET ${API_ORIGIN}/flights/autocomplete?q=<partial location>\` before a sea
 
 JSON uses schema version 1 with a \`flight-search\` feed. Document items expose available local times, stops, carriers, aircraft, and ordered \`flightSlices\`. \`flightPrice\` is an integer in the selected currency’s minor unit; use \`flightPriceDisplay\` for display. Prices and availability can change. Successful searches may be cached for up to one hour.
 `,
+  '/docs/hotels/': `# webstractor.com hotel search
+
+Call \`GET ${API_ORIGIN}/hotels\` to search public hotel listings.
+
+- \`q\`: required destination query.
+- \`checkIn\` and \`checkOut\`: required \`YYYY-MM-DD\` dates.
+- \`adults\`: optional integer from 1 to 9; default 2.
+- \`currency\`: optional three-letter ISO currency; default USD.
+- \`limit\`: optional integer from 1 to 20; default 10.
+- \`format\`: optional \`json\` (default) or \`markdown\`.
+- \`language\` and \`country\`: optional locale controls.
+
+${hotelExample}
+
+JSON uses schema version 1 with a \`hotel-search\` feed. Document items expose available listing prices, ratings, star class, and coordinates. \`hotelPrice\` is an integer in the selected currency’s minor unit; use \`hotelPriceDisplay\` for display. Booking links are omitted. Prices and availability can change. Successful searches may be cached for up to one hour.
+`,
   '/flights/': `# webstractor.com flight search playground
 
 > Try the public flight search API with a route, departure date, optional return date, number of adults, and price currency.
@@ -394,7 +464,7 @@ Call \`GET ${API_ORIGIN}/places\` to resolve an address, business, landmark, or 
 
 ${placeExample}
 
-JSON uses schema version 1 with a \`place-search\` feed. Document items can include latitude, longitude, address, category, country code, website, phone, opening hours, and a canonical map link. This is a submitted search rather than autocomplete. Results are bounded and ranked, not an exhaustive business directory. Unavailable ratings and reviews are omitted. Results contain OpenStreetMap data and its required attribution. Successful searches may be cached for up to one hour.
+JSON uses schema version 1 with a \`place-search\` feed. Document items can include latitude, longitude, address, category, country code, website, phone, opening hours, open/closed status, rating, review count, an image, and a canonical map link. This is a submitted search rather than autocomplete. Results are bounded and ranked, not an exhaustive business directory. Unavailable ratings, hours, and reviews are omitted. When a result includes OpenStreetMap data, the required attribution is retained. Successful searches may be cached for up to one hour.
 `,
   '/docs/screenshots/': `# webstractor.com website screenshot API
 
@@ -445,6 +515,13 @@ See [Hacker News extraction capabilities](${ORIGIN}/hacker-news/).
 - \`limit\`: optional integer from 1 to 10.
 - \`language\` and \`country\`: optional locale controls.
 
+## Tool: discover_github_trends
+
+- \`timeframe\`: optional \`1d\` (default), \`7d\`, or \`30d\`.
+- \`programmingLanguage\`: optional programming-language filter.
+- \`limit\`: optional integer from 1 to 25.
+- \`format\`: optional \`json\` (default) or \`markdown\`.
+
 ## Tool: get_x_profile
 
 - \`handle\`: required exact public X handle, with or without @.
@@ -478,6 +555,14 @@ See [Hacker News extraction capabilities](${ORIGIN}/hacker-news/).
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 - \`limit\`: optional integer from 1 to 10.
 - \`language\`, \`country\`, paired \`lat\`/\`lon\`, and \`type\`: optional place controls.
+
+## Tool: search_hotels
+
+- \`query\`: required destination query.
+- \`checkIn\` and \`checkOut\`: required \`YYYY-MM-DD\` dates.
+- \`adults\`: optional 1–9; default 2.
+- \`currency\`: optional three-letter ISO currency; default USD.
+- \`limit\`: optional integer from 1 to 20.
 
 ## Tool: get_market_data
 
@@ -527,6 +612,22 @@ Use search for discovery, then extract selected result URLs for full content. Ma
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 - \`filetype\`: optional \`any\` (default) or \`pdf\`.
 
+## GET /v1/social/search
+
+- \`q\`: required social topic query, up to 200 characters.
+- \`limit\`: optional integer from 1 to 10 per available platform; default 5.
+- \`language\` and \`country\`: optional locale controls.
+- \`format\`: optional \`json\` (default) or \`markdown\`.
+
+Results are a \`social-search\` feed. Public platforms are shown independently; unavailable platforms are omitted. Known X post/profile URLs and exact handles remain available through the extraction endpoints.
+
+## GET /v1/social/trends
+
+- \`limit\`: optional integer from 1 to 10 current items per available platform; default 5.
+- \`format\`: optional \`json\` (default) or \`markdown\`.
+
+Results are a \`social-trends\` feed. Current items are not merged into a synthetic cross-platform rank.
+
 ## GET /v1/autocomplete
 
 - q: required partial query, up to 200 characters.
@@ -570,6 +671,15 @@ Use search for discovery, then extract selected result URLs for full content. Ma
 - \`q\`: required partial airport, city, station, or IATA-code query, 2–120 characters.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 
+## GET /v1/hotels
+
+- \`q\`: required destination query.
+- \`checkIn\` and \`checkOut\`: required \`YYYY-MM-DD\` dates.
+- \`adults\`: optional 1–9; default 2.
+- \`currency\`: optional three-letter ISO currency; default \`USD\`.
+- \`limit\`: optional 1–20; default 10.
+- \`format\`: optional \`json\` (default) or \`markdown\`.
+
 ## GET /v1/places
 
 - \`q\`: required place name or address, up to 200 characters.
@@ -597,7 +707,7 @@ See the [schema guide](${ORIGIN}/docs/schema/), [JSON Schema](${ORIGIN}/schemas/
 
 Every successful JSON response uses \`schemaVersion: 1\` and a semantic \`type\`: \`document\`, \`article\`, \`product\`, \`post\`, \`profile\`, \`video\`, \`audio\`, or \`feed\`.
 
-The schema applies to successful JSON responses from \`GET ${API_ORIGIN}/extract\`, \`GET ${API_ORIGIN}/search\`, \`GET ${API_ORIGIN}/autocomplete\`, \`GET ${API_ORIGIN}/news\`, \`GET ${API_ORIGIN}/images\`, \`GET ${API_ORIGIN}/videos\`, \`GET ${API_ORIGIN}/places\`, \`GET ${API_ORIGIN}/finance\`, and \`GET ${API_ORIGIN}/finance/search\`.
+The schema applies to successful JSON responses from \`GET ${API_ORIGIN}/extract\`, \`GET ${API_ORIGIN}/search\`, \`GET ${API_ORIGIN}/social/search\`, \`GET ${API_ORIGIN}/social/trends\`, \`GET ${API_ORIGIN}/autocomplete\`, \`GET ${API_ORIGIN}/news\`, \`GET ${API_ORIGIN}/images\`, \`GET ${API_ORIGIN}/videos\`, \`GET ${API_ORIGIN}/flights\`, \`GET ${API_ORIGIN}/hotels\`, \`GET ${API_ORIGIN}/places\`, \`GET ${API_ORIGIN}/finance\`, and \`GET ${API_ORIGIN}/finance/search\`.
 
 The common fields are \`source\`, \`id\`, \`url\`, \`title\`, \`author\`, \`publishedAt\`, \`media\`, and \`attributes\`. Singular extraction entities include Markdown \`content\`. Feed and profile JSON omit \`content\` from the root and their structured \`items\`; request Markdown for the readable combined collection. Common nullable fields are present with \`null\` when unavailable, and optional type-specific attributes are omitted.
 
@@ -631,7 +741,6 @@ Submit normal public browser URLs to \`GET ${API_ORIGIN}/extract\`.
 - Vimeo: public video pages, including supported channel, group, showcase, and On Demand links.
 - Reddit: public post, subreddit, community, and user profile pages.
 - X: public x.com and twitter.com profile pages with recent posts, plus individual status pages.
-- Yahoo Finance: public quote and price-history pages. Results include the latest available market snapshot and up to one month of recent daily OHLCV history, and may be cached for up to five minutes.
 - YouTube: public video, Shorts, channel, handle, user, and playlist pages.
 
 Private sources, credentials, stories, transcripts, media downloads, Bluesky reply threads, and complete Reddit comment trees are not supported.
@@ -642,8 +751,8 @@ The public \`GET ${API_ORIGIN}/search\`, \`GET ${API_ORIGIN}/extract\`, screensh
 
 - Single entities and pages may be cached at the edge for up to 30 days.
 - Products, profiles, and feeds may be cached for up to 1 hour.
-- Yahoo Finance market documents may be cached for up to 5 minutes.
 - Web searches may be cached for up to 1 hour.
+- Social topic searches and current signal feeds may be cached for up to 1 hour.
 - Autocomplete suggestions may be cached for up to 1 hour.
 - News searches may be cached for up to 1 hour.
 - Image searches may be cached for up to 1 hour.

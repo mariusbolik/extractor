@@ -34,6 +34,11 @@ https://www.amazon.de/hz/wishlist/ls/EXAMPLE</code></pre>
 https://bsky.app/profile/bsky.app/post/3mqcp5qjdfs26</code></pre>
   <p>Replies and parent threads are not included. Profile feeds may omit complete embedded and quoted content.</p>
 
+  <h2>Social topic discovery</h2>
+  <p><a href="/docs/social/"><code>GET /v1/social/search</code></a> discovers bounded public topic matches from Bluesky, Reddit, Google News, Hacker News, and YouTube when available. <code>GET /v1/social/trends</code> returns current public items from X, Bluesky, Reddit, Hacker News, and GitHub when available. Results remain separated by platform; an unavailable platform stays visibly marked rather than being estimated.</p>
+  <p>Use <a href="/docs/github/"><code>GET /v1/github/trends</code></a> for filterable repository momentum across one-day, seven-day, and thirty-day windows.</p>
+  <p>Use <code>GET /v1/extract?url=…</code> for an exact supported public post or profile URL. X remains exact URL/handle-only; keyword search and broad profile discovery are not available.</p>
+
   <h2>Google News</h2>
   <p>Public Google News search, topic, and top-stories pages return a feed containing up to 50 article entities.</p>
   <pre><code>https://news.google.com/search?q=Cloudflare&amp;hl=en-US&amp;gl=US&amp;ceid=US%3Aen</code></pre>
@@ -123,12 +128,6 @@ https://de.wikipedia.org/wiki/Deutschland</code></pre>
   <pre><code>https://x.com/Cloudflare
 https://x.com/jack/status/20</code></pre>
   <p>Profiles return public profile details and up to 20 recent public post items. Exact status URLs return one post. Private, deleted, login-only, and age-gated content is not supported; complete account history, reply trees, search, and media downloads are unavailable.</p>
-
-  <h2>Yahoo Finance</h2>
-  <p>Public quote and price-history pages submitted to the generic extractor return one market document with listing-currency quote values and up to one month of daily OHLCV history. For configurable history, use the provider-neutral <a href="/docs/finance/">finance endpoint</a>.</p>
-  <pre><code>https://finance.yahoo.com/quote/AAPL/
-https://finance.yahoo.com/quote/MSFT/history/</code></pre>
-  <p>Submit the ordinary Yahoo Finance page URL. Market data can be delayed, incomplete, adjusted, or unavailable for some symbols. Results are cached for five minutes. The service does not provide live streams, order books, portfolios, trades, or investment recommendations; verify important values at the source.</p>
 
   <h2>TikTok</h2>
   <ul>

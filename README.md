@@ -1,13 +1,15 @@
 # webstractor.com
 
-A public, cache-first API and hosted MCP server that searches webpages and PDF sources, extracts remote or uploaded PDFs, retrieves public data, turns known public URLs into clean Markdown or normalized JSON, and captures website screenshots.
+A public, cache-first social monitoring and web-intelligence API with a hosted MCP server. It keeps platform signals separate, discovers current public data, extracts known public URLs and PDFs into Markdown or normalized JSON, and captures website screenshots.
 
 ## Supported sources
 
 - Generic public webpages, articles, product details, and repeated product listings.
 - Public PDF URLs plus bounded PDF file uploads with embedded text.
+- Public social topic discovery and current per-platform signals without a synthetic cross-platform score.
 - Public Amazon products, search results, storefronts, Idea Lists, and shared Wish Lists from supported country stores.
 - Public Bluesky profile feeds and individual posts.
+- Public GitHub repository momentum by daily, weekly, or monthly window.
 - Public Google News searches, topics, and top stories.
 - Public Instagram posts, reels, complete exposed carousels, profiles, and recent profile posts.
 - Public Mastodon statuses from compatible instances.
@@ -19,7 +21,6 @@ A public, cache-first API and hosted MCP server that searches webpages and PDF s
 - Public TikTok video and photo posts plus creator profiles with up to ten recent posts.
 - Public Vimeo video metadata.
 - Public X and Twitter status URLs.
-- Public Yahoo Finance quote and price-history pages with market snapshots and recent daily prices.
 - YouTube videos, channels, handles, users, and playlists.
 
 The site also includes build-year platform extraction guides under `/blog/`, provider comparisons under `/alternatives/`, and a complete `/sitemap.xml`.
@@ -38,12 +39,16 @@ GET https://api.webstractor.com/v1/extract?url=https%3A%2F%2Fexample.com&format=
 GET https://api.webstractor.com/v1/extract?url=https%3A%2F%2Fexample.com&format=markdown
 GET https://api.webstractor.com/v1/search?q=Cloudflare%20Workers&limit=10&format=json
 GET https://api.webstractor.com/v1/search?q=climate%20report&filetype=pdf&limit=10&format=json
+GET https://api.webstractor.com/v1/social/search?q=open%20source%20AI&limit=5&format=json
+GET https://api.webstractor.com/v1/social/trends?limit=5&format=json
+GET https://api.webstractor.com/v1/github/trends?timeframe=7d&programmingLanguage=TypeScript&limit=10&format=json
 GET https://api.webstractor.com/v1/autocomplete?q=cloudflare%20wor&limit=10&format=json
 GET https://api.webstractor.com/v1/autocomplete?q=headphones&type=shopping&format=json
 POST https://api.webstractor.com/v1/extract?format=markdown (multipart field: file=@report.pdf)
 GET https://api.webstractor.com/v1/news?q=AI%20infrastructure&limit=10&format=json
 GET https://api.webstractor.com/v1/images?q=coral%20reef&limit=10&format=json
 GET https://api.webstractor.com/v1/videos?q=Cloudflare%20Workers%20tutorial&limit=10&format=json
+GET https://api.webstractor.com/v1/hotels?q=New%20York&checkIn=2026-10-01&checkOut=2026-10-03&limit=10&format=json
 GET https://api.webstractor.com/v1/places?q=Brandenburg%20Gate%20Berlin&limit=5&format=json
 GET https://api.webstractor.com/v1/places?q=coffee%20Berlin&lat=52.52&lon=13.405&limit=5&format=json
 GET https://api.webstractor.com/v1/screenshot?url=https%3A%2F%2Fexample.com&width=1440&height=900&format=webp
@@ -53,7 +58,7 @@ GET https://api.webstractor.com/v1/finance/movers?list=gainers&limit=10&format=j
 GET https://api.webstractor.com/v1/finance?symbol=AAPL&quote=EUR&timeframe=1mo&format=json
 ```
 
-MCP clients can connect to the hosted Streamable HTTP endpoint at `/mcp` and call the read-only `search_web`, `get_x_profile`, `search_news`, `search_images`, `search_videos`, `search_places`, `search_stocks`, `get_market_movers`, `get_market_data`, and `extract_public_url` tools. Hacker News pages and exact X profile or post URLs use `extract_public_url`, while `get_x_profile` resolves one exact X handle; web search can be restricted to one hostname, video search can select a named creator’s newest upload, and market movers returns daily gainers, losers, or most-active stocks. `get_market_data` accepts an optional quote currency, returns schema-v1 structured content, and bundles an inline line chart for MCP Apps-capable chats, with ordinary text/JSON fallback everywhere else. See `/docs/mcp/` for configuration.
+MCP clients can connect to the hosted Streamable HTTP endpoint at `/mcp` and call the read-only `search_web`, `discover_github_trends`, `get_x_profile`, `search_news`, `search_images`, `search_videos`, `search_places`, `search_hotels`, `search_stocks`, `get_market_movers`, `get_market_data`, and `extract_public_url` tools. Hacker News pages and exact X profile or post URLs use `extract_public_url`, while `get_x_profile` resolves one exact X handle; `discover_github_trends` returns ranked repository momentum; web search can be restricted to one hostname, video search can select a named creator’s newest upload, and market movers returns daily gainers, losers, or most-active stocks. `get_market_data` accepts an optional quote currency, returns schema-v1 structured content, and bundles an inline line chart for MCP Apps-capable chats, with ordinary text/JSON fallback everywhere else. See `/docs/mcp/` for configuration.
 
 Anonymous callers receive 10 successful uncached operations per IP each UTC day. New accounts receive a one-time bonus of 1,000 non-expiring credits, shared by signed-in website tools and `ext_live_` Bearer keys; cache hits and errors are free. Hanko protects account sessions, Dodo Payments provides hosted checkout and merchant-of-record billing, D1 stores account and billing references, and SQLite Durable Objects own exact quota, credit, and automatic-funding limits.
 
@@ -119,6 +124,10 @@ The Worker name is `webstractor`, producing `https://webstractor.com` on the con
 
 Billing rollout is fail-closed. Apply D1 migrations before deploy, install `DODOPAYMENTS_API_KEY`, `DODOPAYMENTS_BUSINESS_ID`, `DODOPAYMENTS_WEBHOOK_KEY`, and `ANONYMOUS_QUOTA_HMAC_SECRET` with `wrangler secret put`, configure both Dodo Payments product IDs, and keep `BILLING_ENABLED` false until hosted checkout, signed webhook settlement, and automatic-funding authorization pass.
 
+X social-intelligence fallbacks require the server-only `GETX_API_KEY` Wrangler secret. Keep it out of `wrangler.jsonc`, client code, logs, and public documentation.
+
+The bounded GitHub repository-search fallback uses the optional server-only `GITHUB_ACCESS_TOKEN` Wrangler secret. The public trend source remains functional without it. Keep the token out of `wrangler.jsonc`, client code, logs, and public documentation.
+
 ```sh
 CLOUDFLARE_API_TOKEN="$CLOUDFLARE_API_KEY" bunx wrangler d1 migrations apply extractor --remote
 ```
@@ -126,11 +135,13 @@ CLOUDFLARE_API_TOKEN="$CLOUDFLARE_API_KEY" bunx wrangler d1 migrations apply ext
 ## Cache and limits
 
 - Products, profiles, and feeds: 1 hour at Cloudflare’s edge.
-- Finance requests and Yahoo Finance market documents: 5 minutes at Cloudflare’s edge.
+- Finance requests: 5 minutes at Cloudflare’s edge.
 - Web searches: 1 hour at Cloudflare’s edge.
+- GitHub repository trends: 1 hour at Cloudflare’s edge.
 - News searches: 1 hour at Cloudflare’s edge.
 - Image searches: 1 hour at Cloudflare’s edge.
 - Video searches: 1 hour at Cloudflare’s edge.
+- Hotel searches: 1 hour at Cloudflare’s edge.
 - Place searches: 1 hour at Cloudflare’s edge.
 - Website screenshots: 30 days in the regional edge cache and private R2 object cache.
 - Other single entities and pages: 30 days at the edge.

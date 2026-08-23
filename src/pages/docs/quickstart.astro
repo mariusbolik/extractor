@@ -35,13 +35,17 @@ const result = await response.json();`;
   <p>JSON is the default, so <code>format=json</code> may be omitted. Individual entities contain typed metadata and the extracted Markdown body in <code>content</code>. Feed and profile collections omit Markdown from the root and their items; request Markdown for the readable body or combined collection.</p>
 
   <h2>Search</h2>
-  <p>Use the dedicated GET endpoints when you need to discover webpages, current news, openly licensed images, public videos, places, stocks, or market movers before extracting a known URL.</p>
+  <p>Use the dedicated GET endpoints when you need to discover webpages, public conversation, rising repositories, current news, openly licensed images, public videos, hotels, places, stocks, or market movers before extracting a known URL.</p>
   <pre><code>GET /v1/search?q=AI+web+data
 GET /v1/autocomplete?q=cloudflare+wor
+GET /v1/social/search?q=AI+infrastructure
+GET /v1/social/trends?limit=5
+GET /v1/github/trends?timeframe=7d&amp;programmingLanguage=TypeScript
 GET /v1/news?q=AI+infrastructure
 GET /v1/images?q=coral+reef
 GET /v1/videos?q=Cloudflare+Workers+tutorial
 GET /v1/flights?origin=BER&destination=JFK&departure=2026-10-15
+GET /v1/hotels?q=Berlin&amp;checkIn=2026-10-15&amp;checkOut=2026-10-18
 GET /v1/places?q=Brandenburg+Gate+Berlin
 GET /v1/places?q=coffee+Berlin&amp;lat=52.52&amp;lon=13.405</code></pre>
 

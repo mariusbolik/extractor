@@ -7,7 +7,8 @@ export const prerender = true;
 const STATIC_PATHS = [
   '/',
   '/flights/',
-  '/docs/', '/docs/quickstart/', '/docs/search/', '/docs/autocomplete/', '/docs/x/', '/docs/news/', '/docs/images/', '/docs/videos/', '/docs/flights/', '/docs/places/', '/docs/screenshots/', '/docs/finance/', '/docs/mcp/', '/docs/api/', '/docs/authentication/', '/docs/billing/', '/docs/schema/', '/docs/sources/', '/docs/limits/', '/docs/limitations/',
+  '/search/',
+  '/docs/', '/docs/quickstart/', '/docs/search/', '/docs/social/', '/docs/autocomplete/', '/docs/x/', '/docs/github/', '/docs/news/', '/docs/images/', '/docs/videos/', '/docs/flights/', '/docs/hotels/', '/docs/places/', '/docs/screenshots/', '/docs/finance/', '/docs/mcp/', '/docs/api/', '/docs/authentication/', '/docs/billing/', '/docs/schema/', '/docs/sources/', '/docs/limits/', '/docs/limitations/',
   '/pricing/', '/contact/', '/alternatives/', '/blog/',
 ];
 

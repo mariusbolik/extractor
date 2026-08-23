@@ -12,7 +12,7 @@ Connect an MCP-compatible client to the stateless Streamable HTTP endpoint:
 
 `https://webstractor.com/mcp`
 
-The server exposes ten read-only tools: `extract_public_url`, `search_web`, `get_x_profile`, `search_news`, `search_images`, `search_videos`, `search_places`, `search_stocks`, `get_market_movers`, and `get_market_data`. MCP and GET requests share their corresponding cache entries, anonymous allowance, prepaid metering, and rate limits. MCP clients may forward the optional Bearer key. `search_web` can restrict discovery to one hostname. `extract_public_url` accepts exact public X profile and post URLs, while `get_x_profile` resolves one exact handle. `search_videos` accepts an exact creator constraint. `search_places` handles addresses, businesses, landmarks, and local categories with optional coordinate bias. `search_stocks` keeps its stable name while resolving equity or crypto asset names into market symbols. `get_market_movers` returns daily gainers, losers, or most-active equities. `get_market_data` accepts an optional quote currency, returns the public schema-v1 entity as structured content, and links a bundled line-chart resource for MCP Apps-capable chats. Other clients receive the same ordinary JSON or Markdown fallback, and the chart does not make a separate market-data request.
+The server exposes twelve read-only tools: `extract_public_url`, `search_web`, `discover_github_trends`, `get_x_profile`, `search_news`, `search_images`, `search_videos`, `search_places`, `search_hotels`, `search_stocks`, `get_market_movers`, and `get_market_data`. MCP and GET requests share their corresponding cache entries, anonymous allowance, prepaid metering, and rate limits. MCP clients may forward the optional Bearer key. `search_web` can restrict discovery to one hostname. `discover_github_trends` returns ranked repository momentum by window and optional programming language. `extract_public_url` accepts exact public X profile and post URLs, while `get_x_profile` resolves one exact handle. `search_videos` accepts an exact creator constraint. `search_places` handles addresses, businesses, landmarks, and local categories with optional coordinate bias. `search_hotels` returns public hotel listings for a destination and stay dates. `search_stocks` keeps its stable name while resolving equity or crypto asset names into market symbols. `get_market_movers` returns daily gainers, losers, or most-active equities. `get_market_data` accepts an optional quote currency, returns the public schema-v1 entity as structured content, and links a bundled line-chart resource for MCP Apps-capable chats. Other clients receive the same ordinary JSON or Markdown fallback, and the chart does not make a separate market-data request.
 
 ## Extraction endpoint
 
@@ -78,6 +78,48 @@ curl --get 'https://api.webstractor.com/v1/search' \
 ```
 
 Search JSON is a schema-v1 `web-search` feed. Its ordered `document` items contain titles, public URLs, and short snippets. Use extraction on a selected URL for full page content.
+
+## Social signals endpoints
+
+`GET /v1/social/search`
+
+- `q` — Required public social topic query. Maximum length: 200 characters.
+- `limit` — Optional integer from 1 to 10 per available platform. Default: 5.
+- `language` and `country` — Optional locale controls.
+- `format` — Optional. Use `json` (default) or `markdown`.
+
+`GET /v1/social/trends`
+
+- `limit` — Optional integer from 1 to 10 current items per available platform. Default: 5.
+- `format` — Optional. Use `json` (default) or `markdown`.
+
+Both endpoints return schema-v1 `social-search` or `social-trends` feeds. Topic search includes available public matches from X, Bluesky, Reddit, Google News, Hacker News, and YouTube. Current signals have dedicated X, Bluesky, Reddit, Hacker News, and GitHub slots. Platforms are independently represented and never merged into a synthetic trend score. Known X post/profile URLs and exact handles remain available through the extraction endpoints.
+
+```sh
+curl --get 'https://api.webstractor.com/v1/social/search' \
+  --data-urlencode 'q=open source AI' \
+  --data-urlencode 'limit=5' \
+  --data-urlencode 'format=json'
+```
+
+## GitHub repository trends endpoint
+
+`GET /v1/github/trends`
+
+- `timeframe` — Optional `1d`, `7d`, or `30d`. Default: `1d`.
+- `programmingLanguage` — Optional programming language such as TypeScript, Python, C++, or Jupyter Notebook.
+- `limit` — Optional integer from 1 to 25. Default: 10.
+- `format` — Optional. Use `json` (default) or `markdown`.
+
+JSON returns a schema-v1 `github-trends` feed with ranked repository documents and available owner, language, star, fork, period-momentum, rank, and timeframe fields. MCP clients can call `discover_github_trends`. Successful results are cached for one hour.
+
+```sh
+curl --get 'https://api.webstractor.com/v1/github/trends' \
+  --data-urlencode 'timeframe=7d' \
+  --data-urlencode 'programmingLanguage=TypeScript' \
+  --data-urlencode 'limit=10' \
+  --data-urlencode 'format=json'
+```
 
 ## Autocomplete endpoint
 
@@ -173,6 +215,20 @@ Video JSON is a schema-v1 `video-search` feed. Semantic `video` items contain pu
 
 Flight JSON is a schema-v1 `flight-search` feed. Check `flightResultType` on the feed and each item. `itinerary` items expose available local itinerary times, stops, carriers, aircraft, and ordered `flightSlices`. A one-way `date-price` item is an available fare for the requested date only, without an airline, schedule, or booking link. `flightPrice` is an integer in the returned currency’s minor unit; use `flightPriceDisplay` for display. Search results are public availability and price information, not bookings; they can change. Successful results may be cached for one hour.
 
+## Hotel endpoint
+
+`GET /v1/hotels`
+
+- `q` — Required destination query.
+- `checkIn` and `checkOut` — Required `YYYY-MM-DD` stay dates.
+- `adults` — Optional integer from 1 to 9. Default: `2`.
+- `currency` — Optional three-letter ISO currency. Default: `USD`.
+- `limit` — Optional integer from 1 to 20. Default: `10`.
+- `language` and `country` — Optional locale controls.
+- `format` — Optional `json` (default) or `markdown`.
+
+Hotel JSON is a schema-v1 `hotel-search` feed. Document items expose available listing prices, ratings, star class, and coordinates. `hotelPrice` is an integer in the returned currency’s minor unit; use `hotelPriceDisplay` for display. Booking links are omitted. Prices and availability can change. Successful results may be cached for one hour.
+
 ## Place endpoint
 
 `GET /v1/places`
@@ -182,7 +238,7 @@ Flight JSON is a schema-v1 `flight-search` feed. Check `flightResultType` on the
 - `format` — Optional. Use `json` (default) or `markdown`.
 - `language`, optional `country`, paired `lat`/`lon`, and `type` control localization and filtering.
 
-Place JSON is a schema-v1 `place-search` feed. Document items can include coordinates, normalized addresses, categories, country codes, websites, phone numbers, opening hours, and canonical map links. This is submitted lookup rather than autocomplete. Results contain OpenStreetMap data and retain its required attribution.
+Place JSON is a schema-v1 `place-search` feed. Document items can include coordinates, normalized addresses, categories, country codes, websites, phone numbers, opening hours, open/closed status, ratings, review counts, images, and canonical map links. This is submitted lookup rather than autocomplete. Unavailable ratings and reviews are omitted. When a result includes OpenStreetMap data, the required attribution is retained.
 
 ## Finance endpoint
 
@@ -373,12 +429,6 @@ Profile example: `https://x.com/Cloudflare`
 
 Post example: `https://x.com/jack/status/20`
 
-### [Yahoo Finance](https://webstractor.com/yahoo-finance/)
-
-The finance API provides company-name stock search, configurable bounded history, and optional requested quote currencies. Ordinary quote and price-history URLs submitted to extraction retain a one-month daily-history default and native listing currency. Market values may be delayed or unavailable.
-
-Example: `https://finance.yahoo.com/quote/AAPL/`
-
 ### YouTube
 
 Public watch, Shorts, and `youtu.be` video pages, plus public channel, handle, legacy user, and playlist pages. Transcripts, captions, and media downloads are not provided.
@@ -392,9 +442,9 @@ Example: `https://www.youtube.com/@Cloudflare`
 - General limit: 60 uncached search, extraction, finance, or screenshot requests per client per 60 seconds.
 - High-cost extraction and screenshot limit: 5 requests per client per 60 seconds.
 - Product, profile, and feed results may be cached for 1 hour.
-- Yahoo Finance market documents may be cached for 5 minutes.
 - Finance API responses may be cached for 5 minutes.
 - Web search results may be cached for 1 hour.
+- Social topic-search and current signal feeds may be cached for 1 hour.
 - Autocomplete results may be cached for 1 hour.
 - News search results may be cached for 1 hour.
 - Image search results may be cached for 1 hour.
@@ -418,6 +468,7 @@ When a source blocks extraction or returns an upstream failure, the error messag
 - llms.txt: `https://webstractor.com/llms.txt`
 - Developer docs: `https://webstractor.com/docs/`
 - Web search docs: `https://webstractor.com/docs/search/`
+- Social signal docs: `https://webstractor.com/docs/social/`
 - Autocomplete docs: `https://webstractor.com/docs/autocomplete/`
 - X profile and post docs: `https://webstractor.com/docs/x/`
 - News search docs: `https://webstractor.com/docs/news/`

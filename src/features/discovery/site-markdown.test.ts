@@ -13,11 +13,14 @@ describe('agent-readable site Markdown', () => {
       '/docs/',
       '/docs/quickstart/',
       '/docs/search/',
+      '/docs/social/',
+      '/docs/github/',
       '/docs/autocomplete/',
       '/docs/news/',
       '/docs/images/',
       '/docs/videos/',
       '/docs/flights/',
+      '/docs/hotels/',
       '/docs/places/',
       '/docs/screenshots/',
       '/docs/finance/',
@@ -38,7 +41,7 @@ describe('agent-readable site Markdown', () => {
     ]) {
       const markdown = getSiteMarkdown(path);
       expect(markdown).toMatch(/^# /);
-      expect(markdown).toMatch(/\/(?:v1\/(?:extract|search|autocomplete|news|images|videos|flights|places|screenshot|finance)|mcp)/);
+      expect(markdown).toMatch(/\/(?:v1\/(?:extract|search|social\/search|social\/trends|github\/trends|autocomplete|news|images|videos|flights|hotels|places|screenshot|finance)|mcp)/);
     }
   });
 
@@ -68,11 +71,14 @@ describe('agent-readable site Markdown', () => {
       '../../pages/docs/limits.astro',
       '../../pages/docs/mcp.astro',
       '../../pages/docs/search.astro',
+      '../../pages/docs/social.astro',
+      '../../pages/docs/github.astro',
       '../../pages/docs/autocomplete.astro',
       '../../pages/docs/news.astro',
       '../../pages/docs/images.astro',
       '../../pages/docs/videos.astro',
       '../../pages/docs/flights.astro',
+      '../../pages/docs/hotels.astro',
       '../../pages/docs/places.astro',
       '../../pages/docs/screenshots.astro',
       '../../pages/docs/finance.astro',
@@ -86,11 +92,14 @@ describe('agent-readable site Markdown', () => {
       '/',
       '/docs/mcp/',
       '/docs/search/',
+      '/docs/social/',
+      '/docs/github/',
       '/docs/autocomplete/',
       '/docs/news/',
       '/docs/images/',
       '/docs/videos/',
       '/docs/flights/',
+      '/docs/hotels/',
       '/docs/places/',
       '/docs/screenshots/',
       '/docs/finance/',
@@ -104,7 +113,7 @@ describe('agent-readable site Markdown', () => {
       /\boembed\b/i,
       /\brss\b/i,
       /\batom\b/i,
-      /react-tweet/i,
+      /fxtwitter/i,
       /linkedom/i,
       /readability/i,
       /turndown/i,
@@ -125,6 +134,10 @@ describe('agent-readable site Markdown', () => {
       /photon/i,
       /komoot/i,
       /suggestqueries\.google/i,
+      /TravelFrontendUi/i,
+      /tbm=map/i,
+      /overlaybfpr/i,
+      /virtualearth/i,
     ];
 
     for (const document of [...publicDocuments, ...agentMarkdown]) {
