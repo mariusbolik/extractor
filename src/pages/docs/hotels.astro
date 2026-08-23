@@ -1,0 +1,78 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+
+export const prerender = true;
+const title = 'Hotel search API — Webstractor';
+const description = 'Search public hotel listings by destination and stay dates. Results include available prices, ratings, and coordinates as Markdown or schema-v1 JSON.';
+---
+
+<DocsLayout {title} {description} path="/docs/hotels/">
+  <p class="!mt-0 font-mono text-[0.78rem] font-extrabold uppercase tracking-[0.14em]">Hotel search</p>
+  <h1>Search public hotel listings.</h1>
+  <p>Look up public hotel options for a destination and stay window. Results are normalized as readable Markdown or schema-v1 JSON, with available prices in currency minor units, guest ratings, star class, and coordinates. Prices and availability can change. This is not a booking API.</p>
+
+  <pre><code>curl --get 'https://api.webstractor.com/v1/hotels' \
+  --data-urlencode 'q=New York' \
+  --data-urlencode 'checkIn=2026-10-01' \
+  --data-urlencode 'checkOut=2026-10-03' \
+  --data-urlencode 'adults=2' \
+  --data-urlencode 'currency=USD' \
+  --data-urlencode 'limit=10' \
+  --data-urlencode 'format=json'</code></pre>
+
+  <h2>Parameters</h2>
+  <table>
+    <thead><tr><th>Parameter</th><th>Required</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>q</code></td><td>Yes</td><td>Destination city, neighborhood, or hotel-area query.</td></tr>
+      <tr><td><code>checkIn</code></td><td>Yes</td><td>Check-in date as <code>YYYY-MM-DD</code>.</td></tr>
+      <tr><td><code>checkOut</code></td><td>Yes</td><td>Check-out date as <code>YYYY-MM-DD</code>. Must be after check-in.</td></tr>
+      <tr><td><code>adults</code></td><td>No</td><td>1–9 adult guests. Default: <code>2</code>.</td></tr>
+      <tr><td><code>currency</code></td><td>No</td><td>Three-letter ISO currency used for prices. Default: <code>USD</code>.</td></tr>
+      <tr><td><code>limit</code></td><td>No</td><td>1–20 ordered listings. Default: <code>10</code>.</td></tr>
+      <tr><td><code>language</code></td><td>No</td><td>Canonical BCP 47 language tag. Default: <code>en-US</code>.</td></tr>
+      <tr><td><code>country</code></td><td>No</td><td>Two-letter ISO country code. Default: <code>US</code>.</td></tr>
+      <tr><td><code>format</code></td><td>No</td><td><code>json</code> (default) or <code>markdown</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>JSON response</h2>
+  <p>JSON uses schema version 1 with <code>type: "feed"</code> and <code>source: "hotel-search"</code>. Listings are <code>document</code> items. A <code>hotelPrice</code> is an integer in the returned currency’s minor unit; use <code>hotelPriceDisplay</code> for display. Ratings and star class appear only when available. Booking links and session tokens are omitted.</p>
+  <pre><code>{`{
+  "schemaVersion": 1,
+  "type": "feed",
+  "source": "hotel-search",
+  "attributes": {
+    "feedType": "hotel-search",
+    "query": "New York",
+    "hotelCheckIn": "2026-10-01",
+    "hotelCheckOut": "2026-10-03",
+    "hotelAdults": 2,
+    "hotelCurrency": "USD",
+    "resultCount": 1
+  },
+  "items": [
+    {
+      "type": "document",
+      "source": "hotel-search",
+      "title": "Example Hotel",
+      "attributes": {
+        "hotelPrice": 47000,
+        "hotelCurrency": "USD",
+        "hotelPriceDisplay": "$470",
+        "hotelRating": 4.1,
+        "hotelReviewCount": 220,
+        "hotelStars": 4
+      }
+    }
+  ]
+}`}</code></pre>
+
+  <h2>Behavior</h2>
+  <ul>
+    <li>Successful requests are cached for up to one hour. Identical cache hits are not billed and bypass upstream work.</li>
+    <li>Hotel search uses the standard 60 requests per client per minute limit.</li>
+    <li>Prices and availability can change. Results are public listings, not reservations.</li>
+    <li>Traveller identity, payment data, and booking actions are not accepted.</li>
+  </ul>
+</DocsLayout>
