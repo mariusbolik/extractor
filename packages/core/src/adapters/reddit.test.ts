@@ -25,6 +25,7 @@ describe('Reddit old-page rescue', () => {
     const fetcher = vi.fn<typeof fetch>(async (input, init) => {
       const url = new URL(String(input));
       expect(init?.method).toBe('GET');
+      expect(new Headers(init?.headers).get('User-Agent')).toBe('observe.social/1.0 (+https://observe.social; public social signal observation)');
       if (url.hostname === 'www.reddit.com' && url.pathname.endsWith('/.rss')) {
         return new Response('rate limited', { status: 429 });
       }
@@ -67,9 +68,12 @@ describe('Reddit old-page rescue', () => {
       <title>Reddit</title>
       <entry><title>A public post</title><link rel="alternate" href="https://www.reddit.com/r/webdev/comments/abc123/a_public_post/"/><author><name>/u/example_user</name></author><updated>2026-08-12T18:00:00Z</updated><content type="html">&lt;p&gt;Feed body.&lt;/p&gt;</content></entry>
     </feed>`;
-    const fetcher = vi.fn<typeof fetch>(async () => new Response(feed, {
-      headers: { 'Content-Type': 'application/atom+xml' },
-    }));
+    const fetcher = vi.fn<typeof fetch>(async (_input, init) => {
+      expect(new Headers(init?.headers).get('User-Agent')).toBe('observe.social/1.0 (+https://observe.social; public social signal observation)');
+      return new Response(feed, {
+        headers: { 'Content-Type': 'application/atom+xml' },
+      });
+    });
 
     const result = await extractReddit(
       new URL('https://www.reddit.com/r/webdev/comments/abc123/a_public_post/'),

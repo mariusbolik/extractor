@@ -12,6 +12,11 @@ const parser = new XMLParser({
   processEntities: true,
 });
 
+// Reddit's public endpoints ask clients to identify their application. Keep
+// this honest and stable: it is neither a browser impersonation nor a rotating
+// identifier, and it gives Reddit a meaningful contact URL for this traffic.
+const REDDIT_USER_AGENT = 'observe.social/1.0 (+https://observe.social; public social signal observation)';
+
 function list<T>(value: T | T[] | undefined): T[] {
   if (value === undefined) return [];
   return Array.isArray(value) ? value : [value];
@@ -34,7 +39,9 @@ function makeRssUrl(url: URL): URL {
   let path = url.pathname.replace(/\/+$/, '').replace(/\.rss$/i, '');
   if (!path) path = '/';
   const suffix = path === '/' ? '.rss' : `${path}/.rss`;
-  return new URL(`https://www.reddit.com${suffix}`);
+  const rss = new URL(`https://www.reddit.com${suffix}`);
+  rss.search = url.search;
+  return rss;
 }
 
 function oldRedditUrl(url: URL): URL {
@@ -72,6 +79,7 @@ async function extractOldRedditPost(
     oldRedditUrl(url),
     dependencies.fetcher ?? fetch,
     'text/html, application/xhtml+xml;q=0.9',
+    { 'User-Agent': REDDIT_USER_AGENT },
   );
   const { document } = parseHTML(response.body);
   const post = document.querySelector('.thing.link[data-type="link"], .thing.link[data-fullname^="t3_"]');
@@ -138,6 +146,7 @@ export async function extractReddit(
       rssUrl,
       dependencies.fetcher ?? fetch,
       'application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9',
+      { 'User-Agent': REDDIT_USER_AGENT },
     );
   } catch (error) {
     if (isPost) return extractOldRedditPost(url, dependencies);
