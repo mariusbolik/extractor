@@ -4,8 +4,8 @@ export const prerender = true;
 
 const endpoint = 'https://webstractor.com/mcp';
 const card = {
-  serverInfo: { name: 'webstractor.com', version: '1.14.0' },
-  description: 'Search webpages, current news, public images, public videos, places, stocks, and market movers; resolve exact public X handles; or extract supported public URLs—including Hacker News pages, X profiles and posts, public Wikipedia articles, and public WeChat Official Account articles—as clean Markdown or normalized JSON. Finance results support requested quote currencies and include an MCP Apps price chart for compatible chats.',
+  serverInfo: { name: 'webstractor.com', version: '1.15.0' },
+  description: 'Discover trending GitHub repositories; search webpages, current news, public images, public videos, places, hotels, stocks, and market movers; resolve exact public X handles; or extract supported public URLs as clean Markdown or normalized JSON. Finance results support requested quote currencies and include an MCP Apps price chart for compatible chats.',
   transport: {
     type: 'streamable-http',
     endpoint,
@@ -33,6 +33,11 @@ const card = {
       inputs: ['query', 'format', 'limit', 'language', 'country', 'site'],
     },
     {
+      name: 'discover_github_trends',
+      description: 'Discover public repositories with current star momentum by window and optional programming language.',
+      inputs: ['timeframe', 'programmingLanguage', 'limit', 'format'],
+    },
+    {
       name: 'get_x_profile',
       description: 'Resolve one exact public X handle.',
       inputs: ['handle', 'format'],
@@ -51,6 +56,11 @@ const card = {
       name: 'search_places',
       description: 'Resolve named public places and addresses into coordinates and normalized address fields.',
       inputs: ['query', 'format', 'limit', 'language', 'country', 'lat', 'lon', 'type'],
+    },
+    {
+      name: 'search_hotels',
+      description: 'Find public hotel listings for a destination and stay dates, with available prices and ratings.',
+      inputs: ['query', 'checkIn', 'checkOut', 'format', 'limit', 'adults', 'currency', 'language', 'country'],
     },
     {
       name: 'search_news',

@@ -14,6 +14,8 @@ import {
   runPublicMarketData,
   runPublicMarketMovers,
   runPublicNewsSearch,
+  runPublicHotelSearch,
+  runPublicGitHubTrends,
   runPublicPlaceSearch,
   runPublicSearch,
   runPublicStockSearch,
@@ -92,7 +94,7 @@ function searchApiRequestFor(
 
 function verticalSearchApiRequestFor(
   requestInfo: Request | undefined,
-  path: '/api/news' | '/api/images' | '/api/videos' | '/api/places' | '/api/x/users' | '/api/finance/search',
+  path: '/api/news' | '/api/images' | '/api/videos' | '/api/places' | '/api/hotels' | '/api/x/users' | '/api/finance/search',
   query: string,
   _format: 'json' | 'markdown',
   limit: number,
@@ -136,6 +138,22 @@ function marketMoversApiRequestFor(
   url.searchParams.set('list', list);
   url.searchParams.set('format', 'json');
   url.searchParams.set('limit', String(limit));
+  return new Request(url, { method: 'GET' });
+}
+
+function githubTrendsApiRequestFor(
+  requestInfo: Request | undefined,
+  _format: 'json' | 'markdown',
+  timeframe: '1d' | '7d' | '30d',
+  limit: number,
+  programmingLanguage?: string,
+): Request {
+  const origin = requestInfo ? new URL(requestInfo.url).origin : PRODUCTION_ORIGIN;
+  const url = new URL('/api/github/trends', origin);
+  url.searchParams.set('format', 'json');
+  url.searchParams.set('timeframe', timeframe);
+  url.searchParams.set('limit', String(limit));
+  if (programmingLanguage) url.searchParams.set('programmingLanguage', programmingLanguage);
   return new Request(url, { method: 'GET' });
 }
 
@@ -265,9 +283,9 @@ async function placeSearchToolResult(
  */
 function createExtractorMcpServer(context: McpRequestContext): McpServer {
   const server = new McpServer(
-    { name: 'webstractor.com', version: '1.14.0' },
+    { name: 'webstractor.com', version: '1.15.0' },
     {
-      instructions: 'Use extract_public_url when a user names a known public URL or domain and asks to read, extract, summarize, analyze, or retrieve its current content. It supports Hacker News stories, profiles, listings, and story-search URLs; exact public X profile and post URLs; public Wikipedia article URLs; and exact public WeChat Official Account article URLs as well as other supported public pages. Pass a requested page topic, such as pricing, in focus. Use search_web for public webpage discovery and pass site when discovery must stay on one hostname. Use get_x_profile only when the user supplies an exact X handle. Use search_news for current coverage, search_images for openly licensed images, and search_videos for public videos; for a named creator’s latest upload, pass creator, sort=date, and limit=1. Use search_places for named places, addresses, businesses, landmarks, and local categories; pass optional coordinates for nearby-result bias. Use search_stocks when a company or crypto asset name must be resolved to a market symbol, selecting the matching instrument family. Use get_market_movers for daily gainers, losers, and most-active equity rankings. Use get_market_data for current market snapshots with bounded history. When a user requests a currency such as EUR, pass it as quote to get_market_data; do not make a second currency-pair call. get_market_data returns typed schema-v1 data and offers an inline price chart in MCP Apps-capable chats. Extract promising webpage result URLs when full content is needed. Prefer Markdown for reading and JSON for typed fields. Never send credentials or private URLs, and do not use these tools to bypass access controls.',
+      instructions: 'Use extract_public_url when a user names a known public URL or domain and asks to read, extract, summarize, analyze, or retrieve its current content. It supports Hacker News stories, profiles, listings, and story-search URLs; exact public X profile and post URLs; public Wikipedia article URLs; and exact public WeChat Official Account article URLs as well as other supported public pages. Pass a requested page topic, such as pricing, in focus. Use search_web for public webpage discovery and pass site when discovery must stay on one hostname. Use discover_github_trends for rising public repositories, selecting a time window and optional programming language. Use get_x_profile only when the user supplies an exact X handle. Use search_news for current coverage, search_images for openly licensed images, and search_videos for public videos; for a named creator’s latest upload, pass creator, sort=date, and limit=1. Use search_places for named places, addresses, businesses, landmarks, and local categories; pass optional coordinates for nearby-result bias. Use search_hotels for public hotel listings with a destination and stay dates. Use search_stocks when a company or crypto asset name must be resolved to a market symbol, selecting the matching instrument family. Use get_market_movers for daily gainers, losers, and most-active equity rankings. Use get_market_data for current market snapshots with bounded history. When a user requests a currency such as EUR, pass it as quote to get_market_data; do not make a second currency-pair call. get_market_data returns typed schema-v1 data and offers an inline price chart in MCP Apps-capable chats. Extract promising webpage result URLs when full content is needed. Prefer Markdown for reading and JSON for typed fields. Never send credentials or private URLs, and do not use these tools to bypass access controls.',
     },
   );
 
@@ -483,10 +501,73 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
   );
 
   server.registerTool(
+    'search_hotels',
+    {
+      title: 'Search public hotels',
+      description: 'Find public hotel listings for a destination and stay window. Returns names, available prices, ratings, and coordinates. Prices and availability can change. This is not a booking tool.',
+      inputSchema: z.object({
+        query: z.string().trim().min(1).max(200).describe('Destination city, neighborhood, or hotel-area query.'),
+        checkIn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('Check-in date as YYYY-MM-DD.'),
+        checkOut: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('Check-out date as YYYY-MM-DD. Must be after check-in.'),
+        format: z.enum(['markdown', 'json']).default('json').describe('JSON for typed hotel fields or Markdown for a readable list.'),
+        limit: z.number().int().min(1).max(20).default(10).describe('Maximum number of ordered hotel listings.'),
+        adults: z.number().int().min(1).max(9).default(2).describe('Number of adult guests.'),
+        currency: z.string().trim().regex(/^[A-Za-z]{3}$/).transform((value) => value.toUpperCase()).default('USD').describe('Three-letter ISO display currency.'),
+        language: z.string().trim().min(2).max(35).default('en-US').describe('Canonical BCP 47 result language.'),
+        country: z.string().trim().regex(/^[A-Za-z]{2}$/).transform((value) => value.toUpperCase()).default('US').describe('Two-letter search country.'),
+      }),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+    },
+    async ({ query, checkIn, checkOut, format, limit, adults, currency, language, country }) => {
+      try {
+        const apiRequest = verticalSearchApiRequestFor(context.requestInfo, '/api/hotels', query, format, limit, {
+          checkIn,
+          checkOut,
+          adults,
+          currency,
+          language,
+          country,
+        });
+        const cache = (caches as CacheStorage & { default: Cache }).default;
+        const cacheKey = apiCacheKey(apiRequest);
+        const cached = await cache.match(cacheKey);
+        if (cached) {
+          const representation = await cachedToolRepresentation(cached, '/api/hotels', format);
+          return {
+            content: [{ type: 'text' as const, text: representation.text }],
+            ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+          };
+        }
+        const search = await meteredMcpMiss(context, () => runPublicHotelSearch(
+          query,
+          checkIn,
+          checkOut,
+          clientKeyFor(context.requestInfo),
+          env,
+          { limit, adults, currency, language, country, resultUrl: apiRequest.url },
+        ));
+        const representation = toolRepresentation(search.result, '/api/hotels', format);
+        await cache.put(cacheKey, canonicalResultResponse(search.result, search.ttl));
+        return {
+          content: [{ type: 'text' as const, text: representation.text }],
+          ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+        };
+      } catch (error) {
+        return mcpError(error);
+      }
+    },
+  );
+
+  server.registerTool(
     'search_places',
     {
       title: 'Search named places',
-      description: 'Resolve a named public place or address into normalized results with coordinates, address fields, categories, and canonical map links.',
+      description: 'Resolve a named public place or address into normalized results with coordinates, address fields, categories, images, ratings, open/closed status, and canonical map links.',
       inputSchema: PLACE_SEARCH_INPUT_SCHEMA,
       annotations: {
         readOnlyHint: true,
@@ -555,6 +636,57 @@ function createExtractorMcpServer(context: McpRequestContext): McpServer {
         // so it writes the shared entry synchronously before returning.
         const representation = toolRepresentation(search.result, '/api/search', format);
         await cache.put(cacheKey, canonicalResultResponse(search.result, search.ttl));
+        return {
+          content: [{ type: 'text' as const, text: representation.text }],
+          ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+        };
+      } catch (error) {
+        return mcpError(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    'discover_github_trends',
+    {
+      title: 'Discover trending GitHub repositories',
+      description: 'Discover public repositories with current star momentum. Choose a one-day, seven-day, or thirty-day window and optionally restrict results to one programming language.',
+      inputSchema: z.object({
+        timeframe: z.enum(['1d', '7d', '30d']).default('1d').describe('Repository momentum window.'),
+        programmingLanguage: z.string().trim().min(1).max(50).regex(/^[A-Za-z0-9 ._+#-]+$/).optional().describe('Optional programming language such as TypeScript, Python, or C++.'),
+        limit: z.number().int().min(1).max(25).default(10).describe('Maximum number of ranked repositories.'),
+        format: z.enum(['markdown', 'json']).default('json').describe('JSON for typed repository metrics or Markdown for a readable ranked list.'),
+      }),
+      outputSchema: PublicJsonExtractionResponseSchema,
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    async ({ timeframe, programmingLanguage, limit, format }) => {
+      try {
+        const apiRequest = githubTrendsApiRequestFor(
+          context.requestInfo,
+          format,
+          timeframe,
+          limit,
+          programmingLanguage,
+        );
+        const cache = (caches as CacheStorage & { default: Cache }).default;
+        const cacheKey = apiCacheKey(apiRequest);
+        const cached = await cache.match(cacheKey);
+        if (cached) {
+          const representation = await cachedToolRepresentation(cached, '/api/github/trends', format);
+          return {
+            content: [{ type: 'text' as const, text: representation.text }],
+            ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),
+          };
+        }
+
+        const trends = await meteredMcpMiss(context, () => runPublicGitHubTrends(
+          clientKeyFor(context.requestInfo),
+          env,
+          { timeframe, programmingLanguage, limit, resultUrl: apiRequest.url },
+        ));
+        const representation = toolRepresentation(trends.result, '/api/github/trends', format);
+        await cache.put(cacheKey, canonicalResultResponse(trends.result, trends.ttl));
         return {
           content: [{ type: 'text' as const, text: representation.text }],
           ...(representation.structuredContent ? { structuredContent: representation.structuredContent } : {}),

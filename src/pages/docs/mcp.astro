@@ -51,6 +51,9 @@ const description = 'Connect an MCP client to webstractor.com for webpage, news,
   </table>
   <p>Use <code>search_web</code> for discovery and <code>extract_public_url</code> for the full content of a selected result.</p>
 
+  <h3><code>discover_github_trends</code></h3>
+  <p>Discover public GitHub repositories with current star momentum. Select <code>timeframe=1d|7d|30d</code>, an optional <code>programmingLanguage</code>, a limit from 1 to 25, and JSON or Markdown. The tool shares the <a href="/docs/github/">GitHub trends API</a> cache and returns ranked repository metrics as schema-v1 structured content.</p>
+
   <h3><code>get_x_profile</code></h3>
   <p>Resolve one exact public X handle, with or without <code>@</code>. Results include the canonical profile link and available profile metadata. Use <code>extract_public_url</code> with an exact X profile URL when recent profile posts are needed.</p>
 
@@ -61,7 +64,10 @@ const description = 'Connect an MCP client to webstractor.com for webpage, news,
   <p>Find public video pages with available creator, publication time, description, duration, and thumbnail metadata. It accepts a required <code>query</code>, optional <code>creator</code>, <code>format</code>, a <code>limit</code> from 1 to 20, language and country controls, <code>platform=any|youtube</code>, and <code>sort=relevance|date</code>. Set <code>creator</code>, <code>sort=date</code>, and <code>limit=1</code> for a named creator’s latest upload. JSON calls include schema-v1 structured content for compatible AI chats.</p>
 
   <h3><code>search_places</code></h3>
-  <p>Resolve addresses, businesses, landmarks, and local categories into coordinates, normalized address fields, categories, and canonical map links. It accepts the place GET API’s <code>language</code>, optional <code>country</code>, paired <code>lat</code>/<code>lon</code> bias, and <code>type</code> controls. Publicly unavailable ratings and reviews are omitted.</p>
+  <p>Resolve addresses, businesses, landmarks, and local categories into coordinates, normalized address fields, categories, images, ratings, open/closed status, and canonical map links. It accepts the place GET API’s <code>language</code>, optional <code>country</code>, paired <code>lat</code>/<code>lon</code> bias, and <code>type</code> controls. Publicly unavailable ratings and reviews are omitted.</p>
+
+  <h3><code>search_hotels</code></h3>
+  <p>Find public hotel listings for a destination and stay window. It accepts a required <code>query</code>, <code>checkIn</code>, and <code>checkOut</code>, plus optional <code>adults</code>, <code>currency</code>, locale, limit, and format. Prices use integer currency minor units. Booking links are omitted. Prices and availability can change.</p>
 
   <h3><code>search_news</code></h3>
   <p>Search current public news with a query, format, limit from 1 to 50, language, country, and optional <code>timeframe</code> of <code>any</code>, <code>1h</code>, <code>1d</code>, <code>7d</code>, or <code>30d</code>.</p>
