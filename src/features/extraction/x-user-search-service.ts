@@ -5,9 +5,9 @@ import {
   type PublicExtractionResult,
   type XUserSearchDependencies,
 } from '@webstractor/core';
-import { createXGuestFetcher } from './x-guest-transport';
+import { createGetXApiFetcher } from './getxapi-transport';
 
-type XUserSearchRuntime = Pick<Env, 'DB' | 'EXTRACT_RATE_LIMITER'>;
+type XUserSearchRuntime = Pick<Env, 'EXTRACT_RATE_LIMITER'> & { GETX_API_KEY?: string };
 
 export interface PublicXUserSearch {
   result: PublicExtractionResult;
@@ -25,8 +25,8 @@ export async function runPublicXUserSearch(
   return {
     result: toPublicExtractionResult(await searchXUsers(query, {
       ...options,
-      xGuestFetcher: options.xGuestFetcher
-        ?? createXGuestFetcher(runtime.DB, options.fetcher ?? fetch),
+      getXApiFetcher: options.getXApiFetcher
+        ?? createGetXApiFetcher(runtime.GETX_API_KEY, options.fetcher ?? fetch),
     })),
     ttl: 3_600,
   };

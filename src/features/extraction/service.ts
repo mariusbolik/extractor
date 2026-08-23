@@ -8,10 +8,11 @@ import {
   type PublicExtractionResult,
 } from '@webstractor/core';
 import { fetchCopartLotJson, renderPageHtml } from './browser';
-import { createXGuestFetcher } from './x-guest-transport';
+import { createGetXApiFetcher } from './getxapi-transport';
 
-type ExtractionRuntime = Pick<Env, 'BROWSER_RATE_LIMITER' | 'DB' | 'EXTRACT_RATE_LIMITER'> & {
+type ExtractionRuntime = Pick<Env, 'BROWSER_RATE_LIMITER' | 'EXTRACT_RATE_LIMITER'> & {
   BROWSER?: BrowserRun;
+  GETX_API_KEY?: string;
 };
 
 export interface PublicExtraction {
@@ -54,7 +55,7 @@ export async function runPublicExtraction(
   rawUrl: string,
   clientKey: string,
   runtime: ExtractionRuntime,
-  options: Pick<ExtractionDependencies, 'fetcher' | 'focus' | 'googleNewsFetcher'> = {},
+  options: Pick<ExtractionDependencies, 'fetcher' | 'focus' | 'getXApiFetcher' | 'googleNewsFetcher'> = {},
 ): Promise<PublicExtraction> {
   const rate = await runtime.EXTRACT_RATE_LIMITER.limit({ key: clientKey });
   if (!rate.success) {
@@ -63,10 +64,11 @@ export async function runPublicExtraction(
 
   const extracted = await extractUrl(rawUrl, {
     ...(options.fetcher ? { fetcher: options.fetcher } : {}),
+    getXApiFetcher: options.getXApiFetcher
+      ?? createGetXApiFetcher(runtime.GETX_API_KEY, options.fetcher ?? fetch),
     googleNewsFetcher: options.googleNewsFetcher
       ?? options.fetcher
       ?? workerGoogleNewsFetcher,
-    xGuestFetcher: createXGuestFetcher(runtime.DB, options.fetcher ?? fetch),
     ...(runtime.BROWSER
       ? { fetchCopartLot: (lotNumber: string) => fetchCopartLotJson(lotNumber, runtime.BROWSER!) }
       : {}),

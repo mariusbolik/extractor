@@ -1,11 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { fetchTweetMock, renderPageHtmlMock } = vi.hoisted(() => ({
-  fetchTweetMock: vi.fn(),
-  renderPageHtmlMock: vi.fn(),
-}));
-
-vi.mock('react-tweet/api', () => ({ fetchTweet: fetchTweetMock }));
+const { renderPageHtmlMock } = vi.hoisted(() => ({ renderPageHtmlMock: vi.fn() }));
 import { extractUrl } from './extract';
 import { toPublicExtractionResult } from './types';
 
@@ -560,37 +555,22 @@ describe('extractUrl', () => {
     );
   });
 
-  it('normalizes a public X post through the official oEmbed endpoint', async () => {
-    fetchTweetMock.mockResolvedValue({
-      data: {
-        lang: 'en',
-        isEdited: true,
-        possibly_sensitive: false,
-        in_reply_to_screen_name: 'ev',
-        in_reply_to_status_id_str: '10',
-        user: {
-          name: 'jack',
-          screen_name: 'jack',
-          profile_image_url_https: 'https://pbs.twimg.com/profile_images/jack_normal.jpg',
-          verified: true,
-        },
-        entities: { hashtags: [{ text: 'hello' }] },
-        favorite_count: 25,
-        conversation_count: 4,
-        retweet_count: 5,
-        quote_count: 2,
-        views: { count: '1000' },
-        mediaDetails: [{
-          type: 'photo', media_url_https: 'https://pbs.twimg.com/media/example.jpg', ext_alt_text: 'An example',
-          original_info: { width: 1200, height: 800 },
-        }],
-        quoted_tweet: { id_str: '11', text: 'A quoted public post', user: { screen_name: 'ev' } },
-      },
-    });
+  it('normalizes a public X post through FxTwitter', async () => {
     const fetcher = mockFetch(JSON.stringify({
-      author_name: 'jack',
-      author_url: 'https://x.com/jack',
-      html: '<blockquote><p>just setting up my twttr</p>— jack (@jack)</blockquote>',
+      code: 200,
+      status: {
+        type: 'status', id: '20', url: 'https://x.com/jack/status/20', text: 'just setting up my twttr',
+        created_at: '2006-03-21T20:50:14.000Z', lang: 'en', possibly_sensitive: false, views: 1000,
+        author: {
+          type: 'profile', id: '12', name: 'jack', screen_name: 'jack',
+          avatar_url: 'https://pbs.twimg.com/profile_images/jack_normal.jpg', verification: { verified: true },
+        },
+        raw_text: { facets: [{ type: 'hashtag', original: '#hello' }] },
+        likes: 25, replies: 4, reposts: 5, quotes: 2,
+        replying_to: { screen_name: 'ev', id: '10' },
+        quote: { id: '11', url: 'https://x.com/ev/status/11', text: 'A quoted public post', author: { screen_name: 'ev' } },
+        media: { all: [{ type: 'photo', url: 'https://pbs.twimg.com/media/example.jpg', altText: 'An example', width: 1200, height: 800 }] },
+      },
     }), 'application/json');
 
     const result = await extractUrl('https://x.com/jack/status/20', { fetcher });
@@ -600,224 +580,137 @@ describe('extractUrl', () => {
     expect(result.content).toContain('just setting up my twttr');
     expect(publicResult.attributes.authorImageUrl).toBe('https://pbs.twimg.com/profile_images/jack_normal.jpg');
     expect(publicResult.attributes).toMatchObject({
-      language: 'en', verified: true, edited: true, sensitive: false,
+      language: 'en', verified: true, sensitive: false,
       inReplyToUrl: 'https://x.com/ev/status/10', quotedPostUrl: 'https://x.com/ev/status/11',
       hashtags: ['hello'], likeCount: 25, replyCount: 4, repostCount: 5, quoteCount: 2, viewCount: 1000,
     });
     expect(publicResult.media[0]).toMatchObject({ alt: 'An example', width: 1200, height: 800 });
     expect(publicResult.content).toContain('A quoted public post');
     expect(publicResult).not.toHaveProperty('method');
-    expect(result.method).toBe('x-oembed');
-    expect(fetchTweetMock).toHaveBeenCalledTimes(1);
+    expect(result.method).toBe('fxtwitter-api');
+    expect(fetcher).toHaveBeenCalledWith(
+      expect.objectContaining({ hostname: 'api.fxtwitter.com', pathname: '/2/status/20' }),
+      expect.any(Object),
+    );
   });
 
-  it('keeps the official X result when avatar enrichment is unavailable', async () => {
-    fetchTweetMock.mockRejectedValue(new Error('Syndication unavailable'));
-    const fetcher = mockFetch(JSON.stringify({
-      author_name: 'jack',
-      author_url: 'https://x.com/jack',
-      html: '<blockquote><p>just setting up my twttr</p>— jack (@jack)</blockquote>',
-    }), 'application/json');
-
-    const result = await extractUrl('https://x.com/jack/status/20', { fetcher });
-    expect(result.method).toBe('x-oembed');
-    expect(result.attributes).not.toHaveProperty('authorImageUrl');
+  it('returns a normal not-found error when FxTwitter has no public X post', async () => {
+    await expect(extractUrl('https://x.com/jack/status/20', {
+      fetcher: mockFetch(JSON.stringify({ code: 404 }), 'application/json'),
+    })).rejects.toMatchObject({ code: 'not_found', status: 404 });
   });
 
-  it('keeps the server-side X adapter as an oEmbed fallback', async () => {
-    fetchTweetMock.mockResolvedValue({
-      data: {
-        __typename: 'Tweet',
-        id_str: '20',
-        text: 'just setting up my twttr',
-        created_at: '2006-03-21T20:50:14.000Z',
-        user: {
-          name: 'jack',
-          screen_name: 'jack',
-          profile_image_url_https: 'https://pbs.twimg.com/profile_images/jack_normal.jpg',
+  it('falls back to GetXAPI when FxTwitter cannot return an exact X post', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => new Response('Unavailable', { status: 503 }));
+    const getXApiFetcher = vi.fn<typeof fetch>(async (input) => {
+      const endpoint = new URL(String(input));
+      expect(endpoint.pathname).toBe('/twitter/tweet/detail');
+      expect(endpoint.searchParams.get('id')).toBe('20');
+      return Response.json({
+        status: 'success',
+        data: {
+          type: 'tweet', id: '20', url: 'https://x.com/jack/status/20', text: 'just setting up my twttr',
+          createdAt: 'Tue Mar 21 20:50:14 +0000 2006', lang: 'en', likeCount: 25, replyCount: 4,
+          retweetCount: 5, quoteCount: 2, viewCount: 1000,
+          author: { type: 'user', id: '12', name: 'jack', userName: 'jack', isBlueVerified: true },
         },
-        entities: { hashtags: [{ text: 'firstpost' }] },
-        favorite_count: 100,
-        conversation_count: 8,
-      },
+      });
     });
 
-    const result = await extractUrl('https://x.com/jack/status/20', {
-      fetcher: mockFetch('Not found', 'text/plain', 404),
+    const result = await extractUrl('https://x.com/jack/status/20', { fetcher, getXApiFetcher });
+    expect(result).toMatchObject({
+      type: 'post', source: 'x', method: 'getxapi', id: '20',
+      attributes: { handle: '@jack', verified: true, likeCount: 25, repostCount: 5, viewCount: 1000 },
     });
-    const publicResult = toPublicExtractionResult(result);
-    expect(result.source).toBe('x');
-    expect(result.author).toBe('jack (@jack)');
-    expect(result.content).toContain('just setting up my twttr');
-    expect(publicResult.attributes.authorImageUrl).toBe('https://pbs.twimg.com/profile_images/jack_normal.jpg');
-    expect(publicResult.attributes).toMatchObject({ hashtags: ['firstpost'], likeCount: 100, replyCount: 8 });
-    expect(publicResult).not.toHaveProperty('method');
-    expect(result.method).toBe('react-tweet');
+    expect(toPublicExtractionResult(result)).not.toHaveProperty('method');
   });
 
-  it('returns an X profile with recent public posts through the injected guest transport', async () => {
-    const profile = {
-      data: {
-        user: {
-          result: {
-            __typename: 'User',
-            rest_id: '32499999',
-            is_blue_verified: true,
-            core: { screen_name: 'Cloudflare', name: 'Cloudflare' },
-            profile_bio: { description: 'Helping build a better Internet.' },
-            relationship_counts: { followers: 300000, following: 5000 },
-            tweet_counts: { tweets: 48000 },
-            avatar: { image_url: 'https://pbs.twimg.com/profile_images/cloudflare.jpg' },
-            banner: { image_url: 'https://pbs.twimg.com/profile_banners/cloudflare.jpg' },
+  it('returns an X profile with recent public posts through FxTwitter', async () => {
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      const endpoint = new URL(String(input));
+      if (endpoint.pathname === '/2/profile/Cloudflare') {
+        return Response.json({
+          code: 200,
+          user: {
+            type: 'profile', id: '32499999', name: 'Cloudflare', screen_name: 'Cloudflare',
+            description: 'Helping build a better Internet.', avatar_url: 'https://pbs.twimg.com/profile_images/cloudflare.jpg',
+            banner_url: 'https://pbs.twimg.com/profile_banners/cloudflare.jpg', followers: 300000, following: 5000,
+            statuses: 48000, verification: { verified: true },
           },
-        },
-      },
-    };
-    const timeline = {
-      data: {
-        user: {
-          result: {
-            timeline: {
-              timeline: {
-                instructions: [{
-                  type: 'TimelineAddEntries',
-                  entries: [{
-                    content: {
-                      __typename: 'TimelineTimelineItem',
-                      itemContent: {
-                        __typename: 'TimelineTweet',
-                        tweet_results: {
-                          result: {
-                            __typename: 'Tweet',
-                            rest_id: '2086800991945425033',
-                            core: {
-                              user_results: {
-                                result: {
-                                  __typename: 'User',
-                                  is_blue_verified: true,
-                                  core: { screen_name: 'Cloudflare', name: 'Cloudflare' },
-                                  avatar: { image_url: 'https://pbs.twimg.com/profile_images/cloudflare.jpg' },
-                                },
-                              },
-                            },
-                            views: { count: '1200' },
-                            legacy: {
-                              id_str: '2086800991945425033',
-                              full_text: 'A recent public X post. #Internet',
-                              created_at: 'Mon Aug 10 16:00:00 +0000 2026',
-                              lang: 'en',
-                              favorite_count: 20,
-                              reply_count: 2,
-                              retweet_count: 3,
-                              quote_count: 1,
-                              entities: { hashtags: [{ text: 'Internet' }] },
-                              extended_entities: {
-                                media: [{
-                                  type: 'photo',
-                                  media_url_https: 'https://pbs.twimg.com/media/public.jpg',
-                                  ext_alt_text: 'A public image',
-                                  original_info: { width: 1200, height: 630 },
-                                }],
-                              },
-                            },
-                          },
-                        },
-                      },
-                    },
-                  }, {
-                    content: {
-                      __typename: 'TimelineTimelineItem',
-                      itemContent: {
-                        __typename: 'TimelineTweet',
-                        tweet_results: {
-                          result: {
-                            __typename: 'Tweet',
-                            rest_id: '2087590078495240309',
-                            core: {
-                              user_results: {
-                                result: {
-                                  __typename: 'User',
-                                  is_blue_verified: true,
-                                  core: { screen_name: 'Cloudflare', name: 'Cloudflare' },
-                                },
-                              },
-                            },
-                            legacy: {
-                              id_str: '2087590078495240309',
-                              full_text: 'The newest public X post.',
-                              created_at: 'Wed Aug 12 17:20:34 +0000 2026',
-                              lang: 'en',
-                            },
-                          },
-                        },
-                      },
-                    },
-                  }],
-                }],
-              },
-            },
+        });
+      }
+      return Response.json({
+        code: 200,
+        results: [
+          {
+            type: 'status', id: '2086800991945425033', url: 'https://x.com/Cloudflare/status/2086800991945425033',
+            text: 'A recent public X post. #Internet', created_at: 'Mon Aug 10 16:00:00 +0000 2026', lang: 'en',
+            author: { type: 'profile', id: '32499999', name: 'Cloudflare', screen_name: 'Cloudflare', avatar_url: 'https://pbs.twimg.com/profile_images/cloudflare.jpg', verification: { verified: true } },
+            raw_text: { facets: [{ type: 'hashtag', original: '#Internet' }] }, likes: 20, replies: 2, reposts: 3, quotes: 1, views: 1200,
+            media: { all: [{ type: 'photo', url: 'https://pbs.twimg.com/media/public.jpg', altText: 'A public image', width: 1200, height: 630 }] },
           },
-        },
-      },
-    };
-    const xGuestFetcher = vi.fn<typeof fetch>(async (input) => {
-      const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
-      const body = requestUrl.pathname.endsWith('/UserByScreenName') ? profile : timeline;
-      return Response.json(body);
+          {
+            type: 'status', id: '2087590078495240309', url: 'https://x.com/Cloudflare/status/2087590078495240309',
+            text: 'The newest public X post.', created_at: 'Wed Aug 12 17:20:34 +0000 2026', lang: 'en',
+            author: { type: 'profile', id: '32499999', name: 'Cloudflare', screen_name: 'Cloudflare' }, raw_text: { facets: [] }, media: { all: [] },
+          },
+        ],
+      });
     });
-
-    const result = await extractUrl('https://x.com/Cloudflare', { xGuestFetcher });
+    const result = await extractUrl('https://x.com/Cloudflare', { fetcher });
     const publicResult = toPublicExtractionResult(result);
 
     expect(result).toMatchObject({
-      source: 'x',
-      type: 'profile',
-      method: 'x-guest',
-      id: '32499999',
-      url: 'https://x.com/Cloudflare',
+      source: 'x', type: 'profile', method: 'fxtwitter-api', id: '32499999', url: 'https://x.com/Cloudflare',
       author: 'Cloudflare (@Cloudflare)',
       attributes: {
-        handle: '@Cloudflare',
-        biography: 'Helping build a better Internet.',
-        verified: true,
-        followerCount: 300000,
-        followingCount: 5000,
-        postCount: 48000,
+        handle: '@Cloudflare', biography: 'Helping build a better Internet.', verified: true,
+        followerCount: 300000, followingCount: 5000, postCount: 48000,
       },
     });
-    expect(result.items).toHaveLength(2);
-    expect(result.items?.map((item) => item.id)).toEqual([
-      '2087590078495240309',
-      '2086800991945425033',
-    ]);
-    expect(result.publishedAt).toBe('2026-08-12T17:20:34.000Z');
-    expect(result.items![1]).toMatchObject({
-      type: 'post',
-      id: '2086800991945425033',
-      author: 'Cloudflare (@Cloudflare)',
-      publishedAt: '2026-08-10T16:00:00.000Z',
-      attributes: {
-        hashtags: ['Internet'],
-        likeCount: 20,
-        replyCount: 2,
-        repostCount: 3,
-        quoteCount: 1,
-        viewCount: 1200,
-        mediaType: 'image',
-      },
+    expect(result.items?.map((item) => item.id)).toEqual(['2087590078495240309', '2086800991945425033']);
+    expect(result.items?.[1]).toMatchObject({
+      type: 'post', author: 'Cloudflare (@Cloudflare)', publishedAt: '2026-08-10T16:00:00.000Z',
+      attributes: { hashtags: ['Internet'], likeCount: 20, replyCount: 2, repostCount: 3, quoteCount: 1, viewCount: 1200, mediaType: 'image' },
     });
-    expect(result.items![1].media[0]).toMatchObject({
-      url: 'https://pbs.twimg.com/media/public.jpg',
-      alt: 'A public image',
-      width: 1200,
-      height: 630,
-    });
+    expect(result.items?.[1]?.media[0]).toMatchObject({ url: 'https://pbs.twimg.com/media/public.jpg', alt: 'A public image', width: 1200, height: 630 });
     expect(publicResult).not.toHaveProperty('method');
-    expect(xGuestFetcher).toHaveBeenCalledTimes(2);
-    for (const [input] of xGuestFetcher.mock.calls) {
-      expect(new URL(input instanceof Request ? input.url : input.toString()).hostname).toBe('api.x.com');
-    }
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    for (const [input] of fetcher.mock.calls) expect(new URL(String(input)).hostname).toBe('api.fxtwitter.com');
   });
+
+  it('falls back to GetXAPI when the FxTwitter profile timeline is unavailable', async () => {
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      const endpoint = new URL(String(input));
+      if (endpoint.pathname === '/2/profile/Cloudflare') {
+        return Response.json({
+          code: 200,
+          user: { type: 'profile', id: '32499999', name: 'Cloudflare', screen_name: 'Cloudflare' },
+        });
+      }
+      return new Response('Unavailable', { status: 503 });
+    });
+    const getXApiFetcher = vi.fn<typeof fetch>(async (input) => {
+      const endpoint = new URL(String(input));
+      expect(endpoint.pathname).toBe('/twitter/user/tweets');
+      expect(endpoint.searchParams.get('userId')).toBe('32499999');
+      return Response.json({
+        userId: '32499999',
+        tweets: [{
+          type: 'tweet', id: '2087590078495240309', text: 'The newest public X post.',
+          createdAt: 'Wed Aug 12 17:20:34 +0000 2026',
+          author: { type: 'user', id: '32499999', name: 'Cloudflare', userName: 'Cloudflare' },
+        }],
+      });
+    });
+
+    const result = await extractUrl('https://x.com/Cloudflare', { fetcher, getXApiFetcher });
+    expect(result).toMatchObject({
+      type: 'profile', source: 'x', method: 'getxapi', id: '32499999',
+      items: [{ type: 'post', id: '2087590078495240309', source: 'x' }],
+    });
+  });
+
 
   it('uses an advertised WordPress post endpoint before Browser Rendering', async () => {
     const html = '<html><head><link rel="alternate" type="application/json" href="https://example.com/wp-json/wp/v2/posts/42"></head><body><div id="app"></div><script src="/app.js"></script></body></html>';
