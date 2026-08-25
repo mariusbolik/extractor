@@ -7,6 +7,7 @@ A public, cache-first social monitoring and web-intelligence API with a hosted M
 - Generic public webpages, articles, product details, and repeated product listings.
 - Public PDF URLs plus bounded PDF file uploads with embedded text.
 - Public social topic discovery across X, Bluesky, Reddit, Quora, Google News, Hacker News, YouTube, DEV, and Stack Overflow without a synthetic cross-platform score.
+- Current public conversation lanes for X, Bluesky, Reddit, Hacker News, GitHub, DEV, Substack, and Stack Overflow.
 - Public Amazon products, search results, storefronts, Idea Lists, and shared Wish Lists from supported country stores.
 - Public Bluesky profile feeds and individual posts.
 - Public GitHub repository momentum by daily, weekly, or monthly window.
@@ -43,8 +44,8 @@ GET https://api.webstractor.com/v1/extract?url=https%3A%2F%2Fexample.com&format=
 GET https://api.webstractor.com/v1/extract?url=https%3A%2F%2Fexample.com&format=markdown
 GET https://api.webstractor.com/v1/search?q=Cloudflare%20Workers&limit=10&format=json
 GET https://api.webstractor.com/v1/search?q=climate%20report&filetype=pdf&limit=10&format=json
-GET https://api.webstractor.com/v1/social/search?q=open%20source%20AI&limit=5&format=json
-GET https://api.webstractor.com/v1/social/trends?limit=5&format=json
+GET https://api.webstractor.com/v1/social/search?q=open%20source%20AI&mode=rising&window=24h&limit=5&format=json
+GET https://api.webstractor.com/v1/social/trends?mode=rising&window=24h&limit=5&format=json
 GET https://api.webstractor.com/v1/github/trends?timeframe=7d&programmingLanguage=TypeScript&limit=10&format=json
 GET https://api.webstractor.com/v1/models?q=text%20embedding&type=model&sort=trending&limit=10&format=json
 GET https://api.webstractor.com/v1/security/advisories?ecosystem=npm&severity=critical&timeframe=7d&limit=20&format=json

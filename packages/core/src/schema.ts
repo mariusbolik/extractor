@@ -93,8 +93,22 @@ const genericPageFields = {
   wordCount: nonNegativeInteger.optional(),
 };
 
+const trendFields = {
+  trendMode: z.enum(['rising', 'popular', 'latest']).optional(),
+  trendWindow: z.enum(['1h', '24h', '7d']).optional(),
+  trendMetric: z.number().nonnegative().optional(),
+  trendMetricLabel: z.string().optional(),
+  trendDelta: z.number().optional(),
+  trendVelocity: z.number().optional(),
+  rankChange: z.number().int().optional(),
+  trendReason: z.string().optional(),
+  corroborationCount: positiveInteger.optional(),
+  corroboratedSources: z.array(z.string()).max(20).optional(),
+};
+
 const DocumentAttributesSchema = z.strictObject({
   ...genericPageFields,
+  ...trendFields,
   description: z.string().optional(),
   license: z.string().optional(),
   licenseUrl: z.url().optional(),
@@ -125,6 +139,8 @@ const DocumentAttributesSchema = z.strictObject({
     z.number().min(-90).max(90),
   ]).optional(),
   category: z.string().optional(),
+  postCount: nonNegativeInteger.optional(),
+  trendStatus: z.string().optional(),
   website: z.url().optional(),
   phoneNumber: z.string().optional(),
   openingHours: z.string().optional(),
@@ -204,9 +220,15 @@ const DocumentAttributesSchema = z.strictObject({
 });
 const ArticleAttributesSchema = z.strictObject({
   ...genericPageFields,
+  ...trendFields,
   publisher: z.string().optional(),
   publisherUrl: z.url().optional(),
   description: z.string().optional(),
+  authorImageUrl: z.url().optional(),
+  tags: z.array(z.string()).optional(),
+  likeCount: nonNegativeInteger.optional(),
+  repostCount: nonNegativeInteger.optional(),
+  commentCount: nonNegativeInteger.optional(),
   license: z.string().optional(),
   licenseUrl: z.url().optional(),
 });
@@ -235,6 +257,7 @@ const ProductAttributesSchema = z.strictObject({
   developerUrl: z.url().optional(),
 });
 const PostAttributesSchema = z.strictObject({
+  ...trendFields,
   handle: z.string().optional(),
   authorImageUrl: z.url().optional(),
   language: z.string().optional(),
@@ -275,6 +298,7 @@ const ProfileAttributesSchema = z.strictObject({
   karma: nonNegativeInteger.optional(),
 });
 const TimedMediaAttributesSchema = z.strictObject({
+  ...trendFields,
   durationSeconds: nonNegativeInteger.optional(),
   viewCount: nonNegativeInteger.optional(),
   publishedAtDisplay: z.string().optional(),
@@ -292,6 +316,10 @@ const FeedAttributesSchema = z.strictObject({
   orientation: z.enum(['any', 'landscape', 'portrait', 'square']).optional(),
   videoPlatform: z.enum(['any', 'youtube']).optional(),
   videoSort: z.enum(['relevance', 'date']).optional(),
+  xSignalSort: z.enum(['views', 'likes', 'replies', 'reposts']).optional(),
+  socialSearchSort: z.enum(['viral', 'now']).optional(),
+  trendMode: z.enum(['rising', 'popular', 'latest']).optional(),
+  trendWindow: z.enum(['1h', '24h', '7d']).optional(),
   videoCreator: z.string().optional(),
   financeMoverList: z.enum(['gainers', 'losers', 'active']).optional(),
   site: z.string().optional(),

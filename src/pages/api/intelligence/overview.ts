@@ -3,6 +3,9 @@ import { env } from 'cloudflare:workers';
 import {
   ExtractionError,
   isCanonicalResultRequest,
+  normalizeXSignalSort,
+  normalizeTrendMode,
+  normalizeTrendWindow,
   runPublicIntelligenceOverview,
   toExtractionError,
   toPublicJsonExtractionResult,
@@ -28,11 +31,17 @@ export const GET: APIRoute = async ({ request, url }) => {
     const rawLimit = url.searchParams.get('limit');
     const limit = rawLimit === null ? 5 : Number(rawLimit);
     if (rawLimit !== null && (!/^\d+$/.test(rawLimit) || !Number.isInteger(limit) || limit < 1 || limit > 5)) throw new ExtractionError('invalid_request', 'Limit must be an integer from 1 to 5.', 400);
+    const xSort = normalizeXSignalSort(url.searchParams.get('xSort') ?? undefined);
+    const mode = normalizeTrendMode(url.searchParams.get('mode') ?? undefined);
+    const window = normalizeTrendWindow(url.searchParams.get('window') ?? undefined);
     const format = formatValue as OutputFormat;
     const resultUrl = new URL('/v1/intelligence/overview', 'https://api.webstractor.com');
     if (limit !== 5) resultUrl.searchParams.set('limit', String(limit));
+    if (xSort !== 'views') resultUrl.searchParams.set('xSort', xSort);
+    resultUrl.searchParams.set('mode', mode);
+    resultUrl.searchParams.set('window', window);
     resultUrl.searchParams.set('format', format);
-    const result = await runPublicIntelligenceOverview(request.headers.get('cf-connecting-ip') || 'local-development', env, { limit, resultUrl: resultUrl.toString() });
+    const result = await runPublicIntelligenceOverview(request.headers.get('cf-connecting-ip') || 'local-development', env, { limit, xSort, mode, window, resultUrl: resultUrl.toString() });
     if (format === 'markdown') return new Response(result.result.content, { headers: headers(result.ttl, 'text/markdown; charset=utf-8') });
     return new Response(JSON.stringify(isCanonicalResultRequest(request) ? result.result : toPublicJsonExtractionResult(result.result)), { headers: headers(result.ttl, 'application/json; charset=utf-8') });
   } catch (error) { return errorResponse(error); }

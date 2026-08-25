@@ -9,9 +9,10 @@ import { canonicalApiUrlForInternal } from './public-api-route';
 
 export const API_CACHE_VERSION = '2026-08-structured-collections-v26';
 const SEARCH_CACHE_VERSION = '2026-08-direct-safe-search-v17';
-const SOCIAL_SEARCH_CACHE_VERSION = '2026-08-social-search-v3';
-const SOCIAL_TRENDS_CACHE_VERSION = '2026-08-social-trends-v3';
-const INTELLIGENCE_OVERVIEW_CACHE_VERSION = '2026-08-intelligence-overview-v3';
+const SOCIAL_SEARCH_CACHE_VERSION = '2026-08-trend-discovery-v5';
+const SOCIAL_TRENDS_CACHE_VERSION = '2026-08-trend-discovery-v6';
+const INTELLIGENCE_OVERVIEW_CACHE_VERSION = '2026-08-trend-discovery-v6';
+const INTELLIGENCE_LANE_CACHE_VERSION = '2026-08-trend-discovery-v3';
 const GITHUB_TRENDS_CACHE_VERSION = '2026-08-github-trends-v1';
 const MODEL_SEARCH_CACHE_VERSION = '2026-08-model-search-v1';
 const SECURITY_ADVISORIES_CACHE_VERSION = '2026-08-security-advisories-v1';
@@ -170,12 +171,45 @@ export function apiCacheKey(request: Request): Request {
     output.set('limit', input.get('limit') || '5');
     output.set('language', language(input.get('language'), 'en-US'));
     output.set('country', (input.get('country') || 'US').trim().toUpperCase());
+    const legacySort = input.get('sort')?.trim().toLowerCase();
+    output.set('mode', (input.get('mode') || (legacySort === 'now' ? 'latest' : legacySort ? 'popular' : 'rising')).trim().toLowerCase());
+    output.set('window', (input.get('window') || '24h').trim().toLowerCase());
   }
   if (url.pathname === '/api/social/trends') {
     output.set('limit', input.get('limit') || '5');
+    output.set('xSort', (input.get('xSort') || 'views').trim().toLowerCase());
+    output.set('mode', (input.get('mode') || 'rising').trim().toLowerCase());
+    output.set('window', (input.get('window') || '24h').trim().toLowerCase());
   }
   if (url.pathname === '/api/intelligence/overview') {
     output.set('limit', input.get('limit') || '5');
+    output.set('xSort', (input.get('xSort') || 'views').trim().toLowerCase());
+    output.set('mode', (input.get('mode') || 'rising').trim().toLowerCase());
+    output.set('window', (input.get('window') || '24h').trim().toLowerCase());
+  }
+  if (url.pathname === '/api/intelligence/lane') {
+    const source = (input.get('source') || '').trim().toLowerCase();
+    output.set('source', source);
+    output.set('limit', input.get('limit') || '5');
+    if (input.has('mode')) {
+      output.set('mode', (input.get('mode') || '').trim().toLowerCase());
+      output.set('window', (input.get('window') || '24h').trim().toLowerCase());
+    }
+    if (source === 'x') output.set('sort', (input.get('sort') || 'views').trim().toLowerCase());
+    if (source === 'bluesky') output.set('sort', (input.get('sort') || 'trending').trim().toLowerCase());
+    if (source === 'reddit') output.set('sort', (input.get('sort') || 'hot').trim().toLowerCase());
+    if (source === 'hacker-news') output.set('sort', (input.get('sort') || 'top').trim().toLowerCase());
+    if (source === 'dev') output.set('sort', (input.get('sort') || 'top7').trim().toLowerCase());
+    if (source === 'stack-overflow') output.set('sort', (input.get('sort') || 'hot').trim().toLowerCase());
+    if (source === 'github') output.set('timeframe', (input.get('timeframe') || '1d').trim().toLowerCase());
+    if (source === 'model' || source === 'dataset' || source === 'space') {
+      output.set('sort', (input.get('sort') || 'trending').trim().toLowerCase());
+    }
+    if (source === 'security-advisories') {
+      const severity = (input.get('severity') || 'any').trim().toLowerCase();
+      output.set('severity', severity === 'moderate' ? 'medium' : severity);
+      output.set('timeframe', (input.get('timeframe') || '7d').trim().toLowerCase());
+    }
   }
   if (url.pathname === '/api/github/trends') {
     output.set('timeframe', (input.get('timeframe') || '1d').trim().toLowerCase());
@@ -302,6 +336,8 @@ export function apiCacheKey(request: Request): Request {
         ? SOCIAL_TRENDS_CACHE_VERSION
         : url.pathname === '/api/intelligence/overview'
           ? INTELLIGENCE_OVERVIEW_CACHE_VERSION
+        : url.pathname === '/api/intelligence/lane'
+          ? INTELLIGENCE_LANE_CACHE_VERSION
       : url.pathname === '/api/github/trends'
         ? GITHUB_TRENDS_CACHE_VERSION
       : url.pathname === '/api/models'

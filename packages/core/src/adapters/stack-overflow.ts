@@ -2,9 +2,15 @@ import { parseHTML } from 'linkedom';
 import { ExtractionError } from '../errors';
 import { fetchPublicPage } from '../fetch';
 import { escapeMarkdown } from '../markdown';
-import type { ExtractedItem } from '../types';
+import type { ExtractedItem, StackOverflowTrendSort, TrendMode } from '../types';
 
 const STACK_EXCHANGE_API_ORIGIN = 'https://api.stackexchange.com';
+const MAX_TREND_CANDIDATES = 50;
+
+interface StackOverflowTrendOptions {
+  fromDate?: Date;
+  quality?: 'engaged' | 'latest';
+}
 
 type JsonObject = Record<string, unknown>;
 
@@ -128,22 +134,42 @@ export async function searchStackOverflow(
   query: string,
   limit: number,
   fetcher: typeof fetch,
+  mode: TrendMode = 'popular',
 ): Promise<ExtractedItem[]> {
   const url = new URL('/2.3/search/advanced', STACK_EXCHANGE_API_ORIGIN);
   url.searchParams.set('site', 'stackoverflow');
   url.searchParams.set('q', query);
   url.searchParams.set('pagesize', String(limit));
-  url.searchParams.set('sort', 'relevance');
+  url.searchParams.set('sort', mode === 'latest' ? 'creation' : mode === 'rising' ? 'activity' : 'votes');
   url.searchParams.set('order', 'desc');
   return fetchQuestions(url, limit, fetcher);
 }
 
-/** Return the public Stack Overflow hot-question ranking. */
-export async function discoverStackOverflowTrends(limit: number, fetcher: typeof fetch): Promise<ExtractedItem[]> {
+/** Return one public Stack Overflow question ranking. */
+export async function discoverStackOverflowTrends(
+  limit: number,
+  fetcher: typeof fetch,
+  sort: StackOverflowTrendSort = 'hot',
+  options: StackOverflowTrendOptions = {},
+): Promise<ExtractedItem[]> {
+  const candidateLimit = options.quality
+    ? Math.min(MAX_TREND_CANDIDATES, Math.max(limit * 6, 30))
+    : limit;
   const url = new URL('/2.3/questions', STACK_EXCHANGE_API_ORIGIN);
   url.searchParams.set('site', 'stackoverflow');
-  url.searchParams.set('pagesize', String(limit));
-  url.searchParams.set('sort', 'hot');
+  url.searchParams.set('pagesize', String(candidateLimit));
+  url.searchParams.set('sort', sort === 'newest' ? 'creation' : sort);
   url.searchParams.set('order', 'desc');
-  return fetchQuestions(url, limit, fetcher);
+  if (options.fromDate && Number.isFinite(options.fromDate.getTime())) {
+    url.searchParams.set('fromdate', String(Math.floor(options.fromDate.getTime() / 1_000)));
+  }
+  const items = await fetchQuestions(url, candidateLimit, fetcher);
+  if (!options.quality) return items.slice(0, limit);
+  return items.filter((item) => {
+    const score = item.attributes.score ?? 0;
+    if (options.quality === 'latest') return score >= 0;
+    const answers = item.attributes.answerCount ?? 0;
+    const views = item.attributes.viewCount ?? 0;
+    return score > 0 && (answers > 0 || views >= 50);
+  }).slice(0, limit);
 }

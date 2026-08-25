@@ -20,7 +20,11 @@ export {
   normalizeLanguageTag,
   normalizeSearchQuery,
   normalizeSearchSite,
+  normalizeSocialSearchSort,
+  normalizeTrendMode,
+  normalizeTrendWindow,
   normalizeVideoCreator,
+  normalizeXSignalSort,
   searchNews,
   searchStocks,
   searchImages,
@@ -30,6 +34,10 @@ export {
   searchHotels,
   searchSocial,
   socialTrends,
+  SOCIAL_SEARCH_SORTS,
+  TREND_MODES,
+  TREND_WINDOWS,
+  X_SIGNAL_SORTS,
   discoverModels,
   MODEL_CATALOG_TYPES,
   MODEL_SORTS,
@@ -40,6 +48,9 @@ export {
   ADVISORY_SEVERITIES,
   discoverSecurityAdvisories,
   discoverIntelligenceOverview,
+  discoverIntelligenceLane,
+  INTELLIGENCE_LANE_SOURCES,
+  normalizeIntelligenceLaneSource,
   normalizeAdvisoryEcosystem,
   normalizeAdvisoryIdentifier,
   normalizeAdvisorySeverity,
@@ -83,6 +94,7 @@ export type {
   VideoSearchDependencies,
   VideoPlatform,
   VideoSort,
+  XSignalSort,
   FinanceDependencies,
   FinanceSearchDependencies,
   FinanceMoversDependencies,
@@ -95,6 +107,9 @@ export type {
   FlightSearchDependencies,
   HotelSearchDependencies,
   SocialSearchDependencies,
+  SocialSearchSort,
+  TrendMode,
+  TrendWindow,
   SocialTrendsDependencies,
   GitHubTrendsDependencies,
   GitHubTrendTimeframe,
@@ -106,6 +121,8 @@ export type {
   SecurityAdvisoryDependencies,
   SecurityTimeframe,
   IntelligenceOverviewDependencies,
+  IntelligenceLaneDependencies,
+  IntelligenceLaneSource,
   FlightSegment,
   FlightSlice,
   FlightTrip,
@@ -155,6 +172,7 @@ export { runPublicGitHubTrends } from './github-trends-service';
 export { runPublicModelSearch } from './model-search-service';
 export { runPublicSecurityAdvisories } from './security-advisory-service';
 export { runPublicIntelligenceOverview } from './intelligence-overview-service';
+export { runPublicIntelligenceLane } from './intelligence-lane-service';
 export { runPublicAutocomplete } from './autocomplete-service';
 export { runPublicXUserSearch } from './x-user-search-service';
 export { runPublicImageSearch } from './image-search-service';

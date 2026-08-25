@@ -6,6 +6,7 @@ const sourceMeta = {
   'hacker-news': { label: 'Hacker News', domain: 'news.ycombinator.com', color: '#FF6600' },
   github: { label: 'GitHub', domain: 'github.com', color: '#24292F' },
   dev: { label: 'DEV', domain: 'dev.to', color: '#0A0A0A' },
+  substack: { label: 'Substack', domain: 'substack.com', color: '#FF6719' },
   'stack-overflow': { label: 'Stack Overflow', domain: 'stackoverflow.com', color: '#F48024' },
   model: { label: 'Models', domain: 'huggingface.co', color: '#FFBD00' },
   dataset: { label: 'Datasets', domain: 'huggingface.co', color: '#FFBD00' },
@@ -17,7 +18,7 @@ const groups = [
   {
     id: 'conversation', label: 'Current conversation', title: 'What people are talking about',
     description: 'Five current signals per source. Metrics keep their platform-native meaning.',
-    sources: ['x', 'bluesky', 'reddit', 'hacker-news', 'github', 'dev', 'stack-overflow'],
+    sources: ['x', 'bluesky', 'reddit', 'hacker-news', 'github', 'dev', 'substack', 'stack-overflow'],
   },
   {
     id: 'models', label: 'Model momentum', title: 'What builders are using now',
@@ -25,13 +26,42 @@ const groups = [
     sources: ['model', 'dataset', 'space'],
   },
   {
-    id: 'security', label: 'Security watch', title: 'Reviewed advisories from the last seven days',
+    id: 'security', label: 'Security watch', title: 'Reviewed public advisories',
     description: 'Severity, CVSS, identifiers, and affected packages stay visible at a glance.',
     sources: ['security-advisories'],
   },
 ] as const;
 
 const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+const laneControls = {
+  x: [], bluesky: [], reddit: [], 'hacker-news': [], github: [], dev: [], substack: [], 'stack-overflow': [],
+  model: [{ key: 'sort', label: 'Rank', options: [['trending', 'Trending'], ['downloads', 'Downloads'], ['likes', 'Likes'], ['newest', 'Newest']] }],
+  dataset: [{ key: 'sort', label: 'Rank', options: [['trending', 'Trending'], ['downloads', 'Downloads'], ['likes', 'Likes'], ['newest', 'Newest']] }],
+  space: [{ key: 'sort', label: 'Rank', options: [['trending', 'Trending'], ['downloads', 'Downloads'], ['likes', 'Likes'], ['newest', 'Newest']] }],
+  'security-advisories': [
+    { key: 'severity', label: 'Severity', options: [['critical', 'Critical'], ['high', 'High'], ['any', 'All']] },
+    { key: 'timeframe', label: 'Window', options: [['1d', '24h'], ['7d', '7 days'], ['30d', '30 days']] },
+  ],
+} as const;
+
+const laneSummaries = {
+  x: 'Rising · 24h · view velocity',
+  bluesky: 'Rising · 24h · topic momentum',
+  reddit: 'Rising · 24h · native rising',
+  'hacker-news': 'Rising · 24h · best stories',
+  github: 'Rising · 24h · stars gained',
+  dev: 'Rising · 24h · native rising',
+  substack: 'Rising · 24h · technology publications',
+  'stack-overflow': 'Rising · 24h · hot questions',
+  model: 'Trending catalog',
+  dataset: 'Trending catalog',
+  space: 'Trending catalog',
+  'security-advisories': 'All severities · 7 days',
+} as const;
+const defaultLaneControls: Record<string, Record<string, string>> = {
+  x: {}, bluesky: {}, reddit: {}, 'hacker-news': {}, github: {}, dev: {}, substack: {}, 'stack-overflow': {}, model: { sort: 'trending' },
+  dataset: { sort: 'trending' }, space: { sort: 'trending' }, 'security-advisories': { severity: 'any', timeframe: '7d' },
+};
 ---
 
 <section class="intelligence-desk" id="now" aria-labelledby="intelligence-title" data-intelligence-wall>
@@ -43,6 +73,27 @@ const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=$
     </div>
     <div class="intelligence-status"><span data-status aria-live="polite">Loading current signals…</span><button type="button" data-refresh>Refresh data</button></div>
   </div>
+
+  <section class="discovery-console" aria-label="Trend discovery controls">
+    <div class="discovery-console__group">
+      <span class="discovery-console__label">Discovery mode</span>
+      <div class="discovery-console__switch discovery-console__switch--mode" role="group" aria-label="Rank every conversation card by">
+        <button type="button" data-trend-mode="rising" aria-pressed="true">Rising</button>
+        <button type="button" data-trend-mode="popular" aria-pressed="false">Popular</button>
+        <button type="button" data-trend-mode="latest" aria-pressed="false">Latest</button>
+      </div>
+    </div>
+    <div class="discovery-console__group">
+      <span class="discovery-console__label">Window</span>
+      <div class="discovery-console__switch" role="group" aria-label="Observe every conversation card within">
+        <button type="button" data-trend-window="1h" aria-pressed="false">1h</button>
+        <button type="button" data-trend-window="24h" aria-pressed="true">24h</button>
+        <button type="button" data-trend-window="7d" aria-pressed="false">7d</button>
+      </div>
+    </div>
+    <output class="discovery-console__readout" data-trend-explanation>Rising / 24h — measured change when a baseline exists; native rising order while one is collected.</output>
+    <button class="discovery-console__clear" type="button" data-clear-topic hidden>Clear topic</button>
+  </section>
 
   <nav class="intelligence-nav" aria-label="Jump to an intelligence section">
     <span>Jump to</span>{groups.map((group) => <a href={`#${group.id}`}>{group.label}</a>)}
@@ -60,9 +111,19 @@ const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=$
           return (
             <section class="platform-feed" data-group={group.id} data-source={source} style={`--platform-color:${meta.color}`} aria-label={`${meta.label} signals`}>
               <header class="platform-feed__header">
-                <span class="platform-feed__identity"><span class="platform-feed__icon"><img src={favicon(meta.domain)} alt="" width="32" height="32" loading="lazy" referrerpolicy="no-referrer" /></span><span><strong>{meta.label}</strong><small>{source === 'x' ? 'English · 10K+ likes · views · 24h' : meta.domain}</small></span></span>
-                <span class="platform-feed__count" data-item-count>Top 5</span>
+                <span class="platform-feed__identity"><span class="platform-feed__icon"><img src={favicon(meta.domain)} alt="" width="32" height="32" loading="lazy" referrerpolicy="no-referrer" /></span><span><strong>{meta.label}</strong><small data-lane-summary>{laneSummaries[source]}</small></span></span>
+                <span class="platform-feed__telemetry"><small data-lane-updated>Waiting for refresh</small><span class="platform-feed__count" data-item-count>Top 5</span></span>
               </header>
+              {laneControls[source].length > 0 && <div class:list={['lane-controls', { 'lane-controls--stacked': laneControls[source].length > 1 }]}>
+                {laneControls[source].map((control) => (
+                  <div class="lane-control">
+                    {laneControls[source].length > 1 && <span class="lane-control__label">{control.label}</span>}
+                    <div class="lane-control__options" role="group" aria-label={`${control.label} ${meta.label} signals by`} style={`--option-count:${control.options.length}`}>
+                      {control.options.map(([value, label]) => <button type="button" data-control={control.key} data-value={value} aria-pressed={defaultLaneControls[source][control.key] === value ? 'true' : 'false'}>{label}</button>)}
+                    </div>
+                  </div>
+                ))}
+              </div>}
               <ol data-items aria-busy="true">
                 {Array.from({ length: 5 }, (_, index) => <li class="feed-skeleton"><i></i><span><b></b><b></b></span><em>#{index + 1}</em></li>)}
               </ol>
@@ -79,27 +140,55 @@ const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=$
   type Item = { source?: string; type?: string; title?: string | null; url?: string; author?: string | null; publishedAt?: string | null; media?: Media[]; attributes?: Record<string, unknown> };
   type Feed = { source?: string; attributes?: Record<string, unknown>; items?: Item[] };
   type Overview = { publishedAt?: string | null; items?: Feed[] };
+  type XSort = 'views' | 'likes' | 'replies' | 'reposts';
+  type TrendMode = 'rising' | 'popular' | 'latest';
+  type TrendWindow = '1h' | '24h' | '7d';
 
   const wall = document.querySelector<HTMLElement>('[data-intelligence-wall]');
   const meta: Record<string, { label: string; domain: string }> = {
     x: { label: 'X', domain: 'x.com' }, bluesky: { label: 'Bluesky', domain: 'bsky.app' }, reddit: { label: 'Reddit', domain: 'reddit.com' },
     'hacker-news': { label: 'Hacker News', domain: 'news.ycombinator.com' }, github: { label: 'GitHub', domain: 'github.com' }, dev: { label: 'DEV', domain: 'dev.to' },
-    'stack-overflow': { label: 'Stack Overflow', domain: 'stackoverflow.com' }, model: { label: 'Models', domain: 'huggingface.co' }, dataset: { label: 'Datasets', domain: 'huggingface.co' },
+    substack: { label: 'Substack', domain: 'substack.com' }, 'stack-overflow': { label: 'Stack Overflow', domain: 'stackoverflow.com' }, model: { label: 'Models', domain: 'huggingface.co' }, dataset: { label: 'Datasets', domain: 'huggingface.co' },
     space: { label: 'Spaces', domain: 'huggingface.co' }, 'security-advisories': { label: 'Security advisories', domain: 'github.com' },
   };
   const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
   const faviconUrl = (domain: string) => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+  const xMetricKeys: XSort[] = ['views', 'likes', 'reposts', 'replies'];
+  const xMetricAttributes: Record<XSort, string> = { views: 'viewCount', likes: 'likeCount', replies: 'replyCount', reposts: 'repostCount' };
+  const laneDefaults: Record<string, Record<string, string>> = {
+    x: { sort: 'views' }, bluesky: { sort: 'trending' }, reddit: { sort: 'hot' }, 'hacker-news': { sort: 'top' },
+    github: { timeframe: '1d' }, dev: { sort: 'top7' }, 'stack-overflow': { sort: 'hot' }, model: { sort: 'trending' },
+    substack: {},
+    dataset: { sort: 'trending' }, space: { sort: 'trending' }, 'security-advisories': { severity: 'any', timeframe: '7d' },
+  };
+  const laneState: Record<string, Record<string, string>> = Object.fromEntries(Object.entries(laneDefaults).map(([source, controls]) => [source, { ...controls }]));
+  const topicSources = ['x', 'bluesky', 'reddit', 'hacker-news', 'dev', 'stack-overflow'];
+  let selectedTrendMode: TrendMode = 'rising';
+  let selectedTrendWindow: TrendWindow = '24h';
+  let activeTopic = '';
+  let hasLoadedOverview = false;
 
   function count(value: unknown): number | null { return typeof value === 'number' && Number.isFinite(value) ? value : null; }
   function metric(label: string, value: unknown, prefix = ''): string | null { const number = count(value); return number === null ? null : `${prefix}${compact.format(number)} ${label}`; }
   function metrics(item: Item, source: string): string[] {
     const a = item.attributes || {};
+    const selectedXSort = (laneState.x?.sort || 'views') as XSort;
+    const modelSort = laneState[source]?.sort || 'trending';
+    const modelMetrics: Record<string, string | null> = {
+      downloads: metric('downloads', a.downloadCount), likes: metric('likes', a.likeCount), trending: metric('trend', a.trendScore),
+      newest: item.publishedAt ? `published ${new Date(item.publishedAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : null,
+    };
+    const modelOrder = [modelSort, ...['trending', 'downloads', 'likes', 'newest'].filter((key) => key !== modelSort)];
     const values: Array<string | null> = source === 'x'
-      ? [metric('views', a.viewCount), metric('likes', a.likeCount), metric('reposts', a.repostCount), metric('replies', a.replyCount)]
+      ? [selectedXSort, ...xMetricKeys.filter((key) => key !== selectedXSort)].map((key) => metric(key, a[xMetricAttributes[key]]))
+      : source === 'bluesky'
+      ? [metric('posts', a.postCount), typeof a.category === 'string' ? a.category : null, typeof a.trendStatus === 'string' ? a.trendStatus : null]
       : source === 'github'
-      ? [metric('today', a.starsInPeriod, '+'), metric('stars', a.starCount), metric('forks', a.forkCount)]
+      ? [metric(laneState.github?.timeframe === '1d' ? 'today' : laneState.github?.timeframe || 'period', a.starsInPeriod, '+'), metric('stars', a.starCount), metric('forks', a.forkCount)]
       : source === 'dev'
         ? [metric('reactions', a.likeCount), metric('comments', a.commentCount), metric('views', a.viewCount)]
+        : source === 'substack'
+          ? [metric('likes', a.likeCount), metric('restacks', a.repostCount), metric('comments', a.commentCount)]
         : source === 'hacker-news'
           ? [metric('points', a.score), metric('comments', a.commentCount)]
           : source === 'stack-overflow'
@@ -107,21 +196,20 @@ const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=$
             : source === 'reddit'
               ? [metric('upvotes', a.score), metric('comments', a.commentCount)]
               : source === 'model' || source === 'dataset' || source === 'space'
-                ? [metric('downloads', a.downloadCount), metric('likes', a.likeCount), metric('trend', a.trendScore)]
+                ? modelOrder.map((key) => modelMetrics[key])
                 : source === 'security-advisories'
                   ? [typeof a.severity === 'string' ? `${a.severity} severity` : null, count(a.cvssScore) === null ? null : `CVSS ${a.cvssScore}`, Array.isArray(a.affectedPackages) ? `${a.affectedPackages.length} affected` : null]
                   : [metric('likes', a.likeCount), metric('reposts', a.repostCount), metric('replies', a.replyCount)];
-    return values.filter((value): value is string => Boolean(value));
+    const trend = [
+      typeof a.trendVelocity === 'number' ? `${a.trendVelocity >= 0 ? '+' : ''}${compact.format(a.trendVelocity)} ${String(a.trendMetricLabel || 'metric')}/h` : null,
+      typeof a.rankChange === 'number' && a.rankChange !== 0 ? `${a.rankChange > 0 ? '↑' : '↓'}${Math.abs(a.rankChange)} ranks` : null,
+      typeof a.corroborationCount === 'number' && a.corroborationCount > 1 ? `${a.corroborationCount} sources` : null,
+    ];
+    return [...trend, ...values].filter((value): value is string => Boolean(value));
   }
 
   function sourceFor(lane: string, item: Item): string { return lane === 'model' || lane === 'dataset' || lane === 'space' || lane === 'security-advisories' ? lane : item.source || lane; }
-  function itemHref(item: Item, source: string): string {
-    if (source === 'x') {
-      const query = item.type === 'post' && item.url ? item.url : item.title;
-      if (query) return `/search/?q=${encodeURIComponent(query)}`;
-    }
-    return item.url || '#';
-  }
+  function itemHref(item: Item): string { return item.url || '#'; }
   function image(src: string, className: string, alt = ''): HTMLImageElement { const img = document.createElement('img'); img.className = className; img.src = src; img.alt = alt; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.addEventListener('error', () => { img.hidden = true; }); return img; }
   function avatarUrl(value: unknown, fallback: string): string {
     if (typeof value !== 'string') return fallback;
@@ -145,9 +233,13 @@ const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=$
     top.appendChild(identity); const rankNode = document.createElement('b'); rankNode.className = 'feed-item__rank'; rankNode.textContent = `#${rank + 1}`; top.appendChild(rankNode); row.appendChild(top);
 
     const body = document.createElement('div'); body.className = 'feed-item__body';
-    const link = document.createElement('a'); link.className = 'feed-item__title'; link.href = itemHref(item, source); link.textContent = item.title || 'Untitled public signal'; if (source !== 'x') { link.target = '_blank'; link.rel = 'noopener noreferrer'; } body.appendChild(link);
+    const link = document.createElement('a'); link.className = 'feed-item__title'; link.href = itemHref(item); link.textContent = item.title || 'Untitled public signal';
+    const isTopic = item.type === 'document' && (source === 'x' || source === 'bluesky') && Boolean(item.title);
+    if (isTopic) { link.dataset.topicQuery = item.title || ''; link.setAttribute('aria-label', `Show ${item.title} posts in every card`); }
+    else { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+    body.appendChild(link);
     const description = typeof a.description === 'string' ? a.description : '';
-    if (description) { const text = document.createElement('p'); text.textContent = description; body.appendChild(text); }
+    if (description && source !== 'bluesky') { const text = document.createElement('p'); text.textContent = description; body.appendChild(text); }
     const preview = item.media?.find((media) => media.type === 'image' && media.url);
     if (preview?.url) body.appendChild(image(preview.url, 'feed-item__preview', preview.alt || ''));
     const tags = Array.isArray(a.tags) ? a.tags.filter((tag): tag is string => typeof tag === 'string').slice(0, 3) : [];
@@ -158,28 +250,195 @@ const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=$
     const footer = document.createElement('div'); footer.className = 'feed-item__metrics';
     if (values.length) for (const value of values) { const node = document.createElement('span'); node.textContent = value; footer.appendChild(node); }
     else { const node = document.createElement('span'); node.textContent = description || 'Current public signal'; footer.appendChild(node); }
-    row.appendChild(footer); return row;
+    row.appendChild(footer);
+    if (typeof a.trendReason === 'string') { const evidence = document.createElement('p'); evidence.className = 'feed-item__evidence'; evidence.textContent = a.trendReason; row.appendChild(evidence); }
+    return row;
   }
 
-  function unavailable(): HTMLLIElement { const row = document.createElement('li'); row.className = 'feed-empty'; row.innerHTML = '<strong>No current items</strong><span>This source is temporarily unavailable.</span>'; return row; }
+  function unavailable(title = 'No current items', message = 'This source is temporarily unavailable.'): HTMLLIElement { const row = document.createElement('li'); row.className = 'feed-empty'; const heading = document.createElement('strong'); heading.textContent = title; const detailNode = document.createElement('span'); detailNode.textContent = message; row.appendChild(heading); row.appendChild(detailNode); return row; }
 
-  async function loadOverview(): Promise<void> {
-    if (!wall) return; const status = wall.querySelector<HTMLElement>('[data-status]'); const button = wall.querySelector<HTMLButtonElement>('[data-refresh]'); if (!status || !button) return;
-    button.disabled = true; status.textContent = 'Refreshing current signals…';
+  function summaryFor(source: string): string {
+    const state = laneState[source] || {};
+    const mode = selectedTrendMode[0]!.toUpperCase() + selectedTrendMode.slice(1);
+    const native: Record<string, string> = {
+      x: selectedTrendMode === 'latest' ? 'newest posts' : 'view velocity',
+      bluesky: selectedTrendMode === 'latest' ? 'newest topics' : 'topic volume',
+      reddit: selectedTrendMode === 'latest' ? 'new listing' : selectedTrendMode === 'popular' ? 'top listing' : 'rising listing',
+      'hacker-news': selectedTrendMode === 'latest' ? 'newest stories' : selectedTrendMode === 'popular' ? 'top stories' : 'best stories',
+      github: 'stars gained', dev: selectedTrendMode === 'latest' ? 'fresh articles' : selectedTrendMode === 'popular' ? 'top articles' : 'rising articles',
+      substack: selectedTrendMode === 'latest' ? 'newest technology posts' : selectedTrendMode === 'popular' ? 'engaged technology posts' : 'publication momentum',
+      'stack-overflow': selectedTrendMode === 'latest' ? 'new questions' : selectedTrendMode === 'popular' ? 'votes' : 'hot questions',
+    };
+    if (native[source]) return `${mode} · ${selectedTrendWindow} · ${native[source]}`;
+    if (source === 'model' || source === 'dataset' || source === 'space') return `${state.sort?.replace(/^./, (value) => value.toUpperCase())} catalog`;
+    if (source === 'security-advisories') return `${state.severity === 'any' ? 'All severities' : `${state.severity?.replace(/^./, (value) => value.toUpperCase())} severity`} · ${state.timeframe === '1d' ? '24 hours' : state.timeframe === '7d' ? '7 days' : '30 days'}`;
+    return meta[source]?.domain || source;
+  }
+
+  function laneNode(source: string): HTMLElement | null { return wall?.querySelector<HTMLElement>(`[data-source="${source}"]`) ?? null; }
+  function syncLaneControls(source: string): void {
+    const lane = laneNode(source); if (!lane) return;
+    lane.querySelectorAll<HTMLButtonElement>('[data-control]').forEach((button) => button.setAttribute('aria-pressed', String(laneState[source]?.[button.dataset.control || ''] === button.dataset.value)));
+    const summary = lane.querySelector<HTMLElement>('[data-lane-summary]'); if (summary) summary.textContent = summaryFor(source);
+  }
+  function renderLane(source: string, items: Item[]): void {
+    const lane = laneNode(source); const list = lane?.querySelector<HTMLOListElement>('[data-items]'); if (!lane || !list) return;
+    list.replaceChildren(...(items.length ? items.map((item, rank) => signalItem(item, rank, source)) : [unavailable()]));
+    list.setAttribute('aria-busy', 'false'); lane.classList.remove('is-refreshing');
+    const countNode = lane.querySelector<HTMLElement>('[data-item-count]'); if (countNode) countNode.textContent = items.length ? `${items.length} current` : 'Unavailable';
+    const summary = lane.querySelector<HTMLElement>('[data-lane-summary]'); if (summary) summary.textContent = summaryFor(source);
+    const updated = lane.querySelector<HTMLElement>('[data-lane-updated]'); if (updated) updated.textContent = `Updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  }
+  function renderTopicLane(source: string, items: Item[], query: string): void {
+    const lane = laneNode(source); const list = lane?.querySelector<HTMLOListElement>('[data-items]'); if (!lane || !list) return;
+    const empty = source === 'github' || source === 'substack'
+      ? unavailable('No topic search', `${source === 'github' ? 'Repository' : 'Publication'} momentum stays available after you clear this topic.`)
+      : unavailable(`No ${selectedTrendMode} matches`, 'Try a broader topic, window, or discovery mode.');
+    list.replaceChildren(...(items.length ? items.map((item, rank) => signalItem(item, rank, source)) : [empty]));
+    list.setAttribute('aria-busy', 'false'); lane.classList.remove('is-refreshing');
+    const summary = lane.querySelector<HTMLElement>('[data-lane-summary]'); if (summary) summary.textContent = `${selectedTrendMode[0]!.toUpperCase()}${selectedTrendMode.slice(1)} · ${selectedTrendWindow} · “${query}”`;
+    const countNode = lane.querySelector<HTMLElement>('[data-item-count]'); if (countNode) countNode.textContent = items.length ? `${items.length} matches` : 'No matches';
+    const updated = lane.querySelector<HTMLElement>('[data-lane-updated]'); if (updated) updated.textContent = `Updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  }
+  function laneUsesDefaults(source: string): boolean { return Object.entries(laneDefaults[source] || {}).every(([key, value]) => laneState[source]?.[key] === value); }
+  function setAllControlsDisabled(disabled: boolean): void { wall?.querySelectorAll<HTMLButtonElement>('[data-control]').forEach((button) => { button.disabled = disabled; }); }
+
+  function syncDiscoveryControls(): void {
+    wall?.querySelectorAll<HTMLButtonElement>('[data-trend-mode]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.trendMode === selectedTrendMode)));
+    wall?.querySelectorAll<HTMLButtonElement>('[data-trend-window]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.trendWindow === selectedTrendWindow)));
+    const explanation = wall?.querySelector<HTMLElement>('[data-trend-explanation]');
+    const modeExplanation = selectedTrendMode === 'rising' ? 'measured change when a baseline exists; native rising order while one is collected' : selectedTrendMode === 'popular' ? 'highest source-native engagement inside the selected window' : 'newest qualifying items first';
+    if (explanation) explanation.textContent = `${selectedTrendMode.toUpperCase()} / ${selectedTrendWindow}${activeTopic ? ` / “${activeTopic}”` : ''} — ${modeExplanation}.`;
+    const clear = wall?.querySelector<HTMLButtonElement>('[data-clear-topic]'); if (clear) clear.hidden = !activeTopic;
+    if (wall) { wall.dataset.topicMode = activeTopic ? 'true' : 'false'; wall.dataset.currentMode = selectedTrendMode; wall.dataset.currentWindow = selectedTrendWindow; }
+    wall?.querySelectorAll<HTMLElement>('[data-group="conversation"]').forEach((lane) => { const source = lane.dataset.source || ''; const summary = lane.querySelector<HTMLElement>('[data-lane-summary]'); if (summary && !activeTopic) summary.textContent = summaryFor(source); });
+  }
+
+  function setDiscoveryBusy(busy: boolean): void {
+    wall?.querySelectorAll<HTMLButtonElement>('[data-trend-mode], [data-trend-window]').forEach((button) => { button.disabled = busy; });
+    const form = document.querySelector<HTMLFormElement>('[data-inline-search]'); const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]'); if (submit) submit.disabled = busy;
+    wall?.querySelectorAll<HTMLElement>('[data-group="conversation"]').forEach((lane) => {
+      lane.classList.toggle('is-refreshing', busy); lane.querySelector('[data-items]')?.setAttribute('aria-busy', String(busy));
+    });
+  }
+
+  let topicRequest = 0;
+  async function loadTopicBoard(rawQuery: string): Promise<void> {
+    if (!wall) return;
+    const query = rawQuery.normalize('NFKC').replace(/\s+/g, ' ').trim().slice(0, 200); if (!query) return;
+    const status = wall.querySelector<HTMLElement>('[data-status]'); if (!status) return;
+    activeTopic = query; syncDiscoveryControls(); setDiscoveryBusy(true); status.textContent = `Finding ${selectedTrendMode} signals for “${query}” within ${selectedTrendWindow}…`;
+    const request = ++topicRequest;
     try {
-      const response = await fetch('/api/intelligence/overview?limit=5&format=json', { headers: { 'X-Webstractor-Web-Client': '1' } }); if (!response.ok) throw new Error();
+      const endpoint = new URL('/api/social/search', window.location.origin); endpoint.searchParams.set('q', query); endpoint.searchParams.set('limit', '5'); endpoint.searchParams.set('mode', selectedTrendMode); endpoint.searchParams.set('window', selectedTrendWindow); endpoint.searchParams.set('format', 'json');
+      const response = await fetch(endpoint, { headers: { 'X-Webstractor-Web-Client': '1' } }); const feed = await response.json() as Feed & { error?: { message?: string } };
+      if (!response.ok) throw new Error(feed.error?.message || 'Topic search failed.');
+      if (request !== topicRequest) return;
+      const items = feed.items || []; let visibleResults = 0;
+      for (const lane of wall.querySelectorAll<HTMLElement>('[data-group="conversation"]')) {
+        const source = lane.dataset.source || ''; const matches = topicSources.includes(source) ? items.filter((item) => item.source === source) : [];
+        visibleResults += matches.length; renderTopicLane(source, matches, query);
+      }
+      status.textContent = visibleResults ? `${visibleResults} ${selectedTrendMode} signals for “${query}”` : `No ${selectedTrendMode} signals found for “${query}”`;
+      syncDiscoveryControls();
+    } catch (error) {
+      if (request === topicRequest) status.textContent = error instanceof Error ? error.message : 'Topic search failed.';
+    } finally { if (request === topicRequest) setDiscoveryBusy(false); }
+  }
+
+  function isPublicUrl(value: string): boolean { try { const url = new URL(value); return url.protocol === 'https:' || url.protocol === 'http:'; } catch { return false; } }
+  async function loadExactUrl(url: string): Promise<void> {
+    if (!wall) return; const status = wall.querySelector<HTMLElement>('[data-status]'); if (!status) return;
+    activeTopic = ''; topicRequest += 1; syncDiscoveryControls(); setDiscoveryBusy(true); status.textContent = 'Inspecting the public URL…';
+    try {
+      const endpoint = new URL('/api/extract', window.location.origin); endpoint.searchParams.set('url', url); endpoint.searchParams.set('format', 'json');
+      const response = await fetch(endpoint, { headers: { 'X-Webstractor-Web-Client': '1' } }); const item = await response.json() as Item & { error?: { message?: string } };
+      if (!response.ok) throw new Error(item.error?.message || 'Unable to inspect that URL.');
+      const source = item.source || ''; if (!laneNode(source)) throw new Error('That source does not have a homepage card.');
+      renderLane(source, [item]); status.textContent = `${meta[source]?.label || source} URL loaded in place`;
+    } catch (error) { status.textContent = error instanceof Error ? error.message : 'Unable to inspect that URL.'; }
+    finally { setDiscoveryBusy(false); }
+  }
+
+  async function clearTopic(): Promise<void> {
+    activeTopic = ''; topicRequest += 1; syncDiscoveryControls();
+    const form = document.querySelector<HTMLFormElement>('[data-inline-search]'); const input = form?.querySelector<HTMLInputElement>('input[name="q"]'); if (input) input.value = '';
+    Object.keys(laneDefaults).forEach(syncLaneControls); await loadOverview('refresh');
+  }
+
+  async function loadLane(source: string, silent = false): Promise<boolean> {
+    if (!wall) return false;
+    const lane = laneNode(source); const list = lane?.querySelector<HTMLOListElement>('[data-items]'); const status = wall.querySelector<HTMLElement>('[data-status]');
+    if (!lane || !list || !status) return false;
+    const controls = [...lane.querySelectorAll<HTMLButtonElement>('[data-control]')]; controls.forEach((button) => { button.disabled = true; });
+    list.setAttribute('aria-busy', 'true'); lane.classList.add('is-refreshing');
+    if (!silent) status.textContent = `Updating ${meta[source]?.label || source}…`;
+    try {
+      const endpoint = new URL('/api/intelligence/lane', window.location.origin); endpoint.searchParams.set('source', source); endpoint.searchParams.set('limit', '5'); endpoint.searchParams.set('format', 'json');
+      if (lane.dataset.group === 'conversation') { endpoint.searchParams.set('mode', selectedTrendMode); endpoint.searchParams.set('window', selectedTrendWindow); }
+      for (const [key, value] of Object.entries(laneState[source] || {})) endpoint.searchParams.set(key, value);
+      const response = await fetch(endpoint, { headers: { 'X-Webstractor-Web-Client': '1' } }); if (!response.ok) throw new Error();
+      const feed = await response.json() as Feed; renderLane(source, feed.items || []);
+      if (!silent) status.textContent = `${meta[source]?.label || source} updated`;
+      return true;
+    } catch {
+      list.setAttribute('aria-busy', 'false'); lane.classList.remove('is-refreshing');
+      if (!silent) status.textContent = `${meta[source]?.label || source} unchanged — update failed`;
+      return false;
+    } finally { controls.forEach((button) => { button.disabled = false; }); }
+  }
+
+  async function loadOverview(reason: 'initial' | 'refresh'): Promise<void> {
+    if (!wall) return; const status = wall.querySelector<HTMLElement>('[data-status]'); const button = wall.querySelector<HTMLButtonElement>('[data-refresh]'); if (!status || !button) return;
+    const changedSources = Object.keys(laneDefaults).filter((source) => !laneUsesDefaults(source));
+    button.disabled = true; setAllControlsDisabled(true); setDiscoveryBusy(true);
+    status.textContent = reason === 'refresh' ? 'Refreshing current signals…' : 'Loading current signals…';
+    try {
+      const endpoint = new URL('/api/intelligence/overview', window.location.origin); endpoint.searchParams.set('limit', '5'); endpoint.searchParams.set('mode', selectedTrendMode); endpoint.searchParams.set('window', selectedTrendWindow); endpoint.searchParams.set('format', 'json');
+      const response = await fetch(endpoint, { headers: { 'X-Webstractor-Web-Client': '1' } }); if (!response.ok) throw new Error();
       const overview = await response.json() as Overview; const children = overview.items || []; const social = children.find((feed) => feed.source === 'social-trends'); const models = children.filter((feed) => feed.source === 'model-search'); const security = children.find((feed) => feed.source === 'security-advisories');
       for (const lane of wall.querySelectorAll<HTMLElement>('[data-source]')) {
-        const list = lane.querySelector<HTMLOListElement>('[data-items]'); if (!list) continue; const source = lane.dataset.source || ''; let items: Item[] = [];
+        const source = lane.dataset.source || ''; if ((activeTopic && lane.dataset.group === 'conversation') || (reason === 'refresh' && !laneUsesDefaults(source))) continue; let items: Item[] = [];
         if (lane.dataset.group === 'conversation') items = (social?.items || []).filter((item) => item.source === source); else if (lane.dataset.group === 'models') items = models.find((feed) => feed.attributes?.modelType === source)?.items || []; else items = security?.items || [];
-        list.replaceChildren(...(items.length ? items.map((item, rank) => signalItem(item, rank, source)) : [unavailable()])); list.setAttribute('aria-busy', 'false');
-        const countNode = lane.querySelector<HTMLElement>('[data-item-count]'); if (countNode) countNode.textContent = items.length ? `${items.length} current` : 'Unavailable';
+        renderLane(source, items);
       }
-      const updated = overview.publishedAt ? new Date(overview.publishedAt) : null; status.textContent = updated && !Number.isNaN(updated.valueOf()) ? `Updated ${updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Current public signals';
-    } catch { status.textContent = 'Current signals unavailable'; wall.querySelectorAll<HTMLOListElement>('[data-items]').forEach((list) => { list.replaceChildren(unavailable()); list.setAttribute('aria-busy', 'false'); }); }
-    finally { button.disabled = false; }
+      hasLoadedOverview = true;
+      const refreshed = reason === 'refresh' && changedSources.length ? await Promise.all(changedSources.map((source) => loadLane(source, true))) : [];
+      const updated = overview.publishedAt ? new Date(overview.publishedAt) : null;
+      if (!activeTopic) status.textContent = refreshed.some((success) => !success) ? 'Some lanes unchanged — refresh incomplete' : updated && !Number.isNaN(updated.valueOf()) ? `Updated ${updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Current public signals';
+    } catch {
+      status.textContent = hasLoadedOverview ? 'Signals unchanged — refresh failed' : 'Current signals unavailable';
+      if (!hasLoadedOverview) wall.querySelectorAll<HTMLOListElement>('[data-items]').forEach((list) => { list.replaceChildren(unavailable()); list.setAttribute('aria-busy', 'false'); });
+    }
+    finally { button.disabled = false; setAllControlsDisabled(false); setDiscoveryBusy(false); syncDiscoveryControls(); }
   }
-  wall?.querySelector<HTMLButtonElement>('[data-refresh]')?.addEventListener('click', () => void loadOverview()); void loadOverview();
+  wall?.querySelector<HTMLButtonElement>('[data-refresh]')?.addEventListener('click', () => activeTopic ? void loadTopicBoard(activeTopic) : void loadOverview('refresh')); void loadOverview('initial');
+  wall?.querySelectorAll<HTMLButtonElement>('[data-control]').forEach((button) => button.addEventListener('click', async () => {
+    const lane = button.closest<HTMLElement>('[data-source]'); const source = lane?.dataset.source; const control = button.dataset.control; const next = button.dataset.value;
+    if (!source || !control || !next || laneState[source]?.[control] === next) return;
+    const previous = laneState[source]?.[control]; laneState[source][control] = next; syncLaneControls(source);
+    if (!await loadLane(source)) { laneState[source][control] = previous; syncLaneControls(source); }
+  }));
+  wall?.querySelectorAll<HTMLButtonElement>('[data-trend-mode]').forEach((button) => button.addEventListener('click', () => {
+    const next = button.dataset.trendMode as TrendMode | undefined; if (!next || next === selectedTrendMode) return;
+    selectedTrendMode = next; syncDiscoveryControls(); activeTopic ? void loadTopicBoard(activeTopic) : void loadOverview('refresh');
+  }));
+  wall?.querySelectorAll<HTMLButtonElement>('[data-trend-window]').forEach((button) => button.addEventListener('click', () => {
+    const next = button.dataset.trendWindow as TrendWindow | undefined; if (!next || next === selectedTrendWindow) return;
+    selectedTrendWindow = next; syncDiscoveryControls(); activeTopic ? void loadTopicBoard(activeTopic) : void loadOverview('refresh');
+  }));
+  wall?.querySelector<HTMLButtonElement>('[data-clear-topic]')?.addEventListener('click', () => void clearTopic());
+  wall?.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('[data-topic-query]') : null; if (!target?.dataset.topicQuery) return;
+    event.preventDefault(); const form = document.querySelector<HTMLFormElement>('[data-inline-search]'); const input = form?.querySelector<HTMLInputElement>('input[name="q"]'); if (input) input.value = target.dataset.topicQuery;
+    void loadTopicBoard(target.dataset.topicQuery);
+  });
+  document.querySelector<HTMLFormElement>('[data-inline-search]')?.addEventListener('submit', (event) => {
+    event.preventDefault(); const form = event.currentTarget as HTMLFormElement; const input = form.querySelector<HTMLInputElement>('input[name="q"]'); const query = input?.value.trim() || ''; if (!query) return;
+    if (isPublicUrl(query)) void loadExactUrl(query); else void loadTopicBoard(query);
+  });
+  Object.keys(laneDefaults).forEach(syncLaneControls);
+  syncDiscoveryControls();
 </script>
 
 <style is:global>
@@ -193,6 +452,15 @@ const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=$
   .intelligence-status { display: flex; align-items: center; gap: .75rem; color: #666; font: 600 .62rem "JetBrains Mono", monospace; white-space: nowrap; }
   .intelligence-status button { padding: .58rem .75rem; border: 1px solid #111; border-right-width: 3px; border-bottom-width: 3px; border-radius: 0; background: #fff; color: #111; font: 700 .61rem "JetBrains Mono", monospace; text-transform: uppercase; }
   .intelligence-status button:hover, .intelligence-status button:focus-visible { background: #c7ff3d; }.intelligence-status button:disabled { opacity: .55; }
+  .discovery-console { display: grid; grid-template-columns: auto auto minmax(14rem, 1fr) auto; align-items: stretch; border-bottom: 1px solid #111; color: #fff; background: #111; }
+  .discovery-console__group { display: grid; grid-template-columns: auto auto; align-items: center; gap: .65rem; padding: .65rem .8rem; border-right: 1px solid #555; }
+  .discovery-console__label { color: #aaa; font: 700 .51rem "JetBrains Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+  .discovery-console__switch { display: grid; grid-template-columns: repeat(3, minmax(2.6rem, 1fr)); border: 1px solid #666; background: #111; }
+  .discovery-console__switch--mode { grid-template-columns: repeat(3, minmax(4.4rem, 1fr)); }
+  .discovery-console__switch button { padding: .48rem .58rem; border: 0; border-right: 1px solid #666; border-radius: 0; background: #111; color: #bbb; font: 700 .54rem "JetBrains Mono", monospace; text-transform: uppercase; }.discovery-console__switch button:last-child { border-right: 0; }
+  .discovery-console__switch button[aria-pressed="true"] { background: #c7ff3d; color: #111; }.discovery-console__switch button:hover, .discovery-console__switch button:focus-visible { color: #fff; outline: 2px solid #c7ff3d; outline-offset: -3px; }.discovery-console__switch button[aria-pressed="true"]:hover { color: #111; }.discovery-console__switch button:disabled { cursor: wait; opacity: .55; }
+  .discovery-console__readout { align-self: center; min-width: 0; padding: .65rem .85rem; overflow: hidden; color: #bdbdbd; font: .53rem/1.45 "JetBrains Mono", monospace; text-overflow: ellipsis; white-space: nowrap; }
+  .discovery-console__clear { margin: .65rem .8rem .65rem 0; padding: .45rem .65rem; border: 1px solid #aaa; border-right-width: 3px; border-bottom-width: 3px; border-radius: 0; background: #111; color: #fff; font: 700 .52rem "JetBrains Mono", monospace; text-transform: uppercase; }.discovery-console__clear:hover, .discovery-console__clear:focus-visible { background: #c7ff3d; color: #111; }
   .intelligence-nav { display: flex; align-items: center; gap: 1.2rem; overflow-x: auto; padding: .75rem clamp(1rem, 3vw, 2rem); border-bottom: 1px solid #111; font: 700 .62rem "JetBrains Mono", monospace; white-space: nowrap; text-transform: uppercase; }
   .intelligence-nav span { color: #777; }.intelligence-nav a { color: #111; text-underline-offset: .2rem; }
   .signal-group { scroll-margin-top: 5.25rem; padding-bottom: clamp(2rem, 5vw, 4rem); border-bottom: 2px solid #111; }
@@ -206,8 +474,18 @@ const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=$
   .platform-feed__header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1rem; border-bottom: 1px solid #111; }
   .platform-feed__identity { display: flex; align-items: center; min-width: 0; gap: .7rem; }.platform-feed__identity > span:last-child { display: grid; min-width: 0; }
   .platform-feed__icon { display: grid; flex: 0 0 2rem; width: 2rem; height: 2rem; place-items: center; border: 1px solid #ddd; background: #fff; }.platform-feed__icon img { width: 1.35rem; height: 1.35rem; object-fit: contain; }
-  .platform-feed__identity strong { font-size: .9rem; letter-spacing: -.025em; }.platform-feed__identity small, .platform-feed__count { color: #777; font: .55rem "JetBrains Mono", monospace; }.platform-feed__count { white-space: nowrap; text-transform: uppercase; }
-  .platform-feed ol { margin: 0; padding: 0; list-style: none; }
+  .platform-feed__identity strong { font-size: .9rem; letter-spacing: -.025em; }.platform-feed__identity small, .platform-feed__count, .platform-feed__telemetry small { color: #777; font: .55rem "JetBrains Mono", monospace; }.platform-feed__count { white-space: nowrap; text-transform: uppercase; }
+  .platform-feed__telemetry { display: grid; justify-items: end; gap: .18rem; text-align: right; }.platform-feed__telemetry small { white-space: nowrap; text-transform: uppercase; }
+  .lane-controls { border-bottom: 1px solid #111; background: #f6f6f6; }
+  .lane-control { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .lane-controls--stacked .lane-control { grid-template-columns: 4.6rem minmax(0, 1fr); }.lane-controls--stacked .lane-control + .lane-control { border-top: 1px solid #bbb; }
+  .lane-control__label { display: flex; align-items: center; padding: 0 .6rem; border-right: 1px solid #bbb; color: #777; font: 700 .48rem "JetBrains Mono", monospace; text-transform: uppercase; }
+  .lane-control__options { display: grid; grid-template-columns: repeat(var(--option-count), minmax(0, 1fr)); min-width: 0; }
+  .lane-control button { min-width: 0; padding: .55rem .2rem .48rem; border: 0; border-right: 1px solid #bbb; border-bottom: 3px solid transparent; border-radius: 0; background: #fff; color: #666; font: 700 .51rem "JetBrains Mono", monospace; text-transform: uppercase; white-space: nowrap; }
+  .lane-control button:last-child { border-right: 0; }.lane-control button:hover, .lane-control button:focus-visible { background: #f0f0f0; color: #111; }.lane-control button:focus-visible { outline: 2px solid #75a700; outline-offset: -3px; }
+  .lane-control button[aria-pressed="true"] { border-bottom-color: #111; background: #c7ff3d; color: #111; }.lane-control button:disabled { cursor: wait; opacity: .6; }
+  .intelligence-desk[data-topic-mode="true"] [data-group="conversation"] .lane-controls { display: none; }
+  .platform-feed ol { margin: 0; padding: 0; list-style: none; transition: opacity 120ms ease; }.platform-feed.is-refreshing ol { opacity: .52; }
   .feed-item { padding: 1rem; border-bottom: 1px solid #ddd; }.feed-item:last-child { border-bottom: 0; }
   .feed-item__top { display: flex; align-items: center; gap: .65rem; }.feed-item__avatar { flex: 0 0 2rem; width: 2rem; height: 2rem; border: 1px solid #ddd; border-radius: 50%; background: #fff; object-fit: cover; }
   .feed-item__identity { display: grid; min-width: 0; }.feed-item__identity strong { overflow: hidden; font-size: .71rem; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }.feed-item__identity small { color: #777; font: .54rem "JetBrains Mono", monospace; }
@@ -216,8 +494,10 @@ const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=$
   .feed-item__body p { grid-column: 1; display: -webkit-box; overflow: hidden; margin: 0; color: #666; font-size: .72rem; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }.feed-item__preview { grid-column: 2; grid-row: 1 / span 3; width: 4.5rem; height: 4.5rem; border: 1px solid #ddd; object-fit: cover; }
   .feed-item__tags { display: flex; grid-column: 1; gap: .3rem; overflow: hidden; }.feed-item__tags span { padding: .15rem .3rem; border: 1px solid #ddd; color: #666; font: .5rem "JetBrains Mono", monospace; white-space: nowrap; }
   .feed-item__metrics { display: flex; flex-wrap: wrap; gap: .35rem .8rem; min-width: 0; margin-top: .75rem; padding-top: .65rem; border-top: 1px solid #eee; color: #555; font: 600 .56rem "JetBrains Mono", monospace; }.feed-item__metrics span { min-width: 0; overflow-wrap: anywhere; }.feed-item__metrics span:first-child { color: var(--platform-color); }
+  .feed-item__evidence { margin: .48rem 0 0; color: #777; font: .52rem/1.4 "JetBrains Mono", monospace; }
   .feed-empty { display: grid; min-height: 7rem; align-content: center; gap: .3rem; padding: 1rem; color: #777; font: .62rem "JetBrains Mono", monospace; }.feed-empty strong { color: #111; }
   .feed-skeleton { display: grid; grid-template-columns: 2rem 1fr auto; gap: .65rem; min-height: 7rem; align-items: start; padding: 1rem; border-bottom: 1px solid #ddd; }.feed-skeleton > i { width: 2rem; height: 2rem; border-radius: 50%; background: #ddd; }.feed-skeleton > span { display: grid; gap: .4rem; }.feed-skeleton b { height: .55rem; background: #ddd; }.feed-skeleton b:last-child { width: 65%; }.feed-skeleton em { color: #aaa; font: .58rem "JetBrains Mono", monospace; }
   @media (max-width: 980px) { .platform-feeds { grid-template-columns: repeat(2, minmax(0, 1fr)); }.platform-feeds--single { grid-template-columns: 1fr; } }
-  @media (max-width: 680px) { .intelligence-intro { grid-template-columns: 1fr; gap: 1.25rem; }.intelligence-status { justify-content: space-between; }.signal-group__header { align-items: start; flex-direction: column; gap: .55rem; }.platform-feeds { grid-template-columns: 1fr; }.feed-item { padding: 1rem .9rem; } }
+  @media (max-width: 920px) { .discovery-console { grid-template-columns: 1fr 1fr; }.discovery-console__group:nth-child(2) { border-right: 0; }.discovery-console__readout { border-top: 1px solid #555; white-space: normal; }.discovery-console__clear { align-self: center; justify-self: end; } }
+  @media (max-width: 680px) { .intelligence-intro { grid-template-columns: 1fr; gap: 1.25rem; }.intelligence-status { justify-content: space-between; }.discovery-console { grid-template-columns: 1fr; }.discovery-console__group { grid-template-columns: 5rem minmax(0,1fr); border-right: 0; border-bottom: 1px solid #555; }.discovery-console__readout { border-top: 0; border-bottom: 1px solid #555; }.discovery-console__clear { justify-self: stretch; margin: .65rem .8rem; }.signal-group__header { align-items: start; flex-direction: column; gap: .55rem; }.platform-feeds { grid-template-columns: 1fr; }.feed-item { padding: 1rem .9rem; } }
 </style>

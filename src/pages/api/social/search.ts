@@ -6,10 +6,16 @@ import {
   normalizeCountryCode,
   normalizeLanguageTag,
   normalizeSearchQuery,
+  normalizeSocialSearchSort,
+  normalizeTrendMode,
+  normalizeTrendWindow,
   runPublicSocialSearch,
   toExtractionError,
   toPublicJsonExtractionResult,
   type OutputFormat,
+  type SocialSearchSort,
+  type TrendMode,
+  type TrendWindow,
 } from '../../../features/extraction';
 
 export const prerender = false;
@@ -69,11 +75,23 @@ export const GET: APIRoute = async ({ request, url }) => {
   }
 
   const format = formatValue as OutputFormat;
+  let sort: SocialSearchSort;
+  let mode: TrendMode;
+  let window: TrendWindow;
+  try {
+    sort = normalizeSocialSearchSort(url.searchParams.get('sort') ?? undefined);
+    mode = normalizeTrendMode(url.searchParams.get('mode') ?? undefined, url.searchParams.has('sort') ? sort : undefined);
+    window = normalizeTrendWindow(url.searchParams.get('window') ?? undefined);
+  } catch (error) {
+    return errorResponse(error);
+  }
   const resultUrl = new URL('/api/social/search', 'https://webstractor.com');
   resultUrl.searchParams.set('q', query);
   if (limit !== undefined) resultUrl.searchParams.set('limit', String(limit));
   if (language !== 'en-US') resultUrl.searchParams.set('language', language);
   if (country !== 'US') resultUrl.searchParams.set('country', country);
+  resultUrl.searchParams.set('mode', mode);
+  resultUrl.searchParams.set('window', window);
   resultUrl.searchParams.set('format', format);
 
   try {
@@ -86,6 +104,8 @@ export const GET: APIRoute = async ({ request, url }) => {
         resultUrl: resultUrl.toString(),
         language,
         country,
+        mode,
+        window,
       },
     );
     if (format === 'markdown') {

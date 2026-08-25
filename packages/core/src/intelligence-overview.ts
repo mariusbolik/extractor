@@ -2,7 +2,7 @@ import { ExtractionError } from './errors';
 import { stableSearchId } from './identity';
 import { discoverModels } from './models';
 import { discoverSecurityAdvisories } from './security-advisories';
-import { socialTrends } from './social';
+import { normalizeTrendMode, normalizeTrendWindow, normalizeXSignalSort, socialTrends } from './social';
 import type { ExtractionResult, IntelligenceOverviewDependencies } from './types';
 
 const DEFAULT_LIMIT = 5;
@@ -24,7 +24,10 @@ export async function discoverIntelligenceOverview(
   dependencies: IntelligenceOverviewDependencies = {},
 ): Promise<ExtractionResult> {
   const limit = normalizeLimit(dependencies.limit);
-  const resultUrl = dependencies.resultUrl ?? `https://api.webstractor.com/v1/intelligence/overview?limit=${limit}`;
+  const xSort = normalizeXSignalSort(dependencies.xSort);
+  const mode = normalizeTrendMode(dependencies.mode);
+  const window = normalizeTrendWindow(dependencies.window);
+  const resultUrl = dependencies.resultUrl ?? `https://api.webstractor.com/v1/intelligence/overview?limit=${limit}&mode=${mode}&window=${window}`;
   const requests = [
     socialTrends({
       fetcher: dependencies.fetcher,
@@ -32,6 +35,9 @@ export async function discoverIntelligenceOverview(
       githubApiFetcher: dependencies.githubApiFetcher,
       stackExchangeApiFetcher: dependencies.stackExchangeApiFetcher,
       limit,
+      xSort,
+      mode,
+      window,
       now: dependencies.now,
     }),
     discoverModels({ fetcher: dependencies.fetcher, type: 'model', sort: 'trending', limit }),
@@ -57,7 +63,7 @@ export async function discoverIntelligenceOverview(
   return {
     type: 'feed',
     source: 'intelligence-overview',
-    id: await stableSearchId('intelligence-overview', { limit }),
+    id: await stableSearchId('intelligence-overview', { limit, xSort, mode, window }),
     url: resultUrl,
     title,
     author: null,
@@ -67,7 +73,7 @@ export async function discoverIntelligenceOverview(
       ...items.map((feed) => `## ${feed.title ?? 'Public signals'}\n\n${feed.items?.map((item) => `- [${item.title ?? 'Untitled'}](${item.url})`).join('\n') ?? ''}`),
     ].join('\n\n'),
     media: [],
-    attributes: { feedType: 'intelligence-overview', resultCount: items.length },
+    attributes: { feedType: 'intelligence-overview', trendMode: mode, trendWindow: window, resultCount: items.length },
     items,
     method: 'intelligence-overview',
   };

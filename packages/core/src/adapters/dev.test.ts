@@ -39,4 +39,33 @@ describe('DEV public article discovery', () => {
     expect(url.searchParams.get('top')).toBe('7');
     expect(url.searchParams.get('per_page')).toBe('3');
   });
+
+  it('orders topic matches by engagement for viral and publication time for now', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json([
+      {
+        id: 1, title: 'Older and popular', url: 'https://dev.to/alice/older-and-popular-1', published_at: '2026-08-19T10:00:00Z',
+        public_reactions_count: 80, comments_count: 12, page_views_count: 1_000, user: { username: 'alice' },
+      },
+      {
+        id: 2, title: 'New this hour', url: 'https://dev.to/bob/new-this-hour-2', published_at: '2026-08-23T10:00:00Z',
+        public_reactions_count: 2, comments_count: 0, page_views_count: 20, user: { username: 'bob' },
+      },
+    ]));
+
+    expect((await searchDevArticles('edge', 2, fetcher, 'popular')).map((item) => item.id)).toEqual(['1', '2']);
+    expect((await searchDevArticles('edge', 2, fetcher, 'latest')).map((item) => item.id)).toEqual(['2', '1']);
+  });
+
+  it.each([
+    ['rising', 'state', 'rising'],
+    ['fresh', 'state', 'fresh'],
+    ['top7', 'top', '7'],
+    ['top30', 'top', '30'],
+  ] as const)('maps the %s lane to one native article request', async (sort, parameter, value) => {
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json([]));
+    await discoverDevTrends(2, fetcher, sort);
+    const url = new URL(String(fetcher.mock.calls[0]?.[0]));
+    expect(url.searchParams.get(parameter)).toBe(value);
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
 });

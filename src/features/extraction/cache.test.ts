@@ -40,6 +40,7 @@ describe('apiCacheKey', () => {
       '/api/search?q=clean+web+data',
       '/api/social/search?q=clean+web+data',
       '/api/social/trends',
+      '/api/intelligence/lane?source=bluesky',
       '/api/github/trends',
       '/api/models',
       '/api/security/advisories',
@@ -160,18 +161,34 @@ describe('apiCacheKey', () => {
     const search = apiCacheKey(new Request('https://extractor.test/api/social/search?q=%20open%20%20source%20&limit=5&language=en-us&country=us&format=json&ignored=1'));
     const concise = apiCacheKey(new Request('https://extractor.test/api/social/search?q=open+source'));
     expect(search.url).toBe(concise.url);
-    expect(new URL(search.url).searchParams.get('__webstractor_cache')).toBe('2026-08-social-search-v3');
+    expect(new URL(search.url).searchParams.get('__webstractor_cache')).toBe('2026-08-trend-discovery-v5');
+    expect(new URL(search.url).searchParams.get('mode')).toBe('rising');
+    expect(new URL(search.url).searchParams.get('window')).toBe('24h');
     expect(new URL(search.url).searchParams.has('ignored')).toBe(false);
+    const now = apiCacheKey(new Request('https://extractor.test/api/social/search?q=open+source&sort=now'));
+    expect(now.url).not.toBe(concise.url);
+    expect(new URL(now.url).searchParams.get('mode')).toBe('latest');
+    const popularWeek = apiCacheKey(new Request('https://extractor.test/api/social/search?q=open+source&mode=popular&window=7d'));
+    expect(popularWeek.url).not.toBe(concise.url);
 
     const trends = apiCacheKey(new Request('https://extractor.test/api/social/trends?limit=5&format=markdown&ignored=1'));
     const defaultTrends = apiCacheKey(new Request('https://extractor.test/api/social/trends'));
     expect(trends.url).toBe(defaultTrends.url);
-    expect(new URL(trends.url).searchParams.get('__webstractor_cache')).toBe('2026-08-social-trends-v3');
+    expect(new URL(trends.url).searchParams.get('__webstractor_cache')).toBe('2026-08-trend-discovery-v6');
+    expect(new URL(trends.url).searchParams.get('xSort')).toBe('views');
+    const likedTrends = apiCacheKey(new Request('https://extractor.test/api/social/trends?xSort=likes'));
+    expect(likedTrends.url).not.toBe(defaultTrends.url);
+    expect(new URL(likedTrends.url).searchParams.get('xSort')).toBe('likes');
+    expect(apiCacheKey(new Request('https://extractor.test/api/social/trends?xSort=%20LIKES%20')).url).toBe(likedTrends.url);
 
     const overview = apiCacheKey(new Request('https://extractor.test/api/intelligence/overview?limit=5&format=markdown&ignored=1'));
     const defaultOverview = apiCacheKey(new Request('https://extractor.test/api/intelligence/overview'));
     expect(overview.url).toBe(defaultOverview.url);
-    expect(new URL(overview.url).searchParams.get('__webstractor_cache')).toBe('2026-08-intelligence-overview-v3');
+    expect(new URL(overview.url).searchParams.get('__webstractor_cache')).toBe('2026-08-trend-discovery-v6');
+    const replyOverview = apiCacheKey(new Request('https://extractor.test/api/intelligence/overview?xSort=replies'));
+    expect(replyOverview.url).not.toBe(defaultOverview.url);
+    expect(new URL(replyOverview.url).searchParams.get('xSort')).toBe('replies');
+    expect(apiCacheKey(new Request('https://extractor.test/api/intelligence/overview?xSort=%20REPLIES%20')).url).toBe(replyOverview.url);
   });
 
   it('canonicalizes GitHub trend controls with an independent cache version', () => {
@@ -184,6 +201,27 @@ describe('apiCacheKey', () => {
     expect(new URL(language.url).searchParams.get('timeframe')).toBe('7d');
     expect(new URL(language.url).searchParams.get('programmingLanguage')).toBe('typescript');
     expect(language.url).not.toBe(concise.url);
+  });
+
+  it('keeps homepage lane cache entries independent by source-native controls', () => {
+    const bluesky = apiCacheKey(new Request('https://extractor.test/api/intelligence/lane?source=%20BLUESKY%20&sort=trending&limit=5&format=markdown&ignored=1'));
+    const blueskyDefault = apiCacheKey(new Request('https://extractor.test/api/intelligence/lane?source=bluesky'));
+    expect(bluesky.url).toBe(blueskyDefault.url);
+    expect(new URL(bluesky.url).searchParams.get('__webstractor_cache')).toBe('2026-08-trend-discovery-v3');
+    expect(new URL(bluesky.url).searchParams.has('ignored')).toBe(false);
+
+    const mostPosts = apiCacheKey(new Request('https://extractor.test/api/intelligence/lane?source=bluesky&sort=posts'));
+    const redditHot = apiCacheKey(new Request('https://extractor.test/api/intelligence/lane?source=reddit'));
+    expect(mostPosts.url).not.toBe(bluesky.url);
+    expect(redditHot.url).not.toBe(bluesky.url);
+    const risingHour = apiCacheKey(new Request('https://extractor.test/api/intelligence/lane?source=reddit&mode=rising&window=1h'));
+    const latestWeek = apiCacheKey(new Request('https://extractor.test/api/intelligence/lane?source=reddit&mode=latest&window=7d'));
+    expect(risingHour.url).not.toBe(latestWeek.url);
+
+    const security = apiCacheKey(new Request('https://extractor.test/api/intelligence/lane?source=security-advisories&severity=moderate&timeframe=1d'));
+    const securityUrl = new URL(security.url);
+    expect(securityUrl.searchParams.get('severity')).toBe('medium');
+    expect(securityUrl.searchParams.get('timeframe')).toBe('1d');
   });
 
   it('canonicalizes model and advisory intelligence controls', () => {

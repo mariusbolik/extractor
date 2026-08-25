@@ -273,10 +273,12 @@ export const GET: APIRoute = () => {
         get: {
           operationId: 'searchSocialSignals',
           summary: 'Search public social conversation by topic',
-          description: 'Returns bounded public social results from X, Bluesky, Reddit, Quora, Google News, Hacker News, YouTube, DEV, and Stack Overflow, grouped by platform as a schema-versioned feed or raw Markdown. A platform with no usable public response is omitted. Successful results are cached for one hour.',
+          description: 'Returns bounded public social results from X, Bluesky, Reddit, Quora, Google News, Hacker News, YouTube, DEV, and Stack Overflow, grouped by platform as a schema-versioned feed or raw Markdown. One global mode and observation window apply to every available platform while metrics remain source-native. A platform with no usable public response is omitted. Successful results are cached for one hour.',
           parameters: [
             { name: 'q', in: 'query', required: true, description: 'Public social topic query.', schema: { type: 'string', minLength: 1, maxLength: 200 }, example: 'open source AI' },
             { name: 'limit', in: 'query', required: false, description: 'Maximum ordered results per available platform.', schema: { type: 'integer', minimum: 1, maximum: 10, default: 5 } },
+            { name: 'mode', in: 'query', required: false, description: 'Apply one discovery mode to every available platform.', schema: { type: 'string', enum: ['rising', 'popular', 'latest'], default: 'rising' } },
+            { name: 'window', in: 'query', required: false, description: 'Observation window for every available platform.', schema: { type: 'string', enum: ['1h', '24h', '7d'], default: '24h' } },
             { name: 'language', in: 'query', required: false, description: 'Canonical BCP 47 search language.', schema: { type: 'string', default: 'en-US' } },
             { name: 'country', in: 'query', required: false, description: 'Two-letter ISO search country.', schema: { type: 'string', pattern: '^[A-Za-z]{2}$', default: 'US' } },
             { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
@@ -304,9 +306,11 @@ export const GET: APIRoute = () => {
         get: {
           operationId: 'getSocialTrends',
           summary: 'Read current public social signals',
-          description: 'Returns bounded current public items per available platform as a schema-versioned feed or raw Markdown. The X lane uses one bounded discovery request for English-language posts with at least 10,000 likes from the rolling last 24 hours, then orders qualifying candidates by available public view counts. Current X topics may be returned when qualifying posts are unavailable. It is a high-engagement sample, not an exhaustive global ranking or a synthetic cross-platform score. Successful results are cached for one hour.',
+          description: 'Returns bounded current public items from X, Bluesky, Reddit, Hacker News, GitHub, DEV, Substack, and Stack Overflow as a schema-versioned feed or raw Markdown. Rising uses measured change when an observation baseline exists and otherwise reports the source-native order used while one is collected. Popular favors source-native engagement and Latest favors recency. Corroboration can identify matching sources but never creates a synthetic cross-platform score. Successful results are cached for one hour.',
           parameters: [
             { name: 'limit', in: 'query', required: false, description: 'Maximum current items per available platform.', schema: { type: 'integer', minimum: 1, maximum: 10, default: 5 } },
+            { name: 'mode', in: 'query', required: false, description: 'Apply one discovery mode to every available platform.', schema: { type: 'string', enum: ['rising', 'popular', 'latest'], default: 'rising' } },
+            { name: 'window', in: 'query', required: false, description: 'Observation window for every available platform.', schema: { type: 'string', enum: ['1h', '24h', '7d'], default: '24h' } },
             { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
           ],
           responses: {
@@ -362,14 +366,16 @@ export const GET: APIRoute = () => {
         get: {
           operationId: 'getIntelligenceOverview',
           summary: 'Read the current public intelligence overview',
-          description: 'Returns available source-separated conversation, model momentum, and reviewed advisory feeds in stable order. Successful responses are cached for one hour.',
+          description: 'Returns available source-separated conversation, model momentum, and reviewed advisory feeds in stable order. The global trend mode and observation window apply to the conversation child feed. Successful responses are cached for one hour.',
           parameters: [
             { name: 'limit', in: 'query', required: false, description: 'Maximum entries retained in each child feed.', schema: { type: 'integer', minimum: 1, maximum: 5, default: 5 } },
+            { name: 'mode', in: 'query', required: false, description: 'Conversation discovery mode.', schema: { type: 'string', enum: ['rising', 'popular', 'latest'], default: 'rising' } },
+            { name: 'window', in: 'query', required: false, description: 'Conversation observation window.', schema: { type: 'string', enum: ['1h', '24h', '7d'], default: '24h' } },
             { name: 'format', in: 'query', required: false, description: 'Response representation.', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
           ],
           responses: {
             200: { description: 'Overview discovery completed; temporarily unavailable child feeds may be omitted.', headers: { 'X-Webstractor-Cache': { schema: { type: 'string', enum: ['HIT', 'MISS'] } } }, content: { 'application/json': { schema: { $ref: '#/components/schemas/ContentFreeExtractionResponse' } }, 'text/markdown': { schema: { type: 'string' } } } },
-            400: { description: 'Invalid limit or format.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
+            400: { description: 'Invalid limit, mode, window, or format.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             429: { description: 'The anonymous daily allowance or per-client rate limit was exceeded.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
             502: { description: 'No current public intelligence group was available.', content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } },
           },

@@ -128,6 +128,17 @@ export type ImageUsage = 'all' | 'commercial' | 'modify' | 'commercial-and-modif
 export type ImageOrientation = 'any' | 'landscape' | 'portrait' | 'square';
 export type VideoPlatform = 'any' | 'youtube';
 export type VideoSort = 'relevance' | 'date';
+export type SocialSearchSort = 'viral' | 'now';
+export type TrendMode = 'rising' | 'popular' | 'latest';
+export type TrendWindow = '1h' | '24h' | '7d';
+export type XSignalSort = 'views' | 'likes' | 'replies' | 'reposts';
+export type BlueskyTrendSort = 'trending' | 'posts' | 'newest';
+export type RedditTrendSort = 'hot' | 'rising' | 'top' | 'new';
+export type HackerNewsTrendSort = 'top' | 'best' | 'active' | 'newest';
+export type DevTrendSort = 'rising' | 'top7' | 'top30' | 'fresh';
+export type StackOverflowTrendSort = 'hot' | 'votes' | 'activity' | 'newest';
+export type SocialTrendLaneSource = 'x' | 'bluesky' | 'reddit' | 'hacker-news' | 'dev' | 'substack' | 'stack-overflow';
+export type IntelligenceLaneSource = SocialTrendLaneSource | 'github' | ModelCatalogType | 'security-advisories';
 export type FinanceMoverList = 'gainers' | 'losers' | 'active';
 export type PlaceType = 'any' | 'house' | 'street' | 'locality' | 'city' | 'county' | 'state' | 'country' | 'other';
 export type NewsTimeframe = 'any' | '1h' | '1d' | '7d' | '30d';
@@ -209,6 +220,7 @@ export interface EntityAttributes {
   followerCount?: number;
   followingCount?: number;
   postCount?: number;
+  trendStatus?: string;
   totalLikeCount?: number;
   feedType?: string;
   autocompleteType?: AutocompleteType;
@@ -220,6 +232,18 @@ export interface EntityAttributes {
   country?: string;
   videoPlatform?: VideoPlatform;
   videoSort?: VideoSort;
+  xSignalSort?: XSignalSort;
+  socialSearchSort?: SocialSearchSort;
+  trendMode?: TrendMode;
+  trendWindow?: TrendWindow;
+  trendMetric?: number;
+  trendMetricLabel?: string;
+  trendDelta?: number;
+  trendVelocity?: number;
+  rankChange?: number;
+  trendReason?: string;
+  corroborationCount?: number;
+  corroboratedSources?: string[];
   videoCreator?: string;
   financeMoverList?: FinanceMoverList;
   site?: string;
@@ -523,6 +547,14 @@ export interface SocialSearchDependencies {
   limit?: number;
   language?: string;
   country?: string;
+  /** Global discovery behavior. Rising and popular use source-native candidates; latest is newest first. */
+  mode?: TrendMode;
+  /** Bounded observation window applied to sources that expose one. */
+  window?: TrendWindow;
+  /** Compatibility alias: viral maps to popular and now maps to latest. */
+  sort?: SocialSearchSort;
+  /** Injectable clock for deterministic bounded-window discovery. */
+  now?: Date;
 }
 
 export interface SocialTrendsDependencies {
@@ -537,8 +569,19 @@ export interface SocialTrendsDependencies {
   resultUrl?: string;
   /** Maximum live signal items from each platform. */
   limit?: number;
+  /** Metric used to rank qualifying X candidates. */
+  xSort?: XSignalSort;
+  /** Global discovery behavior for compatible conversation lanes. */
+  mode?: TrendMode;
+  /** Bounded observation window for compatible conversation lanes. */
+  window?: TrendWindow;
   /** Injectable clock used to enforce rolling-window fixtures deterministically. */
   now?: Date;
+}
+
+export interface SocialTrendLaneDependencies extends SocialTrendsDependencies {
+  source: SocialTrendLaneSource;
+  sort?: string;
 }
 
 export interface GitHubTrendsDependencies {
@@ -586,7 +629,34 @@ export interface IntelligenceOverviewDependencies {
   resultUrl?: string;
   /** Maximum entries preserved in every child feed. */
   limit?: number;
+  /** Metric used to rank qualifying X candidates in the social child feed. */
+  xSort?: XSignalSort;
+  mode?: TrendMode;
+  window?: TrendWindow;
   now?: Date;
+}
+
+export interface IntelligenceLaneDependencies {
+  fetcher?: typeof fetch;
+  getXApiFetcher?: typeof fetch;
+  githubApiFetcher?: typeof fetch;
+  stackExchangeApiFetcher?: typeof fetch;
+  /** Homepage lane to refresh independently. */
+  source: IntelligenceLaneSource;
+  /** Source-native ranking selected for the lane. */
+  sort?: string;
+  /** Global conversation discovery behavior. */
+  mode?: TrendMode;
+  /** Global conversation observation window. */
+  window?: TrendWindow;
+  /** Used by GitHub and security lanes. */
+  timeframe?: string;
+  /** Used by the security lane. */
+  severity?: string;
+  /** Maximum entries returned by the lane. */
+  limit?: number;
+  now?: Date;
+  resultUrl?: string;
 }
 
 export interface PlaceSearchDependencies {

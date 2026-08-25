@@ -1,7 +1,7 @@
 import { ExtractionError } from '../errors';
 import { fetchPublicPage } from '../fetch';
 import { escapeMarkdown } from '../markdown';
-import type { ExtractedItem } from '../types';
+import type { DevTrendSort, ExtractedItem, TrendMode } from '../types';
 
 const DEV_API_ORIGIN = 'https://dev.to';
 
@@ -107,17 +107,37 @@ async function fetchDevArticles(url: URL, limit: number, fetcher: typeof fetch):
 }
 
 /** Search DEV's public article index. */
-export async function searchDevArticles(query: string, limit: number, fetcher: typeof fetch): Promise<ExtractedItem[]> {
+export async function searchDevArticles(
+  query: string,
+  limit: number,
+  fetcher: typeof fetch,
+  mode: TrendMode = 'popular',
+): Promise<ExtractedItem[]> {
   const url = new URL('/api/articles/search', DEV_API_ORIGIN);
   url.searchParams.set('q', query);
   url.searchParams.set('per_page', String(limit));
-  return fetchDevArticles(url, limit, fetcher);
+  const items = await fetchDevArticles(url, limit, fetcher);
+  return items.sort((left, right) => {
+    if (mode === 'latest') {
+      return (Date.parse(right.publishedAt ?? '') || 0) - (Date.parse(left.publishedAt ?? '') || 0);
+    }
+    const reactions = (right.attributes.likeCount ?? 0) - (left.attributes.likeCount ?? 0);
+    if (reactions !== 0) return reactions;
+    const views = (right.attributes.viewCount ?? 0) - (left.attributes.viewCount ?? 0);
+    if (views !== 0) return views;
+    return (right.attributes.commentCount ?? 0) - (left.attributes.commentCount ?? 0);
+  });
 }
 
-/** Return DEV articles ranked over its rolling seven-day window. */
-export async function discoverDevTrends(limit: number, fetcher: typeof fetch): Promise<ExtractedItem[]> {
+/** Return DEV articles using one source-native ranking. */
+export async function discoverDevTrends(
+  limit: number,
+  fetcher: typeof fetch,
+  sort: DevTrendSort = 'top7',
+): Promise<ExtractedItem[]> {
   const url = new URL('/api/articles', DEV_API_ORIGIN);
-  url.searchParams.set('top', '7');
+  if (sort === 'rising' || sort === 'fresh') url.searchParams.set('state', sort);
+  else url.searchParams.set('top', sort === 'top30' ? '30' : '7');
   url.searchParams.set('per_page', String(limit));
   return fetchDevArticles(url, limit, fetcher);
 }

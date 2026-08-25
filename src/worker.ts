@@ -390,13 +390,15 @@ export default {
     // and Markdown are rendered from that entity, so changing representation
     // never repeats upstream extraction or search work.
     const isCacheablePublicGet = request.method === 'GET'
-      && ['/api/extract', '/api/search', '/api/social/search', '/api/social/trends', '/api/intelligence/overview', '/api/github/trends', '/api/models', '/api/security/advisories', '/api/autocomplete', '/api/x/users', '/api/news', '/api/images', '/api/videos', '/api/places', '/api/maps', '/api/flights', '/api/flights/autocomplete', '/api/hotels', '/api/finance', '/api/finance/search', '/api/finance/movers'].includes(url.pathname);
+      && ['/api/extract', '/api/search', '/api/social/search', '/api/social/trends', '/api/intelligence/overview', '/api/intelligence/lane', '/api/github/trends', '/api/models', '/api/security/advisories', '/api/autocomplete', '/api/x/users', '/api/news', '/api/images', '/api/videos', '/api/places', '/api/maps', '/api/flights', '/api/flights/autocomplete', '/api/hotels', '/api/finance', '/api/finance/search', '/api/finance/movers'].includes(url.pathname);
     const isPdfUpload = request.method === 'POST' && url.pathname === '/api/extract';
     if (isCacheablePublicGet || isPdfUpload) {
-      const api = publicApi ?? {
-        surface: 'legacy' as const,
-        canonicalUrl: canonicalApiUrlForInternal(url)!,
-      };
+      const api = publicApi ?? (url.pathname === '/api/intelligence/lane'
+        ? { surface: 'canonical' as const, canonicalUrl: new URL(url) }
+        : {
+            surface: 'legacy' as const,
+            canonicalUrl: canonicalApiUrlForInternal(url)!,
+          });
       // A service marker makes authentication mandatory even when the result
       // is already cached, preventing a stale/bad deployment secret from
       // appearing healthy because an anonymous caller warmed the same URL.

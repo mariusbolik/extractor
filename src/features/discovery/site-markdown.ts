@@ -327,17 +327,21 @@ Use \`GET ${API_ORIGIN}/social/search\` for bounded public topic discovery and \
 
 - \`q\`: required social topic query, up to 200 characters.
 - \`limit\`: optional 1–10 results per available platform; default 5.
+- \`mode\`: optional global discovery mode; \`rising\` (default), \`popular\`, or \`latest\`.
+- \`window\`: optional global observation window; \`1h\`, \`24h\` (default), or \`7d\`.
 - \`language\` and \`country\`: optional locale controls.
 - \`format\`: \`json\` (default) or \`markdown\`.
 
-Public topic search includes X, Bluesky, Reddit, Quora, Google News, Hacker News, YouTube, DEV, and Stack Overflow where they return usable matches. Known X post/profile URLs and exact handles remain available through the extraction endpoints.
+Public topic search includes X, Bluesky, Reddit, Quora, Google News, Hacker News, YouTube, DEV, and Stack Overflow where they return usable matches. The global mode and window change each group’s native ordering without creating a synthetic cross-platform score. Known X post/profile URLs and exact handles remain available through the extraction endpoints.
 
 ## GET /v1/social/trends
 
 - \`limit\`: optional 1–10 current items per available platform; default 5.
+- \`mode\`: optional global discovery mode; \`rising\` (default), \`popular\`, or \`latest\`.
+- \`window\`: optional global observation window; \`1h\`, \`24h\` (default), or \`7d\`.
 - \`format\`: \`json\` (default) or \`markdown\`.
 
-Available current items from X, Bluesky, Reddit, Hacker News, GitHub, DEV, and Stack Overflow are returned by platform. An unavailable platform is omitted, and the service never creates a synthetic cross-platform trend score.
+Available current items from X, Bluesky, Reddit, Hacker News, GitHub, DEV, Substack, and Stack Overflow are returned by platform. Rising items expose measured change when a short-lived observation baseline exists and otherwise identify the native order used while a baseline is collected. Popular favors source-native engagement, and Latest favors recency. Similar topics can name corroborating sources, but the service never creates a synthetic cross-platform trend score.
 `,
   '/docs/github/': `# webstractor.com GitHub repository trends
 
@@ -686,6 +690,8 @@ Use search for discovery, then extract selected result URLs for full content. Ma
 
 - \`q\`: required social topic query, up to 200 characters.
 - \`limit\`: optional integer from 1 to 10 per available platform; default 5.
+- \`mode\`: optional \`rising\` (default), \`popular\`, or \`latest\`, applied across available platform groups.
+- \`window\`: optional \`1h\`, \`24h\` (default), or \`7d\`.
 - \`language\` and \`country\`: optional locale controls.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 
@@ -694,9 +700,11 @@ Results are a \`social-search\` feed. Public platforms are shown independently; 
 ## GET /v1/social/trends
 
 - \`limit\`: optional integer from 1 to 10 current items per available platform; default 5.
+- \`mode\`: optional \`rising\` (default), \`popular\`, or \`latest\`.
+- \`window\`: optional \`1h\`, \`24h\` (default), or \`7d\`.
 - \`format\`: optional \`json\` (default) or \`markdown\`.
 
-Results are a \`social-trends\` feed. Current items are not merged into a synthetic cross-platform rank.
+Results are a \`social-trends\` feed. Available items can expose their source-native metric, measured delta and velocity, rank change, and qualification reason. Cross-source corroboration is reported without a merged score.
 
 ## GET /v1/autocomplete
 

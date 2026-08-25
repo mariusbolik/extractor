@@ -15,34 +15,42 @@ const description = 'Search public social conversation by topic and inspect curr
   <pre><code>curl --get 'https://api.webstractor.com/v1/social/search' \
   --data-urlencode 'q=open source AI' \
   --data-urlencode 'limit=5' \
+  --data-urlencode 'mode=rising' \
+  --data-urlencode 'window=24h' \
   --data-urlencode 'format=json'</code></pre>
   <table>
     <thead><tr><th>Parameter</th><th>Required</th><th>Description</th></tr></thead>
     <tbody>
       <tr><td><code>q</code></td><td>Yes</td><td>Topic query, from 1 to 200 characters.</td></tr>
       <tr><td><code>limit</code></td><td>No</td><td>1–10 results per available platform. Default: 5.</td></tr>
+      <tr><td><code>mode</code></td><td>No</td><td><code>rising</code> finds momentum, <code>popular</code> favors source-native engagement, and <code>latest</code> favors recency. Default: <code>rising</code>.</td></tr>
+      <tr><td><code>window</code></td><td>No</td><td><code>1h</code>, <code>24h</code>, or <code>7d</code>. Default: <code>24h</code>.</td></tr>
       <tr><td><code>language</code></td><td>No</td><td>Canonical BCP 47 language tag. Default: <code>en-US</code>.</td></tr>
       <tr><td><code>country</code></td><td>No</td><td>Two-letter country code. Default: <code>US</code>.</td></tr>
       <tr><td><code>format</code></td><td>No</td><td><code>json</code> or <code>markdown</code>. Default: <code>json</code>.</td></tr>
     </tbody>
   </table>
-  <p>Topic search includes X, Bluesky, Reddit, Quora, Google News, Hacker News, YouTube, DEV, and Stack Overflow where they have usable public matches. Quora coverage is topic discovery only and excludes authenticated or personalized content. Stack Overflow questions retain answer counts separately from comments. Known public URLs and exact X handles remain available through extraction endpoints.</p>
+  <p>Topic search includes X, Bluesky, Reddit, Quora, Google News, Hacker News, YouTube, DEV, and Stack Overflow where they have usable public matches. The selected mode and window apply to every available platform group without inventing a shared score. Quora coverage is topic discovery only and excludes authenticated or personalized content. Stack Overflow questions retain answer counts separately from comments. Known public URLs and exact X handles remain available through extraction endpoints.</p>
 
   <h2>Current signals</h2>
   <pre><code>curl --get 'https://api.webstractor.com/v1/social/trends' \
   --data-urlencode 'limit=5' \
+  --data-urlencode 'mode=rising' \
+  --data-urlencode 'window=24h' \
   --data-urlencode 'format=json'</code></pre>
   <table>
     <thead><tr><th>Parameter</th><th>Required</th><th>Description</th></tr></thead>
     <tbody>
       <tr><td><code>limit</code></td><td>No</td><td>1–10 current items per available platform. Default: 5.</td></tr>
+      <tr><td><code>mode</code></td><td>No</td><td><code>rising</code>, <code>popular</code>, or <code>latest</code>. Default: <code>rising</code>.</td></tr>
+      <tr><td><code>window</code></td><td>No</td><td><code>1h</code>, <code>24h</code>, or <code>7d</code>. Default: <code>24h</code>.</td></tr>
       <tr><td><code>format</code></td><td>No</td><td><code>json</code> or <code>markdown</code>. Default: <code>json</code>.</td></tr>
     </tbody>
   </table>
-  <p>Current-signal responses include dedicated slots for X, Bluesky, Reddit, Hacker News, daily GitHub repository momentum, DEV’s current article ranking, and Stack Overflow’s hot-question ranking. The X slot makes one bounded discovery request for English-language posts with at least 10,000 likes from the rolling last 24 hours, then returns up to the requested per-platform limit ordered by available public view counts. It is a high-engagement sample rather than an exhaustive global ranking. When qualifying posts are unavailable, the slot may fall back to current X topics. A platform with no usable current public items is omitted; no synthetic cross-platform score is created.</p>
+  <p>Current-signal responses include dedicated slots for X, Bluesky, Reddit, Hacker News, GitHub repository momentum, DEV’s current article ranking, Substack technology publication momentum, and Stack Overflow’s quality-filtered question ranking. <code>rising</code> uses measured change and velocity when a short-lived observation baseline is available, then identifies the source-native order used while a baseline is collected. <code>popular</code> favors each source’s own engagement measure inside the selected window, while <code>latest</code> favors publication time. A platform with no usable current public items is omitted.</p>
 
   <h2>Response shape and limits</h2>
-  <p>Both endpoints return a schema-v1 <code>feed</code> with <code>source</code> <code>social-search</code> or <code>social-trends</code>. Nested results are semantic public entities and collection JSON omits Markdown <code>content</code>; request <code>format=markdown</code> for the readable grouped list.</p>
+  <p>Both endpoints return a schema-v1 <code>feed</code> with <code>source</code> <code>social-search</code> or <code>social-trends</code>. Available items can expose the native metric, measured delta and velocity, rank change, and a readable reason for qualification. Similar topics appearing on multiple sources include the corroborating source names and count; they are never merged into a synthetic cross-platform score. Collection JSON omits Markdown <code>content</code>; request <code>format=markdown</code> for the readable grouped list.</p>
   <ul>
     <li>Successful results are cacheable for one hour; JSON and Markdown share the same canonical result.</li>
     <li>Cache misses use the standard 60 requests per client per minute limit.</li>

@@ -5,8 +5,33 @@ export { autocompleteSearch, normalizeAutocompleteType, AUTOCOMPLETE_TYPES } fro
 export { searchXUsers } from './x-user-search';
 export { searchImages } from './images';
 export { normalizeVideoCreator, searchVideos } from './videos';
-export { searchSocial, socialTrends } from './social';
+export {
+  BLUESKY_TREND_SORTS,
+  DEV_TREND_SORTS,
+  discoverSocialTrendLane,
+  HACKER_NEWS_TREND_SORTS,
+  normalizeBlueskyTrendSort,
+  normalizeDevTrendSort,
+  normalizeHackerNewsTrendSort,
+  normalizeRedditTrendSort,
+  normalizeSocialTrendLaneSource,
+  normalizeSocialSearchSort,
+  normalizeTrendMode,
+  normalizeTrendWindow,
+  normalizeStackOverflowTrendSort,
+  normalizeXSignalSort,
+  REDDIT_TREND_SORTS,
+  searchSocial,
+  SOCIAL_SEARCH_SORTS,
+  TREND_MODES,
+  TREND_WINDOWS,
+  SOCIAL_TREND_LANE_SOURCES,
+  socialTrends,
+  STACK_OVERFLOW_TREND_SORTS,
+  X_SIGNAL_SORTS,
+} from './social';
 export { discoverIntelligenceOverview } from './intelligence-overview';
+export { discoverIntelligenceLane, INTELLIGENCE_LANE_SOURCES, normalizeIntelligenceLaneSource } from './intelligence-lane';
 export { discoverModels, MODEL_CATALOG_TYPES, MODEL_SORTS, normalizeModelQuery, normalizeModelSort, normalizeModelType } from './models';
 export { ADVISORY_ECOSYSTEMS, ADVISORY_SEVERITIES, discoverSecurityAdvisories, normalizeAdvisoryEcosystem, normalizeAdvisoryIdentifier, normalizeAdvisorySeverity, normalizeSecurityTimeframe, SECURITY_TIMEFRAMES } from './security-advisories';
 export {
@@ -52,7 +77,14 @@ export type {
   ImageUsage,
   VideoSearchDependencies,
   SocialSearchDependencies,
+  SocialSearchSort,
+  TrendMode,
+  TrendWindow,
   SocialTrendsDependencies,
+  SocialTrendLaneDependencies,
+  SocialTrendLaneSource,
+  IntelligenceLaneDependencies,
+  IntelligenceLaneSource,
   GitHubTrendsDependencies,
   GitHubTrendTimeframe,
   ModelCatalogType,
@@ -66,6 +98,12 @@ export type {
   AffectedPackage,
   VideoPlatform,
   VideoSort,
+  XSignalSort,
+  BlueskyTrendSort,
+  RedditTrendSort,
+  HackerNewsTrendSort,
+  DevTrendSort,
+  StackOverflowTrendSort,
   FinanceDependencies,
   FinanceSearchDependencies,
   FinanceMoversDependencies,

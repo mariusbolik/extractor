@@ -22,7 +22,13 @@ describe('public social services', () => {
 
     expect(limiter).toHaveBeenCalledOnce();
     expect(search.ttl).toBe(3_600);
-    expect(search.result).toMatchObject({ schemaVersion: 1, source: 'social-search', type: 'feed' });
+    expect(search.result).toMatchObject({
+      schemaVersion: 1,
+      source: 'social-search',
+      type: 'feed',
+      attributes: { trendMode: 'rising', trendWindow: '24h' },
+      items: [{ attributes: { trendMode: 'rising', trendWindow: '24h', trendReason: expect.stringMatching(/baseline/) } }],
+    });
     expect(search.result).not.toHaveProperty('method');
   });
 

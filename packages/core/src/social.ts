@@ -3,20 +3,18 @@ import { discoverDevTrends, searchDevArticles } from './adapters/dev';
 import { searchQuoraTopicFeed } from './adapters/quora';
 import { extractReddit } from './adapters/reddit';
 import { discoverStackOverflowTrends, searchStackOverflow } from './adapters/stack-overflow';
+import { discoverSubstackTrends } from './adapters/substack-trends';
 import {
   fetchFxBluesky,
   fetchFxTwitter,
   fxTwitterPostItem,
-  fxTwitterProfileItem,
   fxTwitterResults,
 } from './adapters/fxtwitter';
 import {
   fetchGetXApi,
   getXApiPostItem,
-  getXApiProfileItem,
   getXApiTrends,
   getXApiTweets,
-  getXApiUsers,
 } from './adapters/getxapi';
 import { ExtractionError } from './errors';
 import { fetchPublicPage } from './fetch';
@@ -29,15 +27,41 @@ import type {
   ExtractedItem,
   ExtractionResult,
   ExtractionSource,
+  BlueskyTrendSort,
+  DevTrendSort,
+  HackerNewsTrendSort,
+  RedditTrendSort,
   SocialSearchDependencies,
+  SocialSearchSort,
+  TrendMode,
+  TrendWindow,
+  SocialTrendLaneDependencies,
+  SocialTrendLaneSource,
   SocialTrendsDependencies,
+  StackOverflowTrendSort,
+  XSignalSort,
 } from './types';
 import { searchVideos } from './videos';
 import { discoverGitHubTrends } from './github-trends';
 
 const DEFAULT_LIMIT = 5;
 const MAX_LIMIT = 10;
-const X_VIRAL_MIN_LIKES = 10_000;
+export const X_SIGNAL_SORTS = ['views', 'likes', 'reposts', 'replies'] as const;
+export const SOCIAL_SEARCH_SORTS = ['viral', 'now'] as const;
+export const TREND_MODES = ['rising', 'popular', 'latest'] as const;
+export const TREND_WINDOWS = ['1h', '24h', '7d'] as const;
+export const BLUESKY_TREND_SORTS = ['trending', 'posts', 'newest'] as const;
+export const REDDIT_TREND_SORTS = ['hot', 'rising', 'top', 'new'] as const;
+export const HACKER_NEWS_TREND_SORTS = ['top', 'best', 'active', 'newest'] as const;
+export const DEV_TREND_SORTS = ['rising', 'top7', 'top30', 'fresh'] as const;
+export const STACK_OVERFLOW_TREND_SORTS = ['hot', 'votes', 'activity', 'newest'] as const;
+export const SOCIAL_TREND_LANE_SOURCES = ['x', 'bluesky', 'reddit', 'hacker-news', 'dev', 'substack', 'stack-overflow'] as const;
+const X_SORT_ATTRIBUTE: Record<XSignalSort, 'viewCount' | 'likeCount' | 'replyCount' | 'repostCount'> = {
+  views: 'viewCount',
+  likes: 'likeCount',
+  replies: 'replyCount',
+  reposts: 'repostCount',
+};
 const SOCIAL_SEARCH_SOURCES: Array<{ label: string; source: ExtractionSource }> = [
   { label: 'X', source: 'x' },
   { label: 'Bluesky', source: 'bluesky' },
@@ -47,6 +71,7 @@ const SOCIAL_SEARCH_SOURCES: Array<{ label: string; source: ExtractionSource }> 
   { label: 'Hacker News', source: 'hacker-news' },
   { label: 'YouTube', source: 'youtube' },
   { label: 'DEV', source: 'dev' },
+  { label: 'Substack', source: 'substack' },
   { label: 'Stack Overflow', source: 'stack-overflow' },
 ];
 const SOCIAL_TREND_SOURCES: Array<{ label: string; source: ExtractionSource }> = [
@@ -104,6 +129,106 @@ function normalizedLimit(value: number | undefined): number {
     throw new ExtractionError('invalid_request', `Limit must be an integer from 1 to ${MAX_LIMIT}.`, 400);
   }
   return value;
+}
+
+export function normalizeXSignalSort(value: string | undefined): XSignalSort {
+  const normalized = value?.trim().toLowerCase() || 'views';
+  if (!X_SIGNAL_SORTS.includes(normalized as XSignalSort)) {
+    throw new ExtractionError('invalid_request', 'X sort must be views, likes, replies, or reposts.', 400);
+  }
+  return normalized as XSignalSort;
+}
+
+export function normalizeSocialSearchSort(value: string | undefined): SocialSearchSort {
+  return normalizeTrendChoice(value, SOCIAL_SEARCH_SORTS, 'viral', 'Social search sort');
+}
+
+export function normalizeTrendMode(value: string | undefined, legacySort?: string): TrendMode {
+  if (!value && legacySort) {
+    const legacy = normalizeSocialSearchSort(legacySort);
+    return legacy === 'now' ? 'latest' : 'popular';
+  }
+  return normalizeTrendChoice(value, TREND_MODES, 'rising', 'Trend mode');
+}
+
+export function normalizeTrendWindow(value: string | undefined): TrendWindow {
+  return normalizeTrendChoice(value, TREND_WINDOWS, '24h', 'Trend window');
+}
+
+function windowMilliseconds(window: TrendWindow): number {
+  return window === '1h' ? 60 * 60 * 1_000 : window === '24h' ? 24 * 60 * 60 * 1_000 : 7 * 24 * 60 * 60 * 1_000;
+}
+
+function newsWindow(window: TrendWindow): '1h' | '1d' | '7d' {
+  return window === '1h' ? '1h' : window === '24h' ? '1d' : '7d';
+}
+
+function itemsInWindow(items: ExtractedItem[], now: Date, window: TrendWindow): ExtractedItem[] {
+  const cutoff = now.getTime() - windowMilliseconds(window);
+  return items.filter((item) => {
+    if (!item.publishedAt) return true;
+    const published = Date.parse(item.publishedAt);
+    return !Number.isFinite(published) || (published >= cutoff && published <= now.getTime() + 5 * 60 * 1_000);
+  });
+}
+
+function trendCandidateLimit(limit: number): number {
+  return Math.min(25, Math.max(limit * 5, limit));
+}
+
+function compareEngagement(left: ExtractedItem, right: ExtractedItem): number {
+  const reactions = (right.attributes.likeCount ?? 0) - (left.attributes.likeCount ?? 0);
+  if (reactions !== 0) return reactions;
+  const comments = (right.attributes.commentCount ?? 0) - (left.attributes.commentCount ?? 0);
+  if (comments !== 0) return comments;
+  return (right.attributes.viewCount ?? 0) - (left.attributes.viewCount ?? 0);
+}
+
+function uniqueItems(items: ExtractedItem[]): ExtractedItem[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = `${item.source}:${item.id ?? item.url}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function normalizeTrendChoice<T extends string>(
+  value: string | undefined,
+  values: readonly T[],
+  fallback: T,
+  label: string,
+): T {
+  const normalized = value?.trim().toLowerCase() || fallback;
+  if (!(values as readonly string[]).includes(normalized)) {
+    throw new ExtractionError('invalid_request', `${label} must be one of: ${values.join(', ')}.`, 400);
+  }
+  return normalized as T;
+}
+
+export function normalizeSocialTrendLaneSource(value: string | undefined): SocialTrendLaneSource {
+  return normalizeTrendChoice(value, SOCIAL_TREND_LANE_SOURCES, 'x', 'Source');
+}
+
+export function normalizeBlueskyTrendSort(value: string | undefined): BlueskyTrendSort {
+  return normalizeTrendChoice(value, BLUESKY_TREND_SORTS, 'trending', 'Bluesky sort');
+}
+
+export function normalizeRedditTrendSort(value: string | undefined): RedditTrendSort {
+  return normalizeTrendChoice(value, REDDIT_TREND_SORTS, 'hot', 'Reddit sort');
+}
+
+export function normalizeHackerNewsTrendSort(value: string | undefined): HackerNewsTrendSort {
+  return normalizeTrendChoice(value, HACKER_NEWS_TREND_SORTS, 'top', 'Hacker News sort');
+}
+
+export function normalizeDevTrendSort(value: string | undefined): DevTrendSort {
+  return normalizeTrendChoice(value, DEV_TREND_SORTS, 'top7', 'DEV sort');
+}
+
+export function normalizeStackOverflowTrendSort(value: string | undefined): StackOverflowTrendSort {
+  return normalizeTrendChoice(value, STACK_OVERFLOW_TREND_SORTS, 'hot', 'Stack Overflow sort');
 }
 
 function publicResultUrl(value: string | undefined, path: string, parameters: Record<string, string>): string {
@@ -167,37 +292,9 @@ function blueskySearchItem(value: unknown): ExtractedItem | null {
   };
 }
 
-function blueskyProfileSearchItem(value: unknown): ExtractedItem | null {
-  const actor = object(value);
-  const id = text(actor?.did);
-  const handle = text(actor?.handle);
-  if (!id || !/^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$/.test(handle)) return null;
-
-  const name = text(actor?.displayName) || handle;
-  const biography = text(actor?.description);
-  const avatar = safeHttpUrl(actor?.avatar);
-  const url = `https://bsky.app/profile/${encodeURIComponent(handle)}`;
-  return {
-    type: 'profile',
-    source: 'bluesky',
-    id,
-    url,
-    title: `${name} (@${handle})`,
-    author: `${name} (@${handle})`,
-    publishedAt: null,
-    content: biography,
-    media: avatar ? [{ type: 'image', url: avatar, alt: `${name} profile image` }] : [],
-    attributes: {
-      handle: `@${handle}`,
-      ...(biography ? { biography } : {}),
-    },
-    items: [],
-  };
-}
-
-async function searchBluesky(query: string, limit: number, fetcher: typeof fetch): Promise<ExtractedItem[]> {
+async function searchBluesky(query: string, limit: number, fetcher: typeof fetch, mode: TrendMode): Promise<ExtractedItem[]> {
   try {
-    const direct = await searchBlueskyDirect(query, limit, fetcher);
+    const direct = await searchBlueskyDirect(query, limit, fetcher, mode);
     if (direct.length > 0) return direct;
   } catch {
     // Continue with the other fixed public representations below.
@@ -206,7 +303,7 @@ async function searchBluesky(query: string, limit: number, fetcher: typeof fetch
   try {
     const endpoint = new URL('/2/search', 'https://api.fxbsky.app');
     endpoint.searchParams.set('q', query);
-    endpoint.searchParams.set('feed', 'top');
+    endpoint.searchParams.set('feed', mode === 'latest' ? 'latest' : 'top');
     endpoint.searchParams.set('count', String(limit));
     const payload = await fetchFxBluesky(`${endpoint.pathname}${endpoint.search}`, fetcher, { emptyNotFound: true });
     const items = fxTwitterResults(payload)
@@ -220,20 +317,15 @@ async function searchBluesky(query: string, limit: number, fetcher: typeof fetch
     // useful for known public post pages.
   }
 
-  try {
-    const actors = await searchBlueskyActors(query, limit, fetcher);
-    if (actors.length > 0) return actors;
-  } catch {
-    // Continue with bounded public page discovery.
-  }
-
-  return searchPlatformFallback(query, 'bsky.app', 'bluesky', limit, fetcher);
+  const fallback = await searchPlatformFallback(query, 'bsky.app', 'bluesky', limit, fetcher);
+  return fallback.filter((item) => item.type === 'post');
 }
 
-async function searchBlueskyDirect(query: string, limit: number, fetcher: typeof fetch): Promise<ExtractedItem[]> {
+async function searchBlueskyDirect(query: string, limit: number, fetcher: typeof fetch, mode: TrendMode): Promise<ExtractedItem[]> {
   const endpoint = new URL('https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts');
   endpoint.searchParams.set('q', query);
   endpoint.searchParams.set('limit', String(limit));
+  endpoint.searchParams.set('sort', mode === 'latest' ? 'latest' : 'top');
   const page = await fetchPublicPage(endpoint, fetcher, 'application/json');
   let payload: JsonObject;
   try {
@@ -244,33 +336,20 @@ async function searchBlueskyDirect(query: string, limit: number, fetcher: typeof
   return list(payload.posts).map(blueskySearchItem).filter((item): item is ExtractedItem => item !== null).slice(0, limit);
 }
 
-async function searchBlueskyActors(query: string, limit: number, fetcher: typeof fetch): Promise<ExtractedItem[]> {
-  const endpoint = new URL('https://public.api.bsky.app/xrpc/app.bsky.actor.searchActorsTypeahead');
-  endpoint.searchParams.set('q', query);
-  endpoint.searchParams.set('limit', String(limit));
-  const page = await fetchPublicPage(endpoint, fetcher, 'application/json');
-  let payload: JsonObject;
-  try {
-    payload = object(JSON.parse(page.body)) ?? {};
-  } catch {
-    throw new ExtractionError('upstream_error', 'Bluesky returned invalid public profile data.', 502);
-  }
-  return list(payload.actors).map(blueskyProfileSearchItem).filter((item): item is ExtractedItem => item !== null).slice(0, limit);
-}
-
-async function searchReddit(query: string, limit: number, fetcher: typeof fetch): Promise<ExtractedItem[]> {
+async function searchReddit(query: string, limit: number, fetcher: typeof fetch, mode: TrendMode, window: TrendWindow): Promise<ExtractedItem[]> {
   try {
     const url = new URL('/search/', 'https://www.reddit.com');
     url.searchParams.set('q', query);
-    url.searchParams.set('sort', 'relevance');
-    url.searchParams.set('t', 'all');
+    url.searchParams.set('sort', mode === 'latest' ? 'new' : mode === 'rising' ? 'hot' : 'top');
+    url.searchParams.set('t', window === '1h' ? 'hour' : window === '24h' ? 'day' : 'week');
     const feed = await extractReddit(url, { fetcher });
     const items = (feed.items ?? []).slice(0, limit);
     if (items.length > 0) return items;
   } catch {
     // Continue with constrained public page discovery.
   }
-  return searchPlatformFallback(query, 'reddit.com', 'reddit', limit, fetcher);
+  const fallback = await searchPlatformFallback(query, 'reddit.com', 'reddit', limit, fetcher);
+  return fallback.filter((item) => item.type === 'post');
 }
 
 async function searchX(
@@ -278,12 +357,14 @@ async function searchX(
   limit: number,
   fetcher: typeof fetch,
   getXApiFetcher: typeof fetch | undefined,
+  mode: TrendMode,
+  window: TrendWindow,
 ): Promise<ExtractedItem[]> {
   if (getXApiFetcher) {
     try {
       const endpoint = new URL('/twitter/tweet/advanced_search', 'https://api.getxapi.com');
-      endpoint.searchParams.set('q', query);
-      endpoint.searchParams.set('product', 'Top');
+      endpoint.searchParams.set('q', `${query} within_time:${window}`);
+      endpoint.searchParams.set('product', mode === 'latest' ? 'Latest' : 'Top');
       const payload = await fetchGetXApi(`${endpoint.pathname}${endpoint.search}`, getXApiFetcher);
       const items = getXApiTweets(payload)
         .map((item) => getXApiPostItem(item))
@@ -291,56 +372,12 @@ async function searchX(
         .slice(0, limit);
       if (items.length > 0) return items;
     } catch {
-      // Continue with profile discovery and the bounded public-page fallback.
+      // Continue with the bounded public-post fallback.
     }
   }
 
-  try {
-    let users = await searchXProfiles(query, limit, fetcher, getXApiFetcher);
-    const conciseQuery = typeaheadQuery(query);
-    if (users.length === 0 && conciseQuery !== query) {
-      users = await searchXProfiles(conciseQuery, limit, fetcher, getXApiFetcher);
-    }
-    if (users.length > 0) return users;
-  } catch {
-    // Continue with constrained public page discovery.
-  }
-
-  return searchPlatformFallback(query, 'x.com', 'x', limit, fetcher);
-}
-
-async function searchXProfiles(
-  query: string,
-  limit: number,
-  fetcher: typeof fetch,
-  getXApiFetcher: typeof fetch | undefined,
-): Promise<ExtractedItem[]> {
-  let fxError: unknown;
-  try {
-    const endpoint = new URL('/2/typeahead', 'https://api.fxtwitter.com');
-    endpoint.searchParams.set('q', query);
-    endpoint.searchParams.set('count', String(limit));
-    const payload = await fetchFxTwitter(`${endpoint.pathname}${endpoint.search}`, fetcher, { emptyNotFound: true });
-    const items = list(payload.users)
-      .map((item) => fxTwitterProfileItem(item))
-      .filter((item): item is ExtractedItem => item !== null)
-      .slice(0, limit);
-    if (items.length > 0) return items;
-  } catch (error) {
-    fxError = error;
-  }
-
-  if (!getXApiFetcher) {
-    if (fxError) throw fxError;
-    return [];
-  }
-  const endpoint = new URL('/twitter/user/search', 'https://api.getxapi.com');
-  endpoint.searchParams.set('q', query);
-  const payload = await fetchGetXApi(`${endpoint.pathname}${endpoint.search}`, getXApiFetcher);
-  return getXApiUsers(payload)
-    .map((item) => getXApiProfileItem(item))
-    .filter((item): item is ExtractedItem => item !== null)
-    .slice(0, limit);
+  const fallback = await searchPlatformFallback(query, 'x.com', 'x', limit, fetcher);
+  return fallback.filter((item) => item.type === 'post');
 }
 
 type IndexedSocialSource = 'x' | 'bluesky' | 'reddit' | 'quora';
@@ -356,11 +393,6 @@ function platformItemType(source: IndexedSocialSource, url: string): ExtractedIt
     // document fallback should that contract change.
   }
   return 'document';
-}
-
-function typeaheadQuery(query: string): string {
-  const words = query.match(/[\p{L}\p{N}][\p{L}\p{N}-]*/gu) ?? [];
-  return words.slice(0, 2).join(' ') || query;
 }
 
 async function searchPlatformFallback(
@@ -396,21 +428,23 @@ async function searchQuora(
   }
 }
 
-async function searchHackerNews(query: string, limit: number, fetcher: typeof fetch): Promise<ExtractedItem[]> {
+async function searchHackerNews(query: string, limit: number, fetcher: typeof fetch, mode: TrendMode, window: TrendWindow, now: Date): Promise<ExtractedItem[]> {
   const url = new URL('/', 'https://hn.algolia.com');
   url.searchParams.set('query', query);
   url.searchParams.set('tags', 'story');
+  if (mode === 'latest') url.searchParams.set('sort', 'byDate');
+  url.searchParams.set('dateStart', String(Math.floor((now.getTime() - windowMilliseconds(window)) / 1_000)));
   const feed = await extractHackerNews(url, { fetcher });
   return (feed.items ?? []).slice(0, limit);
 }
 
-async function searchYouTube(query: string, limit: number, language: string, country: string, fetcher: typeof fetch): Promise<ExtractedItem[]> {
-  const feed = await searchVideos(query, { fetcher, limit, language, country, platform: 'youtube' });
+async function searchYouTube(query: string, limit: number, language: string, country: string, fetcher: typeof fetch, mode: TrendMode): Promise<ExtractedItem[]> {
+  const feed = await searchVideos(query, { fetcher, limit, language, country, platform: 'youtube', sort: mode === 'latest' ? 'date' : 'relevance' });
   return (feed.items ?? []).slice(0, limit).map((item) => ({ ...item, source: 'youtube' }));
 }
 
-async function searchGoogleNews(query: string, limit: number, language: string, country: string, fetcher: typeof fetch): Promise<ExtractedItem[]> {
-  const feed = await searchNews(query, { fetcher, limit, language, country });
+async function searchGoogleNews(query: string, limit: number, language: string, country: string, fetcher: typeof fetch, window: TrendWindow): Promise<ExtractedItem[]> {
+  const feed = await searchNews(query, { fetcher, limit, language, country, timeframe: newsWindow(window) });
   return (feed.items ?? []).slice(0, limit);
 }
 
@@ -438,17 +472,20 @@ export async function searchSocial(
   const limit = normalizedLimit(dependencies.limit);
   const language = normalizeLanguageTag(dependencies.language, 'en-US');
   const country = normalizeCountryCode(dependencies.country, 'US')!;
+  const mode = normalizeTrendMode(dependencies.mode, dependencies.sort);
+  const window = normalizeTrendWindow(dependencies.window);
   const fetcher = dependencies.fetcher ?? fetch;
+  const now = dependencies.now ?? new Date();
   const results = await Promise.allSettled([
-    searchX(query, limit, fetcher, dependencies.getXApiFetcher),
-    searchBluesky(query, limit, fetcher),
-    searchReddit(query, limit, fetcher),
+    searchX(query, limit, fetcher, dependencies.getXApiFetcher, mode, window),
+    searchBluesky(query, limit, fetcher, mode),
+    searchReddit(query, limit, fetcher, mode, window),
     searchQuora(query, limit, fetcher),
-    searchGoogleNews(query, limit, language, country, fetcher),
-    searchHackerNews(query, limit, fetcher),
-    searchYouTube(query, limit, language, country, fetcher),
-    searchDevArticles(query, limit, fetcher),
-    searchStackOverflow(query, limit, dependencies.stackExchangeApiFetcher ?? fetcher),
+    searchGoogleNews(query, limit, language, country, fetcher, window),
+    searchHackerNews(query, limit, fetcher, mode, window, now),
+    searchYouTube(query, limit, language, country, fetcher, mode),
+    searchDevArticles(query, limit, fetcher, mode),
+    searchStackOverflow(query, limit, dependencies.stackExchangeApiFetcher ?? fetcher, mode),
   ]);
   let quoraItems = results[3]?.status === 'fulfilled' ? results[3].value : [];
   if (!quoraItems.length) {
@@ -463,19 +500,19 @@ export async function searchSocial(
   if (!items.length) throw new ExtractionError('upstream_error', 'No public social source could return results.', 502);
   const title = `Social signals for ${query}`;
   const id = await stableSearchId('social-search', {
-    query: query.toLocaleLowerCase('en-US'), limit, language: language.toLowerCase(), country: country.toLowerCase(),
+    query: query.toLocaleLowerCase('en-US'), limit, language: language.toLowerCase(), country: country.toLowerCase(), mode, window,
   });
   return {
     type: 'feed',
     source: 'social-search',
     id,
-    url: publicResultUrl(dependencies.resultUrl, '/v1/social/search', { q: query, limit: String(limit), language, country }),
+    url: publicResultUrl(dependencies.resultUrl, '/v1/social/search', { q: query, limit: String(limit), language, country, mode, window }),
     title,
     author: null,
     publishedAt: new Date().toISOString(),
     content: feedMarkdown(title, items, SOCIAL_SEARCH_SOURCES),
     media: [],
-    attributes: { feedType: 'social-search', query, language, country, resultCount: items.length },
+    attributes: { feedType: 'social-search', query, language, country, trendMode: mode, trendWindow: window, resultCount: items.length },
     items,
     method: 'social-search',
   };
@@ -540,32 +577,51 @@ async function xTrends(
     .slice(0, limit);
 }
 
-async function xViralEnglishPosts(
+function xMinimumLikes(mode: TrendMode, window: TrendWindow): number {
+  if (mode === 'latest') return 1;
+  if (mode === 'rising') return window === '1h' ? 25 : window === '24h' ? 250 : 1_000;
+  return window === '1h' ? 1_000 : 10_000;
+}
+
+async function xRankedEnglishPosts(
   limit: number,
   getXApiFetcher: typeof fetch,
   now: Date,
+  sort: XSignalSort,
+  mode: TrendMode,
+  window: TrendWindow,
 ): Promise<ExtractedItem[]> {
   const endpoint = new URL('/twitter/tweet/advanced_search', 'https://api.getxapi.com');
-  endpoint.searchParams.set('q', `lang:en min_faves:${X_VIRAL_MIN_LIKES} within_time:24h -filter:replies`);
-  endpoint.searchParams.set('product', 'Top');
+  const minimumLikes = xMinimumLikes(mode, window);
+  endpoint.searchParams.set('q', `lang:en min_faves:${minimumLikes} within_time:${window} -filter:replies`);
+  endpoint.searchParams.set('product', mode === 'latest' ? 'Latest' : 'Top');
   const payload = await fetchGetXApi(`${endpoint.pathname}${endpoint.search}`, getXApiFetcher);
-  const cutoff = now.getTime() - 24 * 60 * 60 * 1_000;
+  const cutoff = now.getTime() - windowMilliseconds(window);
   return getXApiTweets(payload)
     .map((post) => getXApiPostItem(post))
     .filter((item): item is ExtractedItem => {
       const published = item?.publishedAt ? Date.parse(item.publishedAt) : Number.NaN;
       const language = item?.attributes.language;
+      const sortAttribute = item?.attributes[X_SORT_ATTRIBUTE[sort]];
       return item !== null
-        && typeof item.attributes.viewCount === 'number'
         && typeof item.attributes.likeCount === 'number'
-        && item.attributes.likeCount >= X_VIRAL_MIN_LIKES
+        && item.attributes.likeCount >= minimumLikes
+        && typeof sortAttribute === 'number'
         && typeof language === 'string'
         && /^en(?:-|$)/i.test(language)
         && Number.isFinite(published)
         && published >= cutoff
         && published <= now.getTime() + 5 * 60 * 1_000;
     })
-    .sort((left, right) => (right.attributes.viewCount ?? 0) - (left.attributes.viewCount ?? 0))
+    .sort((left, right) => {
+      if (mode === 'latest') {
+        return (Date.parse(right.publishedAt ?? '') || 0) - (Date.parse(left.publishedAt ?? '') || 0);
+      }
+      const attribute = X_SORT_ATTRIBUTE[sort];
+      const ranked = (right.attributes[attribute] ?? 0) - (left.attributes[attribute] ?? 0);
+      if (ranked !== 0) return ranked;
+      return (right.attributes.viewCount ?? 0) - (left.attributes.viewCount ?? 0);
+    })
     .slice(0, limit);
 }
 
@@ -574,10 +630,13 @@ async function xSignals(
   fetcher: typeof fetch,
   getXApiFetcher: typeof fetch | undefined,
   now: Date,
+  sort: XSignalSort,
+  mode: TrendMode = 'popular',
+  window: TrendWindow = '24h',
 ): Promise<ExtractedItem[]> {
   if (getXApiFetcher) {
     try {
-      const posts = await xViralEnglishPosts(limit, getXApiFetcher, now);
+      const posts = await xRankedEnglishPosts(limit, getXApiFetcher, now, sort, mode, window);
       if (posts.length) return posts;
     } catch {
       // Continue with the public topic fallback below.
@@ -588,9 +647,51 @@ async function xSignals(
   return xTrends(limit, fetcher, undefined);
 }
 
-async function blueskyTrends(limit: number, fetcher: typeof fetch): Promise<ExtractedItem[]> {
-  const endpoint = new URL('https://public.api.bsky.app/xrpc/app.bsky.unspecced.getTrendingTopics');
-  endpoint.searchParams.set('limit', String(limit));
+function blueskyTrendItem(value: unknown, index: number): ExtractedItem | null {
+  const trend = object(value);
+  const topic = text(trend?.topic) || text(trend?.name);
+  const name = text(trend?.displayName) || topic;
+  if (!topic || !name) return null;
+  const url = trendUrl('bluesky', topic, trend?.link);
+  const startedAt = isoDate(trend?.startedAt);
+  const posts = count(trend?.postCount);
+  const category = text(trend?.category);
+  const status = text(trend?.status);
+  const context = [
+    posts !== undefined ? `${posts.toLocaleString('en-US')} public posts` : '',
+    category,
+    status,
+  ].filter(Boolean).join(' · ');
+  return {
+    type: 'document',
+    source: 'bluesky',
+    id: `${index + 1}:${topic}`,
+    url,
+    title: name,
+    author: null,
+    publishedAt: startedAt,
+    content: [
+      `# ${escapeMarkdown(name)}`,
+      context ? escapeMarkdown(context) : '',
+      `[Open on Bluesky](${url})`,
+    ].filter(Boolean).join('\n\n'),
+    media: [],
+    attributes: {
+      ...(context ? { description: context } : {}),
+      ...(posts !== undefined ? { postCount: posts } : {}),
+      ...(category ? { category } : {}),
+      ...(status ? { trendStatus: status } : {}),
+    },
+  };
+}
+
+async function blueskyTrends(
+  limit: number,
+  fetcher: typeof fetch,
+  sort: BlueskyTrendSort = 'trending',
+): Promise<ExtractedItem[]> {
+  const endpoint = new URL('https://public.api.bsky.app/xrpc/app.bsky.unspecced.getTrends');
+  endpoint.searchParams.set('limit', '25');
   const page = await fetchPublicPage(endpoint, fetcher, 'application/json');
   let payload: JsonObject;
   try {
@@ -598,16 +699,51 @@ async function blueskyTrends(limit: number, fetcher: typeof fetch): Promise<Extr
   } catch {
     throw new ExtractionError('upstream_error', 'Bluesky returned invalid trend data.', 502);
   }
-  return list(payload.topics).map((trend, index) => topicItem('bluesky', trend, index)).filter((item): item is ExtractedItem => item !== null).slice(0, limit);
+  const items = list(payload.trends ?? payload.topics)
+    .map((trend, index) => blueskyTrendItem(trend, index))
+    .filter((item): item is ExtractedItem => item !== null);
+  if (sort === 'posts') {
+    items.sort((left, right) => (right.attributes.postCount ?? 0) - (left.attributes.postCount ?? 0));
+  } else if (sort === 'newest') {
+    items.sort((left, right) => {
+      const rightTime = Date.parse(right.publishedAt ?? '');
+      const leftTime = Date.parse(left.publishedAt ?? '');
+      return (Number.isFinite(rightTime) ? rightTime : 0) - (Number.isFinite(leftTime) ? leftTime : 0);
+    });
+  }
+  return items.slice(0, limit);
 }
 
-async function redditTrends(limit: number, fetcher: typeof fetch): Promise<ExtractedItem[]> {
-  const feed = await extractReddit(new URL('https://www.reddit.com/r/popular/'), { fetcher });
+async function redditTrends(
+  limit: number,
+  fetcher: typeof fetch,
+  sort: RedditTrendSort = 'hot',
+  window: TrendWindow = '24h',
+): Promise<ExtractedItem[]> {
+  const topWindow = window === '1h' ? 'hour' : window === '24h' ? 'day' : 'week';
+  const path = sort === 'top' ? `/r/popular/top/?t=${topWindow}` : `/r/popular/${sort}/`;
+  const feed = await extractReddit(new URL(path, 'https://www.reddit.com'), { fetcher });
   return (feed.items ?? []).slice(0, limit);
 }
 
-async function hackerNewsTrends(limit: number, fetcher: typeof fetch): Promise<ExtractedItem[]> {
-  const feed = await extractHackerNews(new URL('https://news.ycombinator.com/'), { fetcher });
+async function currentRedditTrends(
+  limit: number,
+  fetcher: typeof fetch,
+  sort: RedditTrendSort,
+  now: Date,
+  window: TrendWindow,
+): Promise<ExtractedItem[]> {
+  const candidates = await redditTrends(trendCandidateLimit(limit), fetcher, sort, window);
+  return itemsInWindow(candidates, now, window).slice(0, limit);
+}
+
+async function hackerNewsTrends(
+  limit: number,
+  fetcher: typeof fetch,
+  sort: HackerNewsTrendSort = 'top',
+): Promise<ExtractedItem[]> {
+  const path = sort === 'top' ? '/' : `/${sort}`;
+  const feed = await extractHackerNews(new URL(path, 'https://news.ycombinator.com'), { fetcher });
   return (feed.items ?? []).slice(0, limit);
 }
 
@@ -615,49 +751,185 @@ async function githubRepositoryTrends(
   limit: number,
   fetcher: typeof fetch,
   githubApiFetcher: typeof fetch | undefined,
+  window: TrendWindow = '24h',
 ): Promise<ExtractedItem[]> {
   const feed = await discoverGitHubTrends({
     fetcher,
     githubApiFetcher,
-    timeframe: '1d',
+    timeframe: window === '7d' ? '7d' : '1d',
     limit,
   });
   return feed.items ?? [];
 }
 
-/** Return independent public topic and top-story signals without storing history. */
-export async function socialTrends(
-  dependencies: SocialTrendsDependencies = {},
+async function currentDevTrends(
+  limit: number,
+  fetcher: typeof fetch,
+  sort: DevTrendSort,
+  mode: TrendMode,
+  now: Date,
+  window: TrendWindow,
+): Promise<ExtractedItem[]> {
+  const candidateLimit = trendCandidateLimit(limit);
+  const primary = itemsInWindow(await discoverDevTrends(candidateLimit, fetcher, sort), now, window);
+  if (primary.length >= limit || sort === 'fresh') return primary.slice(0, limit);
+
+  const fresh = itemsInWindow(await discoverDevTrends(candidateLimit, fetcher, 'fresh'), now, window);
+  const combined = uniqueItems([...primary, ...fresh]);
+  if (mode === 'popular' || !primary.length) combined.sort(compareEngagement);
+  return combined.slice(0, limit);
+}
+
+async function currentStackOverflowTrends(
+  limit: number,
+  fetcher: typeof fetch,
+  sort: StackOverflowTrendSort,
+  mode: TrendMode,
+  now: Date,
+  window: TrendWindow,
+): Promise<ExtractedItem[]> {
+  const cutoff = new Date(now.getTime() - windowMilliseconds(window));
+  const items = await discoverStackOverflowTrends(limit, fetcher, sort, {
+    fromDate: cutoff,
+    quality: mode === 'latest' ? 'latest' : 'engaged',
+  });
+  return itemsInWindow(items, now, window).slice(0, limit);
+}
+
+async function currentSubstackTrends(
+  limit: number,
+  fetcher: typeof fetch,
+  now: Date,
+  window: TrendWindow,
+): Promise<ExtractedItem[]> {
+  const candidates = await discoverSubstackTrends(trendCandidateLimit(limit), fetcher);
+  return itemsInWindow(candidates, now, window).slice(0, limit);
+}
+
+/** Refresh one homepage social lane with its source-native ranking. */
+export async function discoverSocialTrendLane(
+  dependencies: SocialTrendLaneDependencies,
 ): Promise<ExtractionResult> {
   const limit = normalizedLimit(dependencies.limit);
   const fetcher = dependencies.fetcher ?? fetch;
   const now = dependencies.now ?? new Date();
+  const mode = dependencies.mode ? normalizeTrendMode(dependencies.mode) : undefined;
+  const window = normalizeTrendWindow(dependencies.window);
+  let sort: string;
+  let items: ExtractedItem[];
+  switch (dependencies.source) {
+    case 'x': {
+      const metric = normalizeXSignalSort(mode ? dependencies.xSort : dependencies.sort);
+      sort = mode ?? metric;
+      items = await xSignals(limit, fetcher, dependencies.getXApiFetcher, now, metric, mode ?? 'popular', window);
+      break;
+    }
+    case 'bluesky': {
+      const nativeSort = mode ? mode === 'latest' ? 'newest' : mode === 'popular' ? 'posts' : 'trending' : normalizeBlueskyTrendSort(dependencies.sort);
+      sort = mode ?? nativeSort;
+      const nativeItems = await blueskyTrends(limit, fetcher, nativeSort);
+      items = mode ? itemsInWindow(nativeItems, now, window) : nativeItems;
+      break;
+    }
+    case 'reddit': {
+      const nativeSort = mode ? mode === 'latest' ? 'new' : mode === 'popular' ? 'top' : 'rising' : normalizeRedditTrendSort(dependencies.sort);
+      sort = mode ?? nativeSort;
+      items = mode
+        ? await currentRedditTrends(limit, fetcher, nativeSort, now, window)
+        : await redditTrends(limit, fetcher, nativeSort, window);
+      break;
+    }
+    case 'hacker-news': {
+      const nativeSort = mode ? mode === 'latest' ? 'newest' : mode === 'popular' ? 'top' : 'best' : normalizeHackerNewsTrendSort(dependencies.sort);
+      sort = mode ?? nativeSort;
+      const nativeItems = await hackerNewsTrends(limit, fetcher, nativeSort);
+      items = mode ? itemsInWindow(nativeItems, now, window) : nativeItems;
+      break;
+    }
+    case 'dev': {
+      const nativeSort = mode ? mode === 'latest' ? 'fresh' : mode === 'popular' ? 'top7' : 'rising' : normalizeDevTrendSort(dependencies.sort);
+      sort = mode ?? nativeSort;
+      items = mode
+        ? await currentDevTrends(limit, fetcher, nativeSort, mode, now, window)
+        : await discoverDevTrends(limit, fetcher, nativeSort);
+      break;
+    }
+    case 'substack': {
+      sort = mode ?? 'technology';
+      items = mode
+        ? await currentSubstackTrends(limit, fetcher, now, window)
+        : await discoverSubstackTrends(limit, fetcher);
+      break;
+    }
+    case 'stack-overflow': {
+      const nativeSort = mode ? mode === 'latest' ? 'newest' : mode === 'popular' ? 'votes' : 'hot' : normalizeStackOverflowTrendSort(dependencies.sort);
+      sort = mode ?? nativeSort;
+      items = mode
+        ? await currentStackOverflowTrends(limit, dependencies.stackExchangeApiFetcher ?? fetcher, nativeSort, mode, now, window)
+        : await discoverStackOverflowTrends(limit, dependencies.stackExchangeApiFetcher ?? fetcher, nativeSort);
+      break;
+    }
+  }
+  const title = `${SOCIAL_TREND_SOURCES.find((candidate) => candidate.source === dependencies.source)?.label ?? dependencies.source} signals`;
+  const resultUrl = dependencies.resultUrl ?? 'https://webstractor.com/#now';
+  return {
+    type: 'feed',
+    source: 'social-trends',
+    id: await stableSearchId('social-trend-lane', { source: dependencies.source, sort, window, limit }),
+    url: resultUrl,
+    title,
+    author: null,
+    publishedAt: new Date().toISOString(),
+    content: feedMarkdown(title, items, SOCIAL_TREND_SOURCES.filter((candidate) => candidate.source === dependencies.source)),
+    media: [],
+    attributes: { feedType: 'social-trend-lane', ...(mode ? { trendMode: mode, trendWindow: window } : {}), resultCount: items.length },
+    items,
+    method: 'social-trends',
+  };
+}
+
+/** Return independent public signals using one global mode and observation window. */
+export async function socialTrends(
+  dependencies: SocialTrendsDependencies = {},
+): Promise<ExtractionResult> {
+  const limit = normalizedLimit(dependencies.limit);
+  const xSort = normalizeXSignalSort(dependencies.xSort);
+  const mode = normalizeTrendMode(dependencies.mode);
+  const window = normalizeTrendWindow(dependencies.window);
+  const fetcher = dependencies.fetcher ?? fetch;
+  const now = dependencies.now ?? new Date();
+  const blueskySort: BlueskyTrendSort = mode === 'latest' ? 'newest' : mode === 'popular' ? 'posts' : 'trending';
+  const redditSort: RedditTrendSort = mode === 'latest' ? 'new' : mode === 'popular' ? 'top' : 'rising';
+  const hackerNewsSort: HackerNewsTrendSort = mode === 'latest' ? 'newest' : mode === 'popular' ? 'top' : 'best';
+  const devSort: DevTrendSort = mode === 'latest' ? 'fresh' : mode === 'popular' ? 'top7' : 'rising';
+  const stackOverflowSort: StackOverflowTrendSort = mode === 'latest' ? 'newest' : mode === 'popular' ? 'votes' : 'hot';
   const results = await Promise.allSettled([
-    xSignals(limit, fetcher, dependencies.getXApiFetcher, now),
-    blueskyTrends(limit, fetcher),
-    redditTrends(limit, fetcher),
-    hackerNewsTrends(limit, fetcher),
-    githubRepositoryTrends(limit, fetcher, dependencies.githubApiFetcher),
-    discoverDevTrends(limit, fetcher),
-    discoverStackOverflowTrends(limit, dependencies.stackExchangeApiFetcher ?? fetcher),
+    xSignals(limit, fetcher, dependencies.getXApiFetcher, now, xSort, mode, window),
+    blueskyTrends(limit, fetcher, blueskySort).then((items) => itemsInWindow(items, now, window)),
+    currentRedditTrends(limit, fetcher, redditSort, now, window),
+    hackerNewsTrends(limit, fetcher, hackerNewsSort).then((items) => itemsInWindow(items, now, window)),
+    githubRepositoryTrends(limit, fetcher, dependencies.githubApiFetcher, window),
+    currentDevTrends(limit, fetcher, devSort, mode, now, window),
+    currentSubstackTrends(limit, fetcher, now, window),
+    currentStackOverflowTrends(limit, dependencies.stackExchangeApiFetcher ?? fetcher, stackOverflowSort, mode, now, window),
   ]);
   if (results.every((result) => result.status === 'rejected')) {
     throw new ExtractionError('upstream_error', 'No public social source could return live signals.', 502);
   }
   const items = results.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
   const title = 'Live social signals';
-  const id = await stableSearchId('social-trends', { limit });
+  const id = await stableSearchId('social-trends', { limit, xSort, mode, window });
   return {
     type: 'feed',
     source: 'social-trends',
     id,
-    url: publicResultUrl(dependencies.resultUrl, '/v1/social/trends', { limit: String(limit) }),
+    url: publicResultUrl(dependencies.resultUrl, '/v1/social/trends', { limit: String(limit), xSort, mode, window }),
     title,
     author: null,
     publishedAt: new Date().toISOString(),
     content: feedMarkdown(title, items, SOCIAL_TREND_SOURCES),
     media: [],
-    attributes: { feedType: 'social-trends', resultCount: items.length },
+    attributes: { feedType: 'social-trends', xSignalSort: xSort, trendMode: mode, trendWindow: window, resultCount: items.length },
     items,
     method: 'social-trends',
   };

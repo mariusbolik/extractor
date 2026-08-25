@@ -85,19 +85,25 @@ Search JSON is a schema-v1 `web-search` feed. Its ordered `document` items conta
 
 - `q` — Required public social topic query. Maximum length: 200 characters.
 - `limit` — Optional integer from 1 to 10 per available platform. Default: 5.
+- `mode` — Optional global discovery mode: `rising` (default), `popular`, or `latest`.
+- `window` — Optional global observation window: `1h`, `24h` (default), or `7d`.
 - `language` and `country` — Optional locale controls.
 - `format` — Optional. Use `json` (default) or `markdown`.
 
 `GET /v1/social/trends`
 
 - `limit` — Optional integer from 1 to 10 current items per available platform. Default: 5.
+- `mode` — Optional global discovery mode: `rising` (default), `popular`, or `latest`.
+- `window` — Optional global observation window: `1h`, `24h` (default), or `7d`.
 - `format` — Optional. Use `json` (default) or `markdown`.
 
-Both endpoints return schema-v1 `social-search` or `social-trends` feeds. Topic search includes available public matches from X, Bluesky, Reddit, Quora, Google News, Hacker News, YouTube, DEV, and Stack Overflow. Current signals add DEV and Stack Overflow to the X, Bluesky, Reddit, Hacker News, and GitHub lanes. The X current-signal lane makes one bounded discovery request for English-language posts with at least 10,000 likes from the rolling last 24 hours, then orders qualifying candidates by available public view counts. It is a high-engagement sample rather than an exhaustive global ranking and can fall back to current topics when qualifying posts are unavailable. Platforms are independently represented and never merged into a synthetic trend score.
+Both endpoints return schema-v1 `social-search` or `social-trends` feeds. Topic search includes available public matches from X, Bluesky, Reddit, Quora, Google News, Hacker News, YouTube, DEV, and Stack Overflow. Current signals add GitHub and Substack to the independently represented conversation lanes. `rising` uses measured change and velocity when a short-lived observation baseline is available, then falls back transparently to each platform’s current ranking while a baseline is collected. `popular` favors source-native engagement inside the selected window, and `latest` favors recency. Available items may expose `trendMetric`, `trendDelta`, `trendVelocity`, `rankChange`, and a readable `trendReason`. Cross-source corroboration is reported as source names and a count, never as a merged score.
 
 ```sh
 curl --get 'https://api.webstractor.com/v1/social/search' \
   --data-urlencode 'q=open source AI' \
+  --data-urlencode 'mode=rising' \
+  --data-urlencode 'window=24h' \
   --data-urlencode 'limit=5' \
   --data-urlencode 'format=json'
 ```

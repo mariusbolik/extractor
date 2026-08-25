@@ -3,6 +3,9 @@ import { env } from 'cloudflare:workers';
 import {
   ExtractionError,
   isCanonicalResultRequest,
+  normalizeXSignalSort,
+  normalizeTrendMode,
+  normalizeTrendWindow,
   runPublicSocialTrends,
   toExtractionError,
   toPublicJsonExtractionResult,
@@ -42,6 +45,16 @@ function errorResponse(error: unknown): Response {
 export const GET: APIRoute = async ({ request, url }) => {
   const formatValue = url.searchParams.get('format') ?? 'json';
   const limitValue = url.searchParams.get('limit');
+  let xSort: ReturnType<typeof normalizeXSignalSort>;
+  let mode: ReturnType<typeof normalizeTrendMode>;
+  let window: ReturnType<typeof normalizeTrendWindow>;
+  try {
+    xSort = normalizeXSignalSort(url.searchParams.get('xSort') ?? undefined);
+    mode = normalizeTrendMode(url.searchParams.get('mode') ?? undefined);
+    window = normalizeTrendWindow(url.searchParams.get('window') ?? undefined);
+  } catch (error) {
+    return errorResponse(error);
+  }
   if (formatValue !== 'json' && formatValue !== 'markdown') {
     return errorResponse(new ExtractionError('invalid_request', 'Format must be json or markdown.', 400));
   }
@@ -57,6 +70,9 @@ export const GET: APIRoute = async ({ request, url }) => {
   const format = formatValue as OutputFormat;
   const resultUrl = new URL('/api/social/trends', 'https://webstractor.com');
   if (limit !== undefined) resultUrl.searchParams.set('limit', String(limit));
+  if (xSort !== 'views') resultUrl.searchParams.set('xSort', xSort);
+  resultUrl.searchParams.set('mode', mode);
+  resultUrl.searchParams.set('window', window);
   resultUrl.searchParams.set('format', format);
 
   try {
@@ -65,6 +81,9 @@ export const GET: APIRoute = async ({ request, url }) => {
       env,
       {
         ...(limit === undefined ? {} : { limit }),
+        xSort,
+        mode,
+        window,
         resultUrl: resultUrl.toString(),
       },
     );

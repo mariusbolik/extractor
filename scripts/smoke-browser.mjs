@@ -177,7 +177,7 @@ try {
   }
   assert.deepEqual(await page.locator('.observe-nav a').allTextContents(), ['Now', 'Models', 'Security', 'API']);
   assert.equal(await page.locator('form.observe-search-form[action="/search/"][method="get"] input[name="q"]').count(), 1, 'Homepage observation search is missing');
-  assert.equal(await page.locator('[data-source]').count(), 11, 'Homepage does not preserve all eleven intelligence lanes');
+  assert.equal(await page.locator('[data-source]').count(), 12, 'Homepage does not preserve all twelve intelligence lanes');
   assert.equal(await page.locator('.signal-group').count(), 3, 'Homepage does not separate conversation, models, and security');
   assert.equal(await page.locator('[data-source="github"]').count(), 1, 'Homepage GitHub signal lane is missing');
   const desktopFeedPositions = await page.locator('[data-source="model"] .feed-item').evaluateAll((items) => items.slice(0, 2).map((item) => item.getBoundingClientRect().top));
@@ -185,8 +185,26 @@ try {
   assert.equal(await page.locator('.platform-feed__icon img').first().evaluate((image) => image.naturalWidth > 0), true, 'Platform favicon did not load');
   assert.match(await page.locator('[data-source="github"] .feed-item__metrics').first().innerText(), /stars/, 'GitHub metrics are hidden');
   assert.match(await page.locator('[data-source="dev"] .feed-item__metrics').first().innerText(), /reactions|comments/, 'DEV metrics are hidden');
+  const substackMetrics = page.locator('[data-source="substack"] .feed-item__metrics').first();
+  if (await substackMetrics.count()) assert.match(await substackMetrics.innerText(), /likes|restacks|comments/, 'Substack metrics are hidden');
   assert.match(await page.locator('[data-source="stack-overflow"] .feed-item__metrics').first().innerText(), /score|answers|views/, 'Stack Overflow metrics are hidden');
-  assert.match(await page.locator('[data-source="x"] .platform-feed__identity small').innerText(), /English.*10K\+ likes.*views.*24h/i, 'X lane does not explain its English engagement filter and 24-hour view ranking');
+  const expectedLaneControls = {
+    model: ['Trending', 'Downloads', 'Likes', 'Newest'],
+    dataset: ['Trending', 'Downloads', 'Likes', 'Newest'],
+    space: ['Trending', 'Downloads', 'Likes', 'Newest'],
+    'security-advisories': ['Critical', 'High', 'All', '24h', '7 days', '30 days'],
+  };
+  for (const [source, labels] of Object.entries(expectedLaneControls)) {
+    assert.deepEqual(await page.locator(`[data-source="${source}"] [data-control]`).allTextContents(), labels, `${source} source-native controls are incomplete`);
+  }
+  for (const source of ['x', 'bluesky', 'reddit', 'hacker-news', 'github', 'dev', 'substack', 'stack-overflow']) {
+    assert.equal(await page.locator(`[data-source="${source}"] [data-control]`).count(), 0, `${source} still exposes a competing per-card trend control`);
+  }
+  assert.deepEqual(await page.locator('[data-trend-mode]').allTextContents(), ['Rising', 'Popular', 'Latest'], 'Global discovery modes are incomplete');
+  assert.deepEqual(await page.locator('[data-trend-window]').allTextContents(), ['1h', '24h', '7d'], 'Global trend windows are incomplete');
+  assert.equal(await page.locator('[data-trend-mode="rising"]').getAttribute('aria-pressed'), 'true', 'Homepage does not default to Rising');
+  assert.equal(await page.locator('[data-trend-window="24h"]').getAttribute('aria-pressed'), 'true', 'Homepage does not default to the 24-hour window');
+  assert.match(await page.locator('[data-source="x"] [data-lane-summary]').innerText(), /Rising.*24h.*view velocity/i, 'X lane does not explain its Rising methodology');
   const xMetricLabels = await page.locator('[data-source="x"] .feed-item__metrics').allTextContents();
   if (xMetricLabels.length > 0) {
     assert.equal(xMetricLabels.every((label) => /views/.test(label) && /likes/.test(label)), true, 'X post views or likes are hidden');
@@ -256,18 +274,69 @@ try {
   assert.equal(await observeForm.getByRole('button', { name: /Search/ }).count(), 1);
   assert.deepEqual(
     await page.locator('[data-source]').evaluateAll((lanes) => lanes.map((lane) => lane.getAttribute('data-source'))),
-    ['x', 'bluesky', 'reddit', 'hacker-news', 'github', 'dev', 'stack-overflow', 'model', 'dataset', 'space', 'security-advisories'],
+    ['x', 'bluesky', 'reddit', 'hacker-news', 'github', 'dev', 'substack', 'stack-overflow', 'model', 'dataset', 'space', 'security-advisories'],
     'Intelligence lanes changed order or lost a source',
   );
   assert.doesNotMatch(await page.locator('[data-status]').innerText(), /Refreshing current signals/i, 'Intelligence wall did not finish its first refresh');
   assert.equal(await page.locator('[data-source="github"] [data-items]').count(), 1, 'GitHub signal lane has no result container');
+  assert.deepEqual(await page.locator('[data-trend-mode]').allTextContents(), ['Rising', 'Popular', 'Latest'], 'Homepage global discovery modes changed after refresh');
+  assert.equal(await page.locator('[data-trend-mode="rising"]').getAttribute('aria-pressed'), 'true', 'Topic search does not default to Rising');
+  assert.equal(await page.locator('[data-trend-window="24h"]').getAttribute('aria-pressed'), 'true', 'Topic search does not default to 24h');
   const firstXItem = page.locator('[data-source="x"] [data-items] a').first();
-  assert.match(await firstXItem.getAttribute('href') || '', /^\/search\/\?q=/, 'X signal does not open a usable Webstractor drill-down');
-  if (await page.locator('[data-source="x"] .feed-item__metrics').count() > 0) {
-    const xDrillDown = new URL(await firstXItem.getAttribute('href') || '', origin);
-    assert.match(xDrillDown.searchParams.get('q') || '', /^https:\/\/x\.com\/[^/]+\/status\/\d+$/, 'X post does not drill into its exact public URL');
+  if (await firstXItem.count() > 0) {
+    const href = await firstXItem.getAttribute('href') || '';
+    const topicQuery = await firstXItem.getAttribute('data-topic-query');
+    if (topicQuery) assert.ok(topicQuery.length > 0, 'X topic does not expose its in-place drill-down query');
+    else assert.match(href, /^https:\/\/x\.com\/[^/]+\/status\/\d+$/, 'X post does not link to its exact public URL');
   }
   assert.equal(await page.locator('.observe-footer a[href="/docs/"]').count(), 1, 'Observe footer does not link to developer docs');
+
+  const risingUiResponsePromise = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/social/search' && url.searchParams.get('q') === 'Cloudflare Workers' && url.searchParams.get('mode') === 'rising' && url.searchParams.get('window') === '24h';
+  });
+  await observeInput.fill('Cloudflare Workers');
+  await observeForm.getByRole('button', { name: /Search/ }).click();
+  const risingUiResponse = await risingUiResponsePromise;
+  assert.equal(risingUiResponse.status(), 200, 'Homepage Rising topic-search request failed');
+  const risingPayload = await risingUiResponse.json();
+  assert.equal(risingPayload.schemaVersion, 1, 'Homepage Rising topic search is not schema v1');
+  assert.equal(risingPayload.attributes?.trendMode, 'rising', 'Homepage Rising response omits its discovery mode');
+  assert.equal(risingPayload.attributes?.trendWindow, '24h', 'Homepage Rising response omits its observation window');
+  assert.equal(Object.hasOwn(risingPayload, 'method'), false, 'Homepage Rising response leaked an internal method');
+  await page.waitForFunction(() => !/Finding rising signals/i.test(document.querySelector('[data-status]')?.textContent || ''), null, { timeout: 30_000 });
+  assert.equal(new URL(page.url()).pathname, '/', 'Homepage topic search navigated away from the signal board');
+  assert.equal(await page.locator('[data-intelligence-wall]').getAttribute('data-topic-mode'), 'true', 'Homepage did not enter topic mode');
+  assert.equal(await page.locator('[data-source="x"] [data-control]').count(), 0, 'Per-lane controls remain during global topic discovery');
+  assert.match(await page.locator('[data-source="x"] [data-lane-summary]').innerText(), /Rising.*24h.*Cloudflare Workers/i, 'X card was not replaced with Rising topic results');
+  assert.match(await page.locator('[data-source="github"] [data-items]').innerText(), /No topic search/i, 'GitHub card implies unsupported topic search');
+  assert.match(await page.locator('[data-source="substack"] [data-items]').innerText(), /No topic search/i, 'Substack card implies unsupported topic search');
+
+  const latestUiResponsePromise = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/social/search' && url.searchParams.get('q') === 'Cloudflare Workers' && url.searchParams.get('mode') === 'latest' && url.searchParams.get('window') === '24h';
+  });
+  await page.locator('[data-trend-mode="latest"]').click();
+  assert.equal((await latestUiResponsePromise).status(), 200, 'Homepage Latest topic-search request failed');
+  await page.waitForFunction(() => !/Finding latest signals/i.test(document.querySelector('[data-status]')?.textContent || ''), null, { timeout: 30_000 });
+  assert.equal(await page.locator('[data-trend-mode="latest"]').getAttribute('aria-pressed'), 'true', 'Global discovery mode did not switch to Latest');
+  assert.match(await page.locator('[data-source="x"] [data-lane-summary]').innerText(), /Latest.*24h.*Cloudflare Workers/i, 'Latest mode did not apply to the X card');
+  const sevenDayUiResponsePromise = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/social/search' && url.searchParams.get('q') === 'Cloudflare Workers' && url.searchParams.get('mode') === 'latest' && url.searchParams.get('window') === '7d';
+  });
+  await page.locator('[data-trend-window="7d"]').click();
+  assert.equal((await sevenDayUiResponsePromise).status(), 200, 'Homepage 7-day topic-search request failed');
+  await page.waitForFunction(() => !/Finding latest signals/i.test(document.querySelector('[data-status]')?.textContent || ''), null, { timeout: 30_000 });
+  assert.equal(await page.locator('[data-trend-window="7d"]').getAttribute('aria-pressed'), 'true', 'Global observation window did not switch to 7d');
+  assert.match(await page.locator('[data-source="x"] [data-lane-summary]').innerText(), /Latest.*7d.*Cloudflare Workers/i, 'The 7-day window did not apply to the X card');
+  assert.equal(new URL(page.url()).pathname, '/', 'Switching global trend controls navigated away from the homepage');
+  await assertNoHorizontalOverflow('desktop in-place topic results');
+
+  const overviewAfterClear = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/intelligence/overview');
+  await page.locator('[data-clear-topic]').click();
+  assert.equal((await overviewAfterClear).status(), 200, 'Clearing the homepage topic failed to restore current signals');
+  assert.equal(await page.locator('[data-intelligence-wall]').getAttribute('data-topic-mode'), 'false', 'Homepage stayed in topic mode after clearing');
 
   const resultUrl = new URL('/search/', origin);
   resultUrl.searchParams.set('q', 'Cloudflare Workers');
@@ -1576,6 +1645,12 @@ try {
   const mobileFeedPositions = await page.locator('[data-source="model"] .feed-item').evaluateAll((items) => items.slice(0, 2).map((item) => item.getBoundingClientRect().top));
   assert.ok(mobileFeedPositions.length === 2 && mobileFeedPositions[1] > mobileFeedPositions[0], 'Mobile feed items are not stacked vertically');
   assert.equal(await page.locator('[data-source="github"]').isVisible(), true, 'GitHub signal lane is hidden on mobile');
+  assert.equal(await page.locator('[data-source="x"] [data-control]').count(), 0, 'Mobile X card exposes a competing per-card control');
+  assert.equal(await page.locator('[data-trend-mode]').count(), 3, 'Mobile global discovery modes are incomplete');
+  assert.equal(await page.locator('[data-trend-mode="rising"]').isVisible(), true, 'Mobile Rising control is hidden');
+  assert.equal(await page.locator('[data-trend-window]').count(), 3, 'Mobile global trend windows are incomplete');
+  assert.equal(await page.locator('[data-trend-window="24h"]').isVisible(), true, 'Mobile 24-hour control is hidden');
+  assert.equal(await page.locator('[data-source="security-advisories"] [data-control]').count(), 6, 'Mobile security controls are incomplete');
   assert.deepEqual(await page.locator('.observe-nav a').allTextContents(), ['Now', 'Models', 'Security', 'API']);
 
   await page.goto(`${origin}/amazon/`, { waitUntil: 'networkidle' });

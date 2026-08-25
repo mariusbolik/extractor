@@ -5,12 +5,13 @@ interface Props {
   query?: string;
   compact?: boolean;
   autofocus?: boolean;
+  inline?: boolean;
 }
 
-const { query = '', compact = false, autofocus = false } = Astro.props;
+const { query = '', compact = false, autofocus = false, inline = false } = Astro.props;
 ---
 
-<form class:list={['observe-search-form', { 'observe-search-form--compact': compact }]} action="/search/" method="get" role="search">
+<form class:list={['observe-search-form', { 'observe-search-form--compact': compact }]} action="/search/" method="get" role="search" data-inline-search={inline ? '' : undefined}>
   <label class="sr-only" for={compact ? 'observe-search-compact' : 'observe-search'}>Search public social signals or inspect a post URL</label>
   <Icon class="observe-search-icon" name="heroicons:magnifying-glass" aria-hidden="true" />
   <input
@@ -23,7 +24,7 @@ const { query = '', compact = false, autofocus = false } = Astro.props;
     maxlength="200"
     autofocus={autofocus}
   />
-  <button type="submit">Search <span aria-hidden="true">↗</span></button>
+  <button type="submit">Search <span aria-hidden="true">{inline ? '↓' : '↗'}</span></button>
 </form>
 
 <style>
@@ -84,6 +85,7 @@ const { query = '', compact = false, autofocus = false } = Astro.props;
     border-right-width: 2px;
     border-bottom-width: 2px;
   }
+  .observe-search-form button:disabled { cursor: wait; opacity: .55; transform: none; }
 
   @media (max-width: 560px) {
     .observe-search-form { gap: .65rem; padding-left: .8rem; box-shadow: 4px 4px 0 #111; }
